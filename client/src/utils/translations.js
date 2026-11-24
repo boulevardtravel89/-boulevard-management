@@ -54,6 +54,8 @@ const translations = {
     client: 'عميل',
     followup: 'متابعة',
     last_seen: 'آخر ظهور',
+    active: 'أكتف',
+    inactive: 'غير متصل',
     // Clients
     search_placeholder: 'بحث بالاسم أو التليفون أو المحافظة...',
     all_statuses: 'كل الحالات',
@@ -242,6 +244,8 @@ const translations = {
     client: 'client',
     followup: 'follow-up',
     last_seen: 'Last seen',
+    active: 'Active',
+    inactive: 'Offline',
     // Clients
     search_placeholder: 'Search by name, phone, or governorate...',
     all_statuses: 'All Statuses',

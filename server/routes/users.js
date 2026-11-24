@@ -5,32 +5,32 @@ const { authenticate, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.get('/online', authenticate, requireRole('owner'), (req, res) => {
+router.get('/online', authenticate, requireRole('owner'), async (req, res) => {
   try {
-    const users = db.prepare(`
+    const users = await db.all(`
       SELECT id, name, email, role, is_online, last_seen, avatar_color
-      FROM users WHERE role != 'owner' AND is_active = 1
+      FROM users WHERE role != 'owner' AND is_active = TRUE
       ORDER BY is_online DESC, last_seen DESC
-    `).all();
+    `);
     res.json({ users });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
   }
 });
 
-router.get('/', authenticate, (req, res) => {
+router.get('/', authenticate, async (req, res) => {
   try {
     let users;
     if (req.user.role === 'owner') {
-      users = db.prepare(`
+      users = await db.all(`
         SELECT id, name, email, role, phone, avatar_color, is_active, is_online, last_seen, created_at
         FROM users ORDER BY role, name
-      `).all();
+      `);
     } else if (req.user.role === 'moderator') {
-      users = db.prepare(`
+      users = await db.all(`
         SELECT id, name, email, role, phone, avatar_color, is_active, is_online, last_seen, created_at
-        FROM users WHERE role = 'sales' AND is_active = 1 ORDER BY name
-      `).all();
+        FROM users WHERE role = 'sales' AND is_active = TRUE ORDER BY name
+      `);
     } else {
       return res.json({ users: [] });
     }
@@ -40,17 +40,17 @@ router.get('/', authenticate, (req, res) => {
   }
 });
 
-router.get('/:id', authenticate, (req, res) => {
+router.get('/:id', authenticate, async (req, res) => {
   try {
     const userId = parseInt(req.params.id);
     if (req.user.role === 'sales' && req.user.id !== userId) {
       return res.status(403).json({ error: 'غير مصرح لك' });
     }
 
-    const user = db.prepare(`
+    const user = await db.get(`
       SELECT id, name, email, role, phone, avatar_color, is_active, is_online, last_seen, created_at
-      FROM users WHERE id = ?
-    `).get(userId);
+      FROM users WHERE id = $1
+    `, [userId]);
 
     if (!user) {
       return res.status(404).json({ error: 'المستخدم غير موجود' });
@@ -62,29 +62,25 @@ router.get('/:id', authenticate, (req, res) => {
   }
 });
 
-router.get('/:id/stats', authenticate, (req, res) => {
+router.get('/:id/stats', authenticate, async (req, res) => {
   try {
     const userId = parseInt(req.params.id);
     if (req.user.role === 'sales' && req.user.id !== userId) {
       return res.status(403).json({ error: 'غير مصرح لك' });
     }
 
-    const totalClients = db.prepare('SELECT COUNT(*) as count FROM clients WHERE assigned_to = ?').get(userId);
-    const statusBreakdown = db.prepare(`
-      SELECT status, COUNT(*) as count FROM clients WHERE assigned_to = ? GROUP BY status
-    `).all(userId);
-    const totalRevenue = db.prepare('SELECT COALESCE(SUM(paid_amount), 0) as total FROM clients WHERE assigned_to = ?').get(userId);
-    const pendingFollowups = db.prepare(`
+    const totalClients = await db.get('SELECT COUNT(*) as count FROM clients WHERE assigned_to = $1', [userId]);
+    const statusBreakdown = await db.all('SELECT status, COUNT(*) as count FROM clients WHERE assigned_to = $1 GROUP BY status', [userId]);
+    const totalRevenue = await db.get('SELECT COALESCE(SUM(paid_amount), 0) as total FROM clients WHERE assigned_to = $1', [userId]);
+    const pendingFollowups = await db.get(`
       SELECT COUNT(*) as count FROM follow_ups
-      WHERE user_id = ? AND is_completed = 0 AND follow_up_date <= date('now')
-    `).get(userId);
-    const completedFollowups = db.prepare(`
-      SELECT COUNT(*) as count FROM follow_ups WHERE user_id = ? AND is_completed = 1
-    `).get(userId);
-    const recentActivity = db.prepare(`
+      WHERE user_id = $1 AND is_completed = FALSE AND follow_up_date <= CURRENT_DATE
+    `, [userId]);
+    const completedFollowups = await db.get('SELECT COUNT(*) as count FROM follow_ups WHERE user_id = $1 AND is_completed = TRUE', [userId]);
+    const recentActivity = await db.get(`
       SELECT COUNT(*) as count FROM activity_log
-      WHERE user_id = ? AND created_at >= datetime('now', '-7 days')
-    `).get(userId);
+      WHERE user_id = $1 AND created_at >= NOW() - INTERVAL '7 days'
+    `, [userId]);
 
     res.json({
       stats: {
@@ -101,33 +97,34 @@ router.get('/:id/stats', authenticate, (req, res) => {
   }
 });
 
-router.patch('/:id', authenticate, requireRole('owner'), (req, res) => {
+router.patch('/:id', authenticate, requireRole('owner'), async (req, res) => {
   try {
     const userId = parseInt(req.params.id);
     const { name, phone, is_active, role, password } = req.body;
 
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    const user = await db.get('SELECT * FROM users WHERE id = $1', [userId]);
     if (!user) {
       return res.status(404).json({ error: 'المستخدم غير موجود' });
     }
 
     const updates = [];
     const values = [];
+    let paramIndex = 1;
 
-    if (name !== undefined) { updates.push('name = ?'); values.push(name); }
-    if (phone !== undefined) { updates.push('phone = ?'); values.push(phone); }
-    if (is_active !== undefined) { updates.push('is_active = ?'); values.push(is_active ? 1 : 0); }
-    if (role !== undefined && ['moderator', 'sales'].includes(role)) { updates.push('role = ?'); values.push(role); }
-    if (password) { updates.push('password = ?'); values.push(bcrypt.hashSync(password, 10)); }
+    if (name !== undefined) { updates.push(`name = $${paramIndex++}`); values.push(name); }
+    if (phone !== undefined) { updates.push(`phone = $${paramIndex++}`); values.push(phone); }
+    if (is_active !== undefined) { updates.push(`is_active = $${paramIndex++}`); values.push(!!is_active); }
+    if (role !== undefined && ['moderator', 'sales'].includes(role)) { updates.push(`role = $${paramIndex++}`); values.push(role); }
+    if (password) { updates.push(`password = $${paramIndex++}`); values.push(bcrypt.hashSync(password, 10)); }
 
     if (updates.length === 0) {
       return res.status(400).json({ error: 'لا توجد بيانات للتحديث' });
     }
 
     values.push(userId);
-    db.prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`).run(...values);
+    await db.run(`UPDATE users SET ${updates.join(', ')} WHERE id = $${paramIndex}`, values);
 
-    const updated = db.prepare('SELECT id, name, email, role, phone, avatar_color, is_active, is_online, last_seen, created_at FROM users WHERE id = ?').get(userId);
+    const updated = await db.get('SELECT id, name, email, role, phone, avatar_color, is_active, is_online, last_seen, created_at FROM users WHERE id = $1', [userId]);
     res.json({ user: updated });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });

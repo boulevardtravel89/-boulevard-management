@@ -36,6 +36,12 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 const PORT = process.env.PORT || 3001;
-server.listen(PORT, () => {
-  console.log(`Boulevard Management Server running on port ${PORT}`);
+
+db.initDatabase().then(() => {
+  server.listen(PORT, () => {
+    console.log(`Boulevard Management Server running on port ${PORT}`);
+  });
+}).catch(err => {
+  console.error('Failed to initialize database:', err);
+  process.exit(1);
 });

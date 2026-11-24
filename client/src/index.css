@@ -594,6 +594,11 @@ a { color: inherit; text-decoration: none; }
   50% { border-color: transparent; }
 }
 
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
 .modal-overlay {
   position: fixed;
   inset: 0;

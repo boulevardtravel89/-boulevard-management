@@ -101,10 +101,18 @@ export default function Team() {
                     <span className={`online-dot ${onlineUsers[emp.id] || emp.is_online ? 'online' : 'offline'}`} style={{ position: 'absolute', bottom: 0, right: 0, border: '2px solid #fff' }} />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>{emp.name}</div>
+                    <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      {emp.name}
+                      {(onlineUsers[emp.id] || emp.is_online) && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, color: '#22c55e', background: '#f0fdf4', padding: '1px 8px', borderRadius: 10 }}>
+                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#22c55e', display: 'inline-block', animation: 'pulse 2s infinite' }} />
+                          {t('active')}
+                        </span>
+                      )}
+                    </div>
                     <div style={{ fontSize: 12, color: 'var(--text-light)' }}>
                       {roleLabel(emp.role)}
-                      {!emp.is_online && emp.last_seen && <span> • {t('last_seen')} {timeAgo(emp.last_seen, lang)}</span>}
+                      {!(onlineUsers[emp.id] || emp.is_online) && emp.last_seen && <span> • {t('last_seen')} {timeAgo(emp.last_seen, lang)}</span>}
                     </div>
                   </div>
                   <div className="employee-stats">

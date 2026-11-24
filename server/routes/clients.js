@@ -4,42 +4,44 @@ const { authenticate, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
-router.get('/stats', authenticate, (req, res) => {
+router.get('/stats', authenticate, async (req, res) => {
   try {
     let whereClause = '';
     let params = [];
+    let paramIndex = 1;
 
     if (req.user.role === 'sales') {
-      whereClause = 'WHERE c.assigned_to = ?';
+      whereClause = `WHERE c.assigned_to = $${paramIndex++}`;
       params = [req.user.id];
     }
 
-    const total = db.prepare(`SELECT COUNT(*) as count FROM clients c ${whereClause}`).get(...params);
-    const byStatus = db.prepare(`
-      SELECT status, COUNT(*) as count FROM clients c ${whereClause} GROUP BY status
-    `).all(...params);
-    const totalRevenue = db.prepare(`
-      SELECT COALESCE(SUM(paid_amount), 0) as paid, COALESCE(SUM(total_amount), 0) as total
-      FROM clients c ${whereClause}
-    `).get(...params);
-    const thisMonth = db.prepare(`
-      SELECT COUNT(*) as count FROM clients c
-      ${whereClause ? whereClause + ' AND' : 'WHERE'} c.created_at >= date('now', 'start of month')
-    `).get(...params);
+    const total = await db.get(`SELECT COUNT(*) as count FROM clients c ${whereClause}`, params);
+    const byStatus = await db.all(`SELECT status, COUNT(*) as count FROM clients c ${whereClause} GROUP BY status`, params);
+    const totalRevenue = await db.get(`SELECT COALESCE(SUM(paid_amount), 0) as paid, COALESCE(SUM(total_amount), 0) as total FROM clients c ${whereClause}`, params);
+
+    let thisMonthWhere, thisMonthParams;
+    if (whereClause) {
+      thisMonthWhere = `${whereClause} AND c.created_at >= DATE_TRUNC('month', CURRENT_DATE)`;
+      thisMonthParams = [...params];
+    } else {
+      thisMonthWhere = `WHERE c.created_at >= DATE_TRUNC('month', CURRENT_DATE)`;
+      thisMonthParams = [];
+    }
+    const thisMonth = await db.get(`SELECT COUNT(*) as count FROM clients c ${thisMonthWhere}`, thisMonthParams);
 
     let perEmployee = [];
     if (req.user.role === 'owner') {
-      perEmployee = db.prepare(`
+      perEmployee = await db.all(`
         SELECT u.id, u.name, u.avatar_color,
           COUNT(c.id) as total_clients,
           SUM(CASE WHEN c.status IN ('booked', 'paid', 'completed') THEN 1 ELSE 0 END) as converted,
           COALESCE(SUM(c.paid_amount), 0) as revenue
         FROM users u
         LEFT JOIN clients c ON c.assigned_to = u.id
-        WHERE u.role = 'sales' AND u.is_active = 1
-        GROUP BY u.id
+        WHERE u.role = 'sales' AND u.is_active = TRUE
+        GROUP BY u.id, u.name, u.avatar_color
         ORDER BY revenue DESC
-      `).all();
+      `);
     }
 
     res.json({
@@ -56,78 +58,73 @@ router.get('/stats', authenticate, (req, res) => {
   }
 });
 
-router.get('/today-followups', authenticate, (req, res) => {
+router.get('/today-followups', authenticate, async (req, res) => {
   try {
-    let query;
-    let params;
-
+    let followups;
     if (req.user.role === 'owner') {
-      query = `
+      followups = await db.all(`
         SELECT f.*, c.name as client_name, c.phone as client_phone, c.destination, c.status as client_status,
           u.name as assigned_to_name
         FROM follow_ups f
         JOIN clients c ON f.client_id = c.id
         JOIN users u ON f.user_id = u.id
-        WHERE f.follow_up_date = date('now') AND f.is_completed = 0
+        WHERE f.follow_up_date = CURRENT_DATE AND f.is_completed = FALSE
         ORDER BY u.name, c.name
-      `;
-      params = [];
+      `);
     } else {
-      query = `
+      followups = await db.all(`
         SELECT f.*, c.name as client_name, c.phone as client_phone, c.destination, c.status as client_status
         FROM follow_ups f
         JOIN clients c ON f.client_id = c.id
-        WHERE f.user_id = ? AND f.follow_up_date = date('now') AND f.is_completed = 0
+        WHERE f.user_id = $1 AND f.follow_up_date = CURRENT_DATE AND f.is_completed = FALSE
         ORDER BY c.name
-      `;
-      params = [req.user.id];
+      `, [req.user.id]);
     }
-
-    const followups = db.prepare(query).all(...params);
     res.json({ followups });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
   }
 });
 
-router.get('/', authenticate, (req, res) => {
+router.get('/', authenticate, async (req, res) => {
   try {
     const { status, search, assigned_to, page = 1, limit = 50 } = req.query;
     const offset = (parseInt(page) - 1) * parseInt(limit);
     let conditions = [];
     let params = [];
+    let paramIndex = 1;
 
     if (req.user.role === 'sales') {
-      conditions.push('c.assigned_to = ?');
+      conditions.push(`c.assigned_to = $${paramIndex++}`);
       params.push(req.user.id);
     } else if (assigned_to) {
-      conditions.push('c.assigned_to = ?');
+      conditions.push(`c.assigned_to = $${paramIndex++}`);
       params.push(parseInt(assigned_to));
     }
 
     if (status) {
-      conditions.push('c.status = ?');
+      conditions.push(`c.status = $${paramIndex++}`);
       params.push(status);
     }
 
     if (search) {
-      conditions.push('(c.name LIKE ? OR c.phone LIKE ? OR c.destination LIKE ? OR c.governorate LIKE ?)');
-      const searchTerm = `%${search}%`;
-      params.push(searchTerm, searchTerm, searchTerm, searchTerm);
+      conditions.push(`(c.name ILIKE $${paramIndex} OR c.phone ILIKE $${paramIndex} OR c.destination ILIKE $${paramIndex} OR c.governorate ILIKE $${paramIndex})`);
+      params.push(`%${search}%`);
+      paramIndex++;
     }
 
     const whereClause = conditions.length > 0 ? 'WHERE ' + conditions.join(' AND ') : '';
 
-    const countResult = db.prepare(`SELECT COUNT(*) as count FROM clients c ${whereClause}`).get(...params);
+    const countResult = await db.get(`SELECT COUNT(*) as count FROM clients c ${whereClause}`, params);
 
-    const clients = db.prepare(`
+    const clients = await db.all(`
       SELECT c.*, u.name as assigned_to_name, u.avatar_color as assigned_to_color
       FROM clients c
       LEFT JOIN users u ON c.assigned_to = u.id
       ${whereClause}
       ORDER BY c.updated_at DESC
-      LIMIT ? OFFSET ?
-    `).all(...params, parseInt(limit), offset);
+      LIMIT $${paramIndex++} OFFSET $${paramIndex++}
+    `, [...params, parseInt(limit), offset]);
 
     res.json({
       clients,
@@ -143,7 +140,7 @@ router.get('/', authenticate, (req, res) => {
   }
 });
 
-router.post('/', authenticate, (req, res) => {
+router.post('/', authenticate, async (req, res) => {
   try {
     const { name, phone, governorate, destination, service_type, status, total_amount, paid_amount, notes, assigned_to } = req.body;
 
@@ -153,24 +150,20 @@ router.post('/', authenticate, (req, res) => {
 
     const assignTo = req.user.role === 'sales' ? req.user.id : (assigned_to || req.user.id);
 
-    const result = db.prepare(`
+    const result = await db.run(`
       INSERT INTO clients (name, phone, governorate, destination, service_type, status, total_amount, paid_amount, notes, assigned_to, created_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      name, phone, governorate || null, destination || null, service_type || null,
-      status || 'new', total_amount || 0, paid_amount || 0, notes || null,
-      assignTo, req.user.id
-    );
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
+    `, [name, phone, governorate || null, destination || null, service_type || null, status || 'new', total_amount || 0, paid_amount || 0, notes || null, assignTo, req.user.id]);
+    const newId = result.rows[0].id;
 
-    db.prepare('INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?)').run(
-      req.user.id, 'create_client', 'client', result.lastInsertRowid, `إضافة عميل: ${name}`
-    );
+    await db.run('INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES ($1, $2, $3, $4, $5)',
+      [req.user.id, 'create_client', 'client', newId, `إضافة عميل: ${name}`]);
 
-    const client = db.prepare(`
+    const client = await db.get(`
       SELECT c.*, u.name as assigned_to_name
       FROM clients c LEFT JOIN users u ON c.assigned_to = u.id
-      WHERE c.id = ?
-    `).get(result.lastInsertRowid);
+      WHERE c.id = $1
+    `, [newId]);
 
     res.status(201).json({ client });
   } catch (err) {
@@ -178,14 +171,14 @@ router.post('/', authenticate, (req, res) => {
   }
 });
 
-router.get('/:id', authenticate, (req, res) => {
+router.get('/:id', authenticate, async (req, res) => {
   try {
     const clientId = parseInt(req.params.id);
-    const client = db.prepare(`
+    const client = await db.get(`
       SELECT c.*, u.name as assigned_to_name, u.avatar_color as assigned_to_color
       FROM clients c LEFT JOIN users u ON c.assigned_to = u.id
-      WHERE c.id = ?
-    `).get(clientId);
+      WHERE c.id = $1
+    `, [clientId]);
 
     if (!client) {
       return res.status(404).json({ error: 'العميل غير موجود' });
@@ -195,16 +188,13 @@ router.get('/:id', authenticate, (req, res) => {
       return res.status(403).json({ error: 'غير مصرح لك' });
     }
 
-    const followups = db.prepare(`
-      SELECT * FROM follow_ups WHERE client_id = ? ORDER BY follow_up_date DESC
-    `).all(clientId);
-
-    const activity = db.prepare(`
+    const followups = await db.all('SELECT * FROM follow_ups WHERE client_id = $1 ORDER BY follow_up_date DESC', [clientId]);
+    const activity = await db.all(`
       SELECT al.*, u.name as user_name
       FROM activity_log al JOIN users u ON al.user_id = u.id
-      WHERE al.entity_type = 'client' AND al.entity_id = ?
+      WHERE al.entity_type = 'client' AND al.entity_id = $1
       ORDER BY al.created_at DESC LIMIT 20
-    `).all(clientId);
+    `, [clientId]);
 
     res.json({ client, followups, activity });
   } catch (err) {
@@ -212,10 +202,10 @@ router.get('/:id', authenticate, (req, res) => {
   }
 });
 
-router.patch('/:id', authenticate, (req, res) => {
+router.patch('/:id', authenticate, async (req, res) => {
   try {
     const clientId = parseInt(req.params.id);
-    const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(clientId);
+    const client = await db.get('SELECT * FROM clients WHERE id = $1', [clientId]);
 
     if (!client) {
       return res.status(404).json({ error: 'العميل غير موجود' });
@@ -229,45 +219,44 @@ router.patch('/:id', authenticate, (req, res) => {
     const updates = [];
     const values = [];
     const changes = [];
+    let paramIndex = 1;
 
-    if (name !== undefined) { updates.push('name = ?'); values.push(name); }
-    if (phone !== undefined) { updates.push('phone = ?'); values.push(phone); }
-    if (governorate !== undefined) { updates.push('governorate = ?'); values.push(governorate); }
-    if (destination !== undefined) { updates.push('destination = ?'); values.push(destination); }
-    if (service_type !== undefined) { updates.push('service_type = ?'); values.push(service_type); }
+    if (name !== undefined) { updates.push(`name = $${paramIndex++}`); values.push(name); }
+    if (phone !== undefined) { updates.push(`phone = $${paramIndex++}`); values.push(phone); }
+    if (governorate !== undefined) { updates.push(`governorate = $${paramIndex++}`); values.push(governorate); }
+    if (destination !== undefined) { updates.push(`destination = $${paramIndex++}`); values.push(destination); }
+    if (service_type !== undefined) { updates.push(`service_type = $${paramIndex++}`); values.push(service_type); }
     if (status !== undefined) {
-      updates.push('status = ?'); values.push(status);
+      updates.push(`status = $${paramIndex++}`); values.push(status);
       changes.push(`تغيير الحالة إلى ${status}`);
     }
-    if (total_amount !== undefined) { updates.push('total_amount = ?'); values.push(total_amount); }
+    if (total_amount !== undefined) { updates.push(`total_amount = $${paramIndex++}`); values.push(total_amount); }
     if (paid_amount !== undefined) {
-      updates.push('paid_amount = ?'); values.push(paid_amount);
+      updates.push(`paid_amount = $${paramIndex++}`); values.push(paid_amount);
       changes.push(`تحديث المبلغ المدفوع: ${paid_amount}`);
     }
-    if (notes !== undefined) { updates.push('notes = ?'); values.push(notes); }
+    if (notes !== undefined) { updates.push(`notes = $${paramIndex++}`); values.push(notes); }
     if (assigned_to !== undefined && req.user.role === 'owner') {
-      updates.push('assigned_to = ?'); values.push(assigned_to);
+      updates.push(`assigned_to = $${paramIndex++}`); values.push(assigned_to);
     }
 
     if (updates.length === 0) {
       return res.status(400).json({ error: 'لا توجد بيانات للتحديث' });
     }
 
-    updates.push("updated_at = datetime('now')");
+    updates.push('updated_at = NOW()');
     values.push(clientId);
 
-    db.prepare(`UPDATE clients SET ${updates.join(', ')} WHERE id = ?`).run(...values);
+    await db.run(`UPDATE clients SET ${updates.join(', ')} WHERE id = $${paramIndex}`, values);
 
-    db.prepare('INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?)').run(
-      req.user.id, 'update_client', 'client', clientId,
-      changes.length > 0 ? changes.join(' | ') : `تحديث بيانات العميل: ${client.name}`
-    );
+    await db.run('INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES ($1, $2, $3, $4, $5)',
+      [req.user.id, 'update_client', 'client', clientId, changes.length > 0 ? changes.join(' | ') : `تحديث بيانات العميل: ${client.name}`]);
 
-    const updated = db.prepare(`
+    const updated = await db.get(`
       SELECT c.*, u.name as assigned_to_name
       FROM clients c LEFT JOIN users u ON c.assigned_to = u.id
-      WHERE c.id = ?
-    `).get(clientId);
+      WHERE c.id = $1
+    `, [clientId]);
 
     res.json({ client: updated });
   } catch (err) {
@@ -275,18 +264,17 @@ router.patch('/:id', authenticate, (req, res) => {
   }
 });
 
-router.delete('/:id', authenticate, requireRole('owner'), (req, res) => {
+router.delete('/:id', authenticate, requireRole('owner'), async (req, res) => {
   try {
     const clientId = parseInt(req.params.id);
-    const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(clientId);
+    const client = await db.get('SELECT * FROM clients WHERE id = $1', [clientId]);
     if (!client) {
       return res.status(404).json({ error: 'العميل غير موجود' });
     }
 
-    db.prepare('DELETE FROM clients WHERE id = ?').run(clientId);
-    db.prepare('INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES (?, ?, ?, ?, ?)').run(
-      req.user.id, 'delete_client', 'client', clientId, `حذف العميل: ${client.name}`
-    );
+    await db.run('DELETE FROM clients WHERE id = $1', [clientId]);
+    await db.run('INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES ($1, $2, $3, $4, $5)',
+      [req.user.id, 'delete_client', 'client', clientId, `حذف العميل: ${client.name}`]);
 
     res.json({ message: 'تم حذف العميل' });
   } catch (err) {
