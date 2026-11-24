@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatTime, timeAgo } from '../utils/constants';
 import { Send, MessageCircle } from 'lucide-react';
@@ -11,6 +12,7 @@ export default function Chat() {
   const { userId } = useParams();
   const { user } = useAuth();
   const { socket, onlineUsers, notifications } = useSocket();
+  const { t, lang, isRTL } = useLanguage();
   const navigate = useNavigate();
   const [conversations, setConversations] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -105,6 +107,7 @@ export default function Chat() {
   };
 
   const initials = (name) => name?.split(' ').map(w => w[0]).join('').slice(0, 2) || '?';
+  const roleLabel = (role) => role === 'moderator' ? t('moderator') : role === 'owner' ? t('owner') : t('sales');
 
   const phoneRegex = /(\+?\d[\d\s\-]{7,15}\d)/g;
   function renderMessageContent(content) {
@@ -131,25 +134,25 @@ export default function Chat() {
     <div className="chat-layout" style={{ margin: '-24px -28px', height: 'calc(100vh - 65px)' }}>
       <div className="chat-list">
         <div style={{ padding: '16px', borderBottom: '1px solid var(--border-light)' }}>
-          <h3 style={{ fontSize: 16, fontWeight: 600 }}>المحادثات</h3>
+          <h3 style={{ fontSize: 16, fontWeight: 600 }}>{t('conversations')}</h3>
         </div>
         {conversations.length === 0 ? (
           <div className="empty-state" style={{ padding: 32 }}>
             <MessageCircle size={32} />
-            <p>لا توجد محادثات</p>
+            <p>{t('no_conversations')}</p>
           </div>
         ) : (
           conversations.map(c => (
             <div key={c.user_id} className={`chat-item ${parseInt(userId) === c.user_id ? 'active' : ''}`} onClick={() => selectConversation(c.user_id)}>
               <div style={{ position: 'relative' }}>
                 <div className="avatar" style={{ background: c.avatar_color || '#6366f1' }}>{initials(c.name)}</div>
-                <span className={`online-dot ${onlineUsers[c.user_id] || c.is_online ? 'online' : 'offline'}`} style={{ position: 'absolute', bottom: 0, right: 0, border: '2px solid #fff' }} />
+                <span className={`online-dot ${onlineUsers[c.user_id] || c.is_online ? 'online' : 'offline'}`} style={{ position: 'absolute', bottom: 0, [isRTL ? 'right' : 'left']: 0, border: '2px solid #fff' }} />
               </div>
               <div className="chat-item-info">
                 <div className="chat-item-name">
                   {c.name}
-                  <span style={{ fontSize: 11, color: 'var(--text-lighter)', fontWeight: 400, marginRight: 6 }}>
-                    {c.role === 'moderator' ? 'مشرف' : c.role === 'owner' ? 'المالك' : 'مبيعات'}
+                  <span style={{ fontSize: 11, color: 'var(--text-lighter)', fontWeight: 400, marginInlineStart: 6 }}>
+                    {roleLabel(c.role)}
                   </span>
                 </div>
                 {c.last_message && <div className="chat-item-preview">{c.last_message}</div>}
@@ -164,8 +167,8 @@ export default function Chat() {
         {!userId ? (
           <div className="empty-state" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
             <MessageCircle size={48} />
-            <h3>اختر محادثة</h3>
-            <p>اختر شخص من القائمة لبدء المحادثة</p>
+            <h3>{t('choose_conversation')}</h3>
+            <p>{t('choose_person')}</p>
           </div>
         ) : (
           <>
@@ -176,7 +179,7 @@ export default function Chat() {
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{selectedUser.name}</div>
                     <div style={{ fontSize: 11, color: onlineUsers[parseInt(userId)] ? 'var(--success)' : 'var(--text-lighter)' }}>
-                      {onlineUsers[parseInt(userId)] ? 'متصل الآن' : 'غير متصل'}
+                      {onlineUsers[parseInt(userId)] ? t('online_now') : t('offline')}
                     </div>
                   </div>
                 </>
@@ -186,18 +189,18 @@ export default function Chat() {
               {messages.map((m, i) => {
                 const isSent = m.sender_id === user.id;
                 return (
-                  <div key={m.id || i} style={{ display: 'flex', flexDirection: 'column', alignItems: isSent ? 'flex-start' : 'flex-end' }}>
+                  <div key={m.id || i} style={{ display: 'flex', flexDirection: 'column', alignItems: isSent ? (isRTL ? 'flex-start' : 'flex-end') : (isRTL ? 'flex-end' : 'flex-start') }}>
                     <div className={`message-bubble ${isSent ? 'sent' : 'received'}`}>
                       {renderMessageContent(m.content)}
                     </div>
-                    <div className="message-time">{formatTime(m.created_at)}</div>
+                    <div className="message-time">{formatTime(m.created_at, lang)}</div>
                   </div>
                 );
               })}
               <div ref={messagesEndRef} />
             </div>
             <form className="chat-input-area" onSubmit={sendMessage}>
-              <textarea value={newMessage} onChange={e => setNewMessage(e.target.value)} placeholder="اكتب رسالة..." rows={1}
+              <textarea value={newMessage} onChange={e => setNewMessage(e.target.value)} placeholder={t('type_message')} rows={1}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(e); }}} />
               <button type="submit" className="btn btn-primary btn-icon" disabled={!newMessage.trim() || sending}>
                 <Send size={20} />

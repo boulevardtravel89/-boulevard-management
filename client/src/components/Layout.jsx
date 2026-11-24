@@ -2,47 +2,49 @@ import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
-import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, Settings, LogOut, Menu, X, Bell } from 'lucide-react';
-
-const NAV_ITEMS = {
-  owner: [
-    { path: '/', label: 'الرئيسية', icon: LayoutDashboard },
-    { path: '/clients', label: 'العملاء', icon: Users },
-    { path: '/followups', label: 'المتابعات', icon: CalendarClock },
-    { path: '/team', label: 'الفريق', icon: UserCheck },
-    { path: '/chat', label: 'المحادثات', icon: MessageCircle },
-  ],
-  moderator: [
-    { path: '/', label: 'الرئيسية', icon: LayoutDashboard },
-    { path: '/chat', label: 'المحادثات', icon: MessageCircle },
-  ],
-  sales: [
-    { path: '/', label: 'الرئيسية', icon: LayoutDashboard },
-    { path: '/clients', label: 'عملائي', icon: Users },
-    { path: '/followups', label: 'المتابعات', icon: CalendarClock },
-    { path: '/chat', label: 'المحادثات', icon: MessageCircle },
-  ],
-};
-
-const PAGE_TITLES = {
-  '/': 'الرئيسية',
-  '/clients': 'العملاء',
-  '/clients/new': 'إضافة عميل',
-  '/followups': 'المتابعات',
-  '/chat': 'المحادثات',
-  '/team': 'إدارة الفريق',
-};
+import { useLanguage } from '../contexts/LanguageContext';
+import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe } from 'lucide-react';
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const { notifications, clearAllNotifications } = useSocket();
+  const { t, lang, toggleLang, isRTL } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
+  const NAV_ITEMS = {
+    owner: [
+      { path: '/', label: t('home'), icon: LayoutDashboard },
+      { path: '/clients', label: t('clients'), icon: Users },
+      { path: '/followups', label: t('followups'), icon: CalendarClock },
+      { path: '/team', label: t('team'), icon: UserCheck },
+      { path: '/chat', label: t('chat'), icon: MessageCircle },
+    ],
+    moderator: [
+      { path: '/', label: t('home'), icon: LayoutDashboard },
+      { path: '/chat', label: t('chat'), icon: MessageCircle },
+    ],
+    sales: [
+      { path: '/', label: t('home'), icon: LayoutDashboard },
+      { path: '/clients', label: t('my_clients'), icon: Users },
+      { path: '/followups', label: t('followups'), icon: CalendarClock },
+      { path: '/chat', label: t('chat'), icon: MessageCircle },
+    ],
+  };
+
+  const PAGE_TITLES = {
+    '/': t('home'),
+    '/clients': t('clients'),
+    '/clients/new': t('add_new_client'),
+    '/followups': t('followups'),
+    '/chat': t('chat'),
+    '/team': t('team_title'),
+  };
+
   const navItems = NAV_ITEMS[user?.role] || NAV_ITEMS.sales;
-  const pageTitle = PAGE_TITLES[location.pathname] || 'بوليفارد ترافلز';
+  const pageTitle = PAGE_TITLES[location.pathname] || t('company_name');
   const unreadNotifs = notifications.length;
 
   const handleNav = (path) => {
@@ -56,6 +58,7 @@ export default function Layout() {
   };
 
   const initials = user?.name?.split(' ').map(w => w[0]).join('').slice(0, 2) || '?';
+  const roleLabel = user?.role === 'owner' ? t('owner') : user?.role === 'moderator' ? t('moderator') : t('sales');
 
   return (
     <div className="app-layout">
@@ -66,8 +69,8 @@ export default function Layout() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <img src="/logo.png" alt="Boulevard Travels" style={{ width: 44, height: 44, objectFit: 'contain', borderRadius: 8 }} />
               <div>
-                <div className="sidebar-logo">بوليفارد ترافلز</div>
-                <div className="sidebar-logo-sub">Boulevard Travels</div>
+                <div className="sidebar-logo">{lang === 'ar' ? 'بوليفارد ترافلز' : 'Boulevard Travels'}</div>
+                <div className="sidebar-logo-sub">{lang === 'ar' ? 'Boulevard Travels' : 'Management System'}</div>
               </div>
             </div>
             <button className="mobile-menu-btn" onClick={() => setSidebarOpen(false)} style={{ color: '#fff' }}>
@@ -79,7 +82,7 @@ export default function Layout() {
         <nav className="sidebar-nav">
           {navItems.map(item => {
             const Icon = item.icon;
-            const isActive = location.pathname === item.path || 
+            const isActive = location.pathname === item.path ||
               (item.path !== '/' && location.pathname.startsWith(item.path));
             return (
               <button key={item.path} className={`nav-item ${isActive ? 'active' : ''}`} onClick={() => handleNav(item.path)}>
@@ -96,11 +99,12 @@ export default function Layout() {
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 600, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name}</div>
-            <div style={{ fontSize: 12, opacity: 0.6 }}>
-              {user?.role === 'owner' ? 'المالك' : user?.role === 'moderator' ? 'مشرف' : 'مبيعات'}
-            </div>
+            <div style={{ fontSize: 12, opacity: 0.6 }}>{roleLabel}</div>
           </div>
-          <button className="btn-ghost" onClick={handleLogout} style={{ color: '#E25B5B', padding: 6 }} title="تسجيل الخروج">
+          <button className="btn-ghost" onClick={toggleLang} style={{ color: '#94a3b8', padding: 6 }} title={t('language')}>
+            <Globe size={18} />
+          </button>
+          <button className="btn-ghost" onClick={handleLogout} style={{ color: '#E25B5B', padding: 6 }} title={t('logout')}>
             <LogOut size={18} />
           </button>
         </div>
@@ -116,6 +120,9 @@ export default function Layout() {
           </div>
 
           <div className="topbar-actions">
+            <button className="btn-ghost" onClick={toggleLang} style={{ fontSize: 13, fontWeight: 600, color: 'var(--primary)', padding: '4px 10px', borderRadius: 6, border: '1px solid var(--primary)', background: 'transparent', cursor: 'pointer' }}>
+              {lang === 'ar' ? 'EN' : 'عربي'}
+            </button>
             <div className="notification-bell" onClick={() => setShowNotifs(!showNotifs)}>
               <Bell size={20} />
               {unreadNotifs > 0 && <span className="bell-badge">{unreadNotifs}</span>}
@@ -123,21 +130,21 @@ export default function Layout() {
 
             {showNotifs && unreadNotifs > 0 && (
               <div style={{
-                position: 'absolute', top: 56, left: 20, background: '#fff',
+                position: 'absolute', top: 56, [isRTL ? 'left' : 'right']: 20, background: '#fff',
                 borderRadius: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
                 width: 320, maxHeight: 400, overflow: 'auto', zIndex: 200,
                 border: '1px solid var(--border-light)'
               }}>
                 <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontWeight: 600, fontSize: 14 }}>الإشعارات</span>
-                  <button className="btn btn-ghost btn-sm" onClick={() => { clearAllNotifications(); setShowNotifs(false); }}>مسح الكل</button>
+                  <span style={{ fontWeight: 600, fontSize: 14 }}>{t('notifications')}</span>
+                  <button className="btn btn-ghost btn-sm" onClick={() => { clearAllNotifications(); setShowNotifs(false); }}>{t('clear_all')}</button>
                 </div>
                 {notifications.map(n => (
                   <div key={n.id} style={{ padding: '10px 16px', borderBottom: '1px solid var(--border-light)', fontSize: 13 }}>
-                    {n.type === 'message' && <span>رسالة جديدة من {n.data.sender_name}</span>}
-                    {n.type === 'followup' && <span>لديك {n.data.count} متابعة اليوم</span>}
-                    {n.type === 'followup_all' && <span>تنبيه متابعات الفريق</span>}
-                    {n.type === 'message_notif' && <span>رسالة من {n.data.from}</span>}
+                    {n.type === 'message' && <span>{t('new_message_from')} {n.data.sender_name}</span>}
+                    {n.type === 'followup' && <span>{t('you_have')} {n.data.count} {t('followups_required')}</span>}
+                    {n.type === 'followup_all' && <span>{t('team_followup_alert')}</span>}
+                    {n.type === 'message_notif' && <span>{t('message_from')} {n.data.from}</span>}
                   </div>
                 ))}
               </div>

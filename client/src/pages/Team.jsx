@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatMoney, timeAgo } from '../utils/constants';
 import { UserPlus, Copy, Check, MessageCircle, Users, TrendingUp, DollarSign, CalendarClock } from 'lucide-react';
@@ -9,6 +10,7 @@ import { UserPlus, Copy, Check, MessageCircle, Users, TrendingUp, DollarSign, Ca
 export default function Team() {
   const { user } = useAuth();
   const { onlineUsers } = useSocket();
+  const { t, lang } = useLanguage();
   const navigate = useNavigate();
   const [employees, setEmployees] = useState([]);
   const [showInvite, setShowInvite] = useState(false);
@@ -65,17 +67,18 @@ export default function Team() {
   }
 
   if (user.role !== 'owner') {
-    return <div className="empty-state"><h3>غير مصرح لك بالوصول</h3></div>;
+    return <div className="empty-state"><h3>{t('not_authorized')}</h3></div>;
   }
 
   const initials = (name) => name?.split(' ').map(w => w[0]).join('').slice(0, 2) || '?';
+  const roleLabel = (role) => role === 'moderator' ? t('moderator') : t('sales');
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <h2 style={{ fontSize: 18, fontWeight: 600 }}>فريق العمل ({employees.length} موظف)</h2>
+        <h2 style={{ fontSize: 18, fontWeight: 600 }}>{t('team_title')} ({employees.length} {t('employee_count')})</h2>
         <button className="btn btn-primary" onClick={() => { setShowInvite(true); setInviteCode(''); }}>
-          <UserPlus size={18} /> دعوة موظف
+          <UserPlus size={18} /> {t('invite_employee')}
         </button>
       </div>
 
@@ -83,12 +86,12 @@ export default function Team() {
         <div className="card">
           <div className="card-body" style={{ padding: 0 }}>
             {loading ? (
-              <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-light)' }}>جاري التحميل...</div>
+              <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-light)' }}>{t('loading')}</div>
             ) : employees.length === 0 ? (
               <div className="empty-state">
                 <Users size={40} />
-                <h3>لا يوجد موظفين بعد</h3>
-                <p>استخدم زر "دعوة موظف" لإضافة فريقك</p>
+                <h3>{t('no_employees')}</h3>
+                <p>{t('use_invite')}</p>
               </div>
             ) : (
               employees.map(emp => (
@@ -100,21 +103,21 @@ export default function Team() {
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{emp.name}</div>
                     <div style={{ fontSize: 12, color: 'var(--text-light)' }}>
-                      {emp.role === 'moderator' ? 'مشرف' : 'مبيعات'}
-                      {!emp.is_online && emp.last_seen && <span> • آخر ظهور {timeAgo(emp.last_seen)}</span>}
+                      {roleLabel(emp.role)}
+                      {!emp.is_online && emp.last_seen && <span> • {t('last_seen')} {timeAgo(emp.last_seen, lang)}</span>}
                     </div>
                   </div>
                   <div className="employee-stats">
                     <div style={{ textAlign: 'center' }}>
                       <div style={{ fontWeight: 700, color: 'var(--text)' }}>{emp.stats?.total_clients || 0}</div>
-                      <div style={{ fontSize: 11 }}>عميل</div>
+                      <div style={{ fontSize: 11 }}>{t('client')}</div>
                     </div>
                     <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontWeight: 700, color: 'var(--success)' }}>{formatMoney(emp.stats?.total_revenue || 0)}</div>
-                      <div style={{ fontSize: 11 }}>إيرادات</div>
+                      <div style={{ fontWeight: 700, color: 'var(--success)' }}>{formatMoney(emp.stats?.total_revenue || 0, lang)}</div>
+                      <div style={{ fontSize: 11 }}>{t('revenue')}</div>
                     </div>
                   </div>
-                  <button className="btn btn-ghost btn-sm" onClick={e => { e.stopPropagation(); navigate(`/chat/${emp.id}`); }} title="محادثة">
+                  <button className="btn btn-ghost btn-sm" onClick={e => { e.stopPropagation(); navigate(`/chat/${emp.id}`); }} title={t('chat')}>
                     <MessageCircle size={16} />
                   </button>
                 </div>
@@ -140,28 +143,28 @@ export default function Team() {
                   <div className="stat-card">
                     <div className="stat-icon" style={{ background: 'var(--primary-lighter)', color: 'var(--primary)' }}><Users size={20} /></div>
                     <div className="stat-value" style={{ fontSize: 22 }}>{empStats.total_clients}</div>
-                    <div className="stat-label">إجمالي العملاء</div>
+                    <div className="stat-label">{t('total_clients')}</div>
                   </div>
                   <div className="stat-card">
                     <div className="stat-icon" style={{ background: 'var(--success-light)', color: 'var(--success)' }}><DollarSign size={20} /></div>
-                    <div className="stat-value" style={{ fontSize: 22 }}>{formatMoney(empStats.total_revenue)}</div>
-                    <div className="stat-label">الإيرادات</div>
+                    <div className="stat-value" style={{ fontSize: 22 }}>{formatMoney(empStats.total_revenue, lang)}</div>
+                    <div className="stat-label">{t('revenue')}</div>
                   </div>
                   <div className="stat-card">
                     <div className="stat-icon" style={{ background: 'var(--warning-light)', color: 'var(--warning)' }}><CalendarClock size={20} /></div>
                     <div className="stat-value" style={{ fontSize: 22 }}>{empStats.pending_followups}</div>
-                    <div className="stat-label">متابعات معلقة</div>
+                    <div className="stat-label">{t('pending_followups')}</div>
                   </div>
                   <div className="stat-card">
                     <div className="stat-icon" style={{ background: '#F3E8FF', color: '#7C3AED' }}><TrendingUp size={20} /></div>
                     <div className="stat-value" style={{ fontSize: 22 }}>{empStats.weekly_activity}</div>
-                    <div className="stat-label">نشاط الأسبوع</div>
+                    <div className="stat-label">{t('weekly_activity')}</div>
                   </div>
                 </div>
 
                 {empStats.status_breakdown && empStats.status_breakdown.length > 0 && (
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 10 }}>توزيع الحالات</div>
+                    <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 10 }}>{t('status_breakdown')}</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                       {empStats.status_breakdown.map(s => (
                         <span key={s.status} className={`status-badge status-${s.status}`}>
@@ -181,34 +184,34 @@ export default function Team() {
         <div className="modal-overlay" onClick={() => setShowInvite(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>دعوة موظف جديد</h2>
+              <h2>{t('invite_new')}</h2>
               <button className="btn btn-ghost btn-sm" onClick={() => setShowInvite(false)}>✕</button>
             </div>
             <div className="modal-body">
               <div className="form-group">
-                <label className="form-label">الدور</label>
+                <label className="form-label">{t('role')}</label>
                 <select className="form-select" value={inviteRole} onChange={e => setInviteRole(e.target.value)}>
-                  <option value="sales">مبيعات</option>
-                  <option value="moderator">مشرف</option>
+                  <option value="sales">{t('sales')}</option>
+                  <option value="moderator">{t('moderator')}</option>
                 </select>
               </div>
 
               {!inviteCode ? (
-                <button className="btn btn-primary" onClick={generateInvite} style={{ width: '100%' }}>إنشاء كود دعوة</button>
+                <button className="btn btn-primary" onClick={generateInvite} style={{ width: '100%' }}>{t('generate_invite')}</button>
               ) : (
                 <div>
                   <div style={{ background: 'var(--bg)', borderRadius: 8, padding: 16, textAlign: 'center', marginBottom: 12 }}>
-                    <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 6 }}>كود الدعوة</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 6 }}>{t('invite_code')}</div>
                     <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: 4, color: 'var(--primary)' }} dir="ltr">{inviteCode}</div>
                   </div>
                   <div style={{ background: 'var(--primary-lighter)', borderRadius: 8, padding: 12, fontSize: 13, wordBreak: 'break-all', marginBottom: 12 }} dir="ltr">
                     {window.location.origin}/register/{inviteCode}
                   </div>
                   <button className="btn btn-primary" onClick={copyInviteLink} style={{ width: '100%' }}>
-                    {copied ? <><Check size={16} /> تم النسخ!</> : <><Copy size={16} /> نسخ رابط الدعوة</>}
+                    {copied ? <><Check size={16} /> {t('copied')}</> : <><Copy size={16} /> {t('copy_invite_link')}</>}
                   </button>
                   <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 8 }}>
-                    أرسل هذا الرابط للموظف ليسجل حسابه
+                    {t('send_link_hint')}
                   </p>
                 </div>
               )}

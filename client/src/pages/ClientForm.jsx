@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
-import { GOVERNORATES, CLIENT_STATUSES, SERVICE_TYPES, DESTINATIONS } from '../utils/constants';
-import { Save, ArrowRight } from 'lucide-react';
+import { getGovernoratesList, getStatusOptions, getServiceTypes, getDestinations } from '../utils/constants';
+import { Save, ArrowRight, ArrowLeft } from 'lucide-react';
 
 export default function ClientForm() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { t, lang, isRTL } = useLanguage();
   const navigate = useNavigate();
   const isEdit = !!id;
 
@@ -64,11 +66,17 @@ export default function ClientForm() {
     }
   };
 
+  const BackArrow = isRTL ? ArrowRight : ArrowLeft;
+  const governorates = getGovernoratesList(lang);
+  const destinations = getDestinations(lang);
+  const serviceTypes = getServiceTypes(lang);
+  const statusOpts = getStatusOptions(lang);
+
   return (
     <div style={{ maxWidth: 700, margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-        <button className="btn btn-ghost" onClick={() => navigate(-1)}><ArrowRight size={18} /></button>
-        <h2 style={{ fontSize: 20, fontWeight: 600 }}>{isEdit ? 'تعديل بيانات العميل' : 'إضافة عميل جديد'}</h2>
+        <button className="btn btn-ghost" onClick={() => navigate(-1)}><BackArrow size={18} /></button>
+        <h2 style={{ fontSize: 20, fontWeight: 600 }}>{isEdit ? t('edit_client') : t('add_new_client')}</h2>
       </div>
 
       {error && <div className="error-msg">{error}</div>}
@@ -76,80 +84,80 @@ export default function ClientForm() {
       <form onSubmit={handleSubmit} className="card card-body">
         <div className="form-row">
           <div className="form-group">
-            <label className="form-label">اسم العميل *</label>
-            <input className="form-input" value={form.name} onChange={e => handleChange('name', e.target.value)} placeholder="أدخل اسم العميل" required />
+            <label className="form-label">{t('client_name_label')} *</label>
+            <input className="form-input" value={form.name} onChange={e => handleChange('name', e.target.value)} placeholder={t('enter_client_name')} required />
           </div>
           <div className="form-group">
-            <label className="form-label">رقم التليفون *</label>
+            <label className="form-label">{t('phone_label')} *</label>
             <input className="form-input" value={form.phone} onChange={e => handleChange('phone', e.target.value)} placeholder="01xxxxxxxxx" dir="ltr" required />
           </div>
         </div>
 
         <div className="form-row">
           <div className="form-group">
-            <label className="form-label">المحافظة</label>
+            <label className="form-label">{t('governorate')}</label>
             <select className="form-select" value={form.governorate} onChange={e => handleChange('governorate', e.target.value)}>
-              <option value="">اختر المحافظة</option>
-              {GOVERNORATES.map(g => <option key={g} value={g}>{g}</option>)}
+              <option value="">{t('choose_governorate')}</option>
+              {governorates.map(g => <option key={g} value={g}>{g}</option>)}
             </select>
           </div>
           <div className="form-group">
-            <label className="form-label">الوجهة</label>
+            <label className="form-label">{t('destination_label')}</label>
             <select className="form-select" value={form.destination} onChange={e => handleChange('destination', e.target.value)}>
-              <option value="">اختر الوجهة</option>
-              {DESTINATIONS.map(d => <option key={d} value={d}>{d}</option>)}
+              <option value="">{t('choose_destination')}</option>
+              {destinations.map(d => <option key={d} value={d}>{d}</option>)}
             </select>
           </div>
         </div>
 
         <div className="form-row">
           <div className="form-group">
-            <label className="form-label">نوع الخدمة</label>
+            <label className="form-label">{t('service_type')}</label>
             <select className="form-select" value={form.service_type} onChange={e => handleChange('service_type', e.target.value)}>
-              <option value="">اختر نوع الخدمة</option>
-              {SERVICE_TYPES.map(s => <option key={s} value={s}>{s}</option>)}
+              <option value="">{t('choose_service')}</option>
+              {serviceTypes.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
           <div className="form-group">
-            <label className="form-label">الحالة</label>
+            <label className="form-label">{t('status_label')}</label>
             <select className="form-select" value={form.status} onChange={e => handleChange('status', e.target.value)}>
-              {CLIENT_STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+              {statusOpts.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </div>
         </div>
 
         <div className="form-row">
           <div className="form-group">
-            <label className="form-label">المبلغ الإجمالي (ج.م)</label>
+            <label className="form-label">{t('total_amount')}</label>
             <input type="number" className="form-input" value={form.total_amount} onChange={e => handleChange('total_amount', e.target.value)} placeholder="0" dir="ltr" />
           </div>
           <div className="form-group">
-            <label className="form-label">المبلغ المدفوع (ج.م)</label>
+            <label className="form-label">{t('paid_amount')}</label>
             <input type="number" className="form-input" value={form.paid_amount} onChange={e => handleChange('paid_amount', e.target.value)} placeholder="0" dir="ltr" />
           </div>
         </div>
 
         {user.role === 'owner' && employees.length > 0 && (
           <div className="form-group">
-            <label className="form-label">تعيين لموظف</label>
+            <label className="form-label">{t('assign_employee')}</label>
             <select className="form-select" value={form.assigned_to} onChange={e => handleChange('assigned_to', e.target.value)}>
-              <option value="">اختر الموظف</option>
+              <option value="">{t('choose_employee')}</option>
               {employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
           </div>
         )}
 
         <div className="form-group">
-          <label className="form-label">ملاحظات</label>
-          <textarea className="form-textarea" value={form.notes} onChange={e => handleChange('notes', e.target.value)} placeholder="أي ملاحظات عن العميل..." rows={3} />
+          <label className="form-label">{t('notes')}</label>
+          <textarea className="form-textarea" value={form.notes} onChange={e => handleChange('notes', e.target.value)} placeholder={t('notes_placeholder')} rows={3} />
         </div>
 
         <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
           <button type="submit" className="btn btn-primary" disabled={saving}>
             <Save size={18} />
-            {saving ? 'جاري الحفظ...' : isEdit ? 'حفظ التعديلات' : 'إضافة العميل'}
+            {saving ? t('saving') : isEdit ? t('save_changes') : t('save')}
           </button>
-          <button type="button" className="btn btn-outline" onClick={() => navigate(-1)}>إلغاء</button>
+          <button type="button" className="btn btn-outline" onClick={() => navigate(-1)}>{t('cancel')}</button>
         </div>
       </form>
     </div>

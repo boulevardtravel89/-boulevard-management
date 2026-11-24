@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
-import { CLIENT_STATUSES, getStatusLabel, formatMoney } from '../utils/constants';
-import { Search, Plus, Filter, ChevronLeft } from 'lucide-react';
+import { getStatusOptions, getStatusLabel, formatMoney } from '../utils/constants';
+import { Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
 
 export default function Clients() {
   const { user } = useAuth();
+  const { t, lang, isRTL } = useLanguage();
   const navigate = useNavigate();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,21 +42,23 @@ export default function Clients() {
   }
 
   const paymentPercent = (c) => c.total_amount > 0 ? Math.round((c.paid_amount / c.total_amount) * 100) : 0;
+  const statusOpts = getStatusOptions(lang);
+  const Arrow = isRTL ? ChevronLeft : ChevronRight;
 
   return (
     <div>
       <div className="filters-row">
         <div className="search-bar" style={{ flex: 1, maxWidth: 400 }}>
           <Search size={18} color="var(--text-light)" />
-          <input placeholder="بحث بالاسم أو التليفون أو المحافظة..." value={search} onChange={e => setSearch(e.target.value)} />
+          <input placeholder={t('search_placeholder')} value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <select className="form-select" style={{ width: 'auto', minWidth: 140 }} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-          <option value="">كل الحالات</option>
-          {CLIENT_STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+          <option value="">{t('all_statuses')}</option>
+          {statusOpts.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
         {user.role === 'owner' && (
           <select className="form-select" style={{ width: 'auto', minWidth: 140 }} value={employeeFilter} onChange={e => setEmployeeFilter(e.target.value)}>
-            <option value="">كل الموظفين</option>
+            <option value="">{t('all_employees')}</option>
             {employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
         )}
@@ -65,20 +69,20 @@ export default function Clients() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>العميل</th>
-                <th>التليفون</th>
-                <th>الوجهة</th>
-                <th>الحالة</th>
-                <th>المبلغ</th>
-                {user.role === 'owner' && <th>الموظف</th>}
+                <th>{t('client_name')}</th>
+                <th>{t('phone_number')}</th>
+                <th>{t('destination')}</th>
+                <th>{t('status')}</th>
+                <th>{t('amount')}</th>
+                {user.role === 'owner' && <th>{t('employee')}</th>}
                 <th></th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={user.role === 'owner' ? 7 : 6} style={{ textAlign: 'center', padding: 32, color: 'var(--text-light)' }}>جاري التحميل...</td></tr>
+                <tr><td colSpan={user.role === 'owner' ? 7 : 6} style={{ textAlign: 'center', padding: 32, color: 'var(--text-light)' }}>{t('loading')}</td></tr>
               ) : clients.length === 0 ? (
-                <tr><td colSpan={user.role === 'owner' ? 7 : 6} style={{ textAlign: 'center', padding: 32, color: 'var(--text-light)' }}>لا يوجد عملاء</td></tr>
+                <tr><td colSpan={user.role === 'owner' ? 7 : 6} style={{ textAlign: 'center', padding: 32, color: 'var(--text-light)' }}>{t('no_clients')}</td></tr>
               ) : (
                 clients.map(c => (
                   <tr key={c.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/clients/${c.id}`)}>
@@ -87,13 +91,13 @@ export default function Clients() {
                       {c.governorate && <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.governorate}</div>}
                     </td>
                     <td>
-                      <div dir="ltr" style={{ textAlign: 'right', marginBottom: 4 }}>{c.phone}</div>
+                      <div dir="ltr" style={{ textAlign: isRTL ? 'right' : 'left', marginBottom: 4 }}>{c.phone}</div>
                       <PhoneActions phone={c.phone} size="small" />
                     </td>
                     <td>{c.destination || '-'}</td>
-                    <td><span className={`status-badge status-${c.status}`}>{getStatusLabel(c.status)}</span></td>
+                    <td><span className={`status-badge status-${c.status}`}>{getStatusLabel(c.status, lang)}</span></td>
                     <td>
-                      <div style={{ fontSize: 13 }}>{formatMoney(c.paid_amount)} / {formatMoney(c.total_amount)}</div>
+                      <div style={{ fontSize: 13 }}>{formatMoney(c.paid_amount, lang)} / {formatMoney(c.total_amount, lang)}</div>
                       {c.total_amount > 0 && (
                         <div className="progress-bar" style={{ width: 80, marginTop: 4 }}>
                           <div className="progress-bar-fill" style={{ width: `${paymentPercent(c)}%`, background: paymentPercent(c) >= 100 ? 'var(--success)' : 'var(--primary)' }} />
@@ -108,7 +112,7 @@ export default function Clients() {
                         </div>
                       </td>
                     )}
-                    <td><ChevronLeft size={16} color="var(--text-lighter)" /></td>
+                    <td><Arrow size={16} color="var(--text-lighter)" /></td>
                   </tr>
                 ))
               )}
@@ -117,7 +121,7 @@ export default function Clients() {
         </div>
       </div>
 
-      <button className="fab" onClick={() => navigate('/clients/new')} title="إضافة عميل">
+      <button className="fab" onClick={() => navigate('/clients/new')} title={t('add_client')}>
         <Plus size={24} />
       </button>
     </div>

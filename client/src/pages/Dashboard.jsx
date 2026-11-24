@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getGreeting, getStatusLabel, formatMoney, timeAgo } from '../utils/constants';
 import { Users, CalendarClock, DollarSign, TrendingUp, Plus, CheckCircle, Clock, AlertTriangle, UserCheck } from 'lucide-react';
@@ -10,6 +11,7 @@ import PhoneActions from '../components/PhoneActions';
 export default function Dashboard() {
   const { user } = useAuth();
   const { onlineUsers, followupAlarms } = useSocket();
+  const { t, lang } = useLanguage();
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [todayFollowups, setTodayFollowups] = useState([]);
@@ -54,14 +56,16 @@ export default function Dashboard() {
     }
   }
 
-  if (loading) return <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-light)' }}>جاري التحميل...</div>;
+  if (loading) return <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-light)' }}>{t('loading')}</div>;
+
+  const roleLabel = (role) => role === 'moderator' ? t('moderator') : t('sales');
 
   return (
     <div>
       <div style={{ marginBottom: 24 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>{getGreeting()}، {user.name}</h2>
+        <h2 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>{getGreeting(lang)}{lang === 'ar' ? '، ' : ', '}{user.name}</h2>
         <p style={{ color: 'var(--text-light)', fontSize: 14 }}>
-          {user.role === 'owner' ? 'نظرة عامة على أداء الشركة' : 'ملخص يومك'}
+          {user.role === 'owner' ? t('company_overview') : t('your_summary')}
         </p>
       </div>
 
@@ -69,8 +73,8 @@ export default function Dashboard() {
         <div className="alarm-banner">
           <AlertTriangle size={22} color="var(--warning)" />
           <div>
-            <strong>تنبيه متابعات اليوم!</strong>
-            <span style={{ marginRight: 8 }}>لديك {todayFollowups.length} متابعة مطلوبة اليوم</span>
+            <strong>{t('today_followups_alert')}</strong>
+            <span style={{ marginInlineStart: 8 }}>{t('you_have')} {todayFollowups.length} {t('followups_required')}</span>
           </div>
         </div>
       )}
@@ -79,37 +83,37 @@ export default function Dashboard() {
         <div className="stat-card">
           <div className="stat-icon" style={{ background: 'var(--primary-lighter)', color: 'var(--primary)' }}><Users size={22} /></div>
           <div className="stat-value">{stats?.total || 0}</div>
-          <div className="stat-label">إجمالي العملاء</div>
+          <div className="stat-label">{t('total_clients')}</div>
         </div>
         <div className="stat-card">
           <div className="stat-icon" style={{ background: 'var(--warning-light)', color: 'var(--warning)' }}><CalendarClock size={22} /></div>
           <div className="stat-value">{stats?.today_followups || todayFollowups.length}</div>
-          <div className="stat-label">متابعات اليوم</div>
+          <div className="stat-label">{t('today_followups')}</div>
         </div>
         <div className="stat-card">
           <div className="stat-icon" style={{ background: 'var(--success-light)', color: 'var(--success)' }}><DollarSign size={22} /></div>
-          <div className="stat-value">{formatMoney(stats?.revenue?.paid || 0)}</div>
-          <div className="stat-label">المدفوعات (ج.م)</div>
+          <div className="stat-value">{formatMoney(stats?.revenue?.paid || 0, lang)}</div>
+          <div className="stat-label">{t('payments')}</div>
         </div>
         <div className="stat-card">
           <div className="stat-icon" style={{ background: '#F3E8FF', color: '#7C3AED' }}><TrendingUp size={22} /></div>
           <div className="stat-value">{stats?.this_month || 0}</div>
-          <div className="stat-label">عملاء هذا الشهر</div>
+          <div className="stat-label">{t('this_month_clients')}</div>
         </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: user.role === 'owner' ? '1fr 1fr' : '1fr', gap: 20 }}>
         <div className="card">
           <div className="card-header">
-            <h3 style={{ fontSize: 16, fontWeight: 600 }}>متابعات اليوم</h3>
-            <button className="btn btn-outline btn-sm" onClick={() => navigate('/followups')}>عرض الكل</button>
+            <h3 style={{ fontSize: 16, fontWeight: 600 }}>{t('today_followups_title')}</h3>
+            <button className="btn btn-outline btn-sm" onClick={() => navigate('/followups')}>{t('view_all')}</button>
           </div>
           <div className="card-body" style={{ padding: 0 }}>
             {todayFollowups.length === 0 ? (
               <div className="empty-state" style={{ padding: 32 }}>
                 <CheckCircle size={36} color="var(--success)" />
-                <h3>لا توجد متابعات اليوم</h3>
-                <p>أحسنت! كل المتابعات مكتملة</p>
+                <h3>{t('no_followups_today')}</h3>
+                <p>{t('well_done')}</p>
               </div>
             ) : (
               todayFollowups.slice(0, 8).map(f => (
@@ -129,7 +133,7 @@ export default function Dashboard() {
                       </div>
                     )}
                   </div>
-                  <button className="btn btn-success btn-sm" onClick={() => completeFollowup(f.id)} title="تم">
+                  <button className="btn btn-success btn-sm" onClick={() => completeFollowup(f.id)} title={t('done')}>
                     <CheckCircle size={16} />
                   </button>
                 </div>
@@ -141,15 +145,15 @@ export default function Dashboard() {
         {user.role === 'owner' && (
           <div className="card">
             <div className="card-header">
-              <h3 style={{ fontSize: 16, fontWeight: 600 }}>حالة الفريق</h3>
-              <button className="btn btn-outline btn-sm" onClick={() => navigate('/team')}>إدارة</button>
+              <h3 style={{ fontSize: 16, fontWeight: 600 }}>{t('team_status')}</h3>
+              <button className="btn btn-outline btn-sm" onClick={() => navigate('/team')}>{t('manage')}</button>
             </div>
             <div className="card-body" style={{ padding: 0 }}>
               {teamStatus.length === 0 ? (
                 <div className="empty-state" style={{ padding: 32 }}>
                   <Users size={36} />
-                  <h3>لا يوجد موظفين بعد</h3>
-                  <p>أضف موظفين من صفحة إدارة الفريق</p>
+                  <h3>{t('no_employees_yet')}</h3>
+                  <p>{t('add_employees_hint')}</p>
                 </div>
               ) : (
                 teamStatus.map(emp => (
@@ -163,18 +167,18 @@ export default function Dashboard() {
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 600, fontSize: 14 }}>{emp.name}</div>
                       <div style={{ fontSize: 12, color: 'var(--text-light)' }}>
-                        {emp.role === 'moderator' ? 'مشرف' : 'مبيعات'}
-                        {emp.last_seen && !emp.is_online && <span> • آخر ظهور {timeAgo(emp.last_seen)}</span>}
+                        {roleLabel(emp.role)}
+                        {emp.last_seen && !emp.is_online && <span> • {t('last_seen')} {timeAgo(emp.last_seen, lang)}</span>}
                       </div>
                     </div>
                     <div className="employee-stats">
                       <div style={{ textAlign: 'center' }}>
                         <div style={{ fontWeight: 700, color: 'var(--text)' }}>{emp.stats?.total_clients || 0}</div>
-                        <div style={{ fontSize: 11 }}>عميل</div>
+                        <div style={{ fontSize: 11 }}>{t('client')}</div>
                       </div>
                       <div style={{ textAlign: 'center' }}>
                         <div style={{ fontWeight: 700, color: 'var(--text)' }}>{emp.stats?.pending_followups || 0}</div>
-                        <div style={{ fontSize: 11 }}>متابعة</div>
+                        <div style={{ fontSize: 11 }}>{t('followup')}</div>
                       </div>
                     </div>
                   </div>
@@ -186,7 +190,7 @@ export default function Dashboard() {
       </div>
 
       {(user.role === 'owner' || user.role === 'sales') && (
-        <button className="fab" onClick={() => navigate('/clients/new')} title="إضافة عميل">
+        <button className="fab" onClick={() => navigate('/clients/new')} title={t('add_client')}>
           <Plus size={24} />
         </button>
       )}

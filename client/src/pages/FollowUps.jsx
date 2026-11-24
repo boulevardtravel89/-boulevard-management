@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatDate, getStatusLabel } from '../utils/constants';
-import { CheckCircle, Clock, AlertTriangle, CalendarDays, ChevronLeft } from 'lucide-react';
+import { CheckCircle, Clock, AlertTriangle, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
 
 export default function FollowUps() {
   const { user } = useAuth();
+  const { t, lang, isRTL } = useLanguage();
   const navigate = useNavigate();
   const [tab, setTab] = useState('today');
   const [followups, setFollowups] = useState([]);
@@ -44,21 +46,22 @@ export default function FollowUps() {
   }
 
   const todayStr = new Date().toISOString().split('T')[0];
+  const Arrow = isRTL ? ChevronLeft : ChevronRight;
 
   return (
     <div>
       <div className="tab-bar">
         <button className={`tab-item ${tab === 'today' ? 'active' : ''}`} onClick={() => setTab('today')}>
-          <AlertTriangle size={16} style={{ verticalAlign: 'middle', marginLeft: 6 }} />
-          اليوم
+          <AlertTriangle size={16} style={{ verticalAlign: 'middle', marginInlineEnd: 6 }} />
+          {t('today')}
         </button>
         <button className={`tab-item ${tab === 'upcoming' ? 'active' : ''}`} onClick={() => setTab('upcoming')}>
-          <CalendarDays size={16} style={{ verticalAlign: 'middle', marginLeft: 6 }} />
-          القادمة
+          <CalendarDays size={16} style={{ verticalAlign: 'middle', marginInlineEnd: 6 }} />
+          {t('upcoming')}
         </button>
         <button className={`tab-item ${tab === 'completed' ? 'active' : ''}`} onClick={() => setTab('completed')}>
-          <CheckCircle size={16} style={{ verticalAlign: 'middle', marginLeft: 6 }} />
-          المكتملة
+          <CheckCircle size={16} style={{ verticalAlign: 'middle', marginInlineEnd: 6 }} />
+          {t('completed')}
         </button>
       </div>
 
@@ -66,8 +69,8 @@ export default function FollowUps() {
         <div className="alarm-banner">
           <AlertTriangle size={22} color="var(--warning)" />
           <div>
-            <strong>لديك {followups.length} متابعة اليوم!</strong>
-            <span style={{ marginRight: 8 }}>تأكد من التواصل مع جميع العملاء</span>
+            <strong>{t('you_have')} {followups.length} {t('followups_today_alert')}</strong>
+            <span style={{ marginInlineStart: 8 }}>{t('contact_all')}</span>
           </div>
         </div>
       )}
@@ -75,24 +78,24 @@ export default function FollowUps() {
       <div className="card">
         <div className="card-body" style={{ padding: 0 }}>
           {loading ? (
-            <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-light)' }}>جاري التحميل...</div>
+            <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-light)' }}>{t('loading')}</div>
           ) : followups.length === 0 ? (
             <div className="empty-state">
               {tab === 'today' ? (
                 <>
                   <CheckCircle size={40} color="var(--success)" />
-                  <h3>لا توجد متابعات اليوم</h3>
-                  <p>كل شيء تمام!</p>
+                  <h3>{t('no_followups_today')}</h3>
+                  <p>{t('all_good')}</p>
                 </>
               ) : tab === 'upcoming' ? (
                 <>
                   <CalendarDays size={40} />
-                  <h3>لا توجد متابعات قادمة</h3>
+                  <h3>{t('no_upcoming')}</h3>
                 </>
               ) : (
                 <>
                   <Clock size={40} />
-                  <h3>لا توجد متابعات مكتملة</h3>
+                  <h3>{t('no_completed')}</h3>
                 </>
               )}
             </div>
@@ -109,27 +112,27 @@ export default function FollowUps() {
                 <div style={{ flex: 1 }} onClick={() => navigate(`/clients/${f.client_id}`)}>
                   <div style={{ fontWeight: 600, fontSize: 14 }}>
                     {f.client_name}
-                    {f.client_status && <span className={`status-badge status-${f.client_status}`} style={{ marginRight: 8, fontSize: 11 }}>{getStatusLabel(f.client_status)}</span>}
+                    {f.client_status && <span className={`status-badge status-${f.client_status}`} style={{ marginInlineStart: 8, fontSize: 11 }}>{getStatusLabel(f.client_status, lang)}</span>}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-light)', display: 'flex', gap: 12, marginTop: 2, flexWrap: 'wrap' }}>
                     <span dir="ltr">{f.client_phone}</span>
                     {f.destination && <span>• {f.destination}</span>}
                     {f.reason && <span>• {f.reason}</span>}
-                    <span>• {formatDate(f.follow_up_date)}</span>
+                    <span>• {formatDate(f.follow_up_date, lang)}</span>
                   </div>
                   <div style={{ marginTop: 6 }} onClick={e => e.stopPropagation()}>
                     <PhoneActions phone={f.client_phone} size="small" />
                   </div>
                   {user.role === 'owner' && f.user_name && (
-                    <div style={{ fontSize: 12, color: 'var(--primary)', marginTop: 2 }}>الموظف: {f.user_name}</div>
+                    <div style={{ fontSize: 12, color: 'var(--primary)', marginTop: 2 }}>{t('employee_label')}: {f.user_name}</div>
                   )}
                 </div>
                 {!f.is_completed && (
                   <button className="btn btn-success btn-sm" onClick={e => { e.stopPropagation(); completeFollowup(f.id); }}>
-                    <CheckCircle size={16} /> تم
+                    <CheckCircle size={16} /> {t('done')}
                   </button>
                 )}
-                <ChevronLeft size={16} color="var(--text-lighter)" />
+                <Arrow size={16} color="var(--text-lighter)" />
               </div>
             ))
           )}
