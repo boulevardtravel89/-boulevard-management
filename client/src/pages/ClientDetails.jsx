@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import { getStatusLabel, formatMoney, formatDate, timeAgo } from '../utils/constants';
-import { ArrowRight, Edit, Phone, CalendarPlus, Trash2, CheckCircle, Clock } from 'lucide-react';
+import { ArrowRight, Edit, CalendarPlus, Trash2, CheckCircle, Clock } from 'lucide-react';
+import PhoneActions from '../components/PhoneActions';
 
 export default function ClientDetails() {
   const { id } = useParams();
@@ -85,9 +86,8 @@ export default function ClientDetails() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <div>
                   <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 2 }}>التليفون</div>
-                  <a href={`tel:${client.phone}`} style={{ fontWeight: 600, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Phone size={14} /> {client.phone}
-                  </a>
+                  <div style={{ fontWeight: 600, marginBottom: 6 }} dir="ltr">{client.phone}</div>
+                  <PhoneActions phone={client.phone} />
                 </div>
                 <div>
                   <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 2 }}>المحافظة</div>

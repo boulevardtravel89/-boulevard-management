@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import { formatDate, getStatusLabel } from '../utils/constants';
-import { Phone, CheckCircle, Clock, AlertTriangle, CalendarDays, ChevronLeft } from 'lucide-react';
+import { CheckCircle, Clock, AlertTriangle, CalendarDays, ChevronLeft } from 'lucide-react';
+import PhoneActions from '../components/PhoneActions';
 
 export default function FollowUps() {
   const { user } = useAuth();
@@ -111,18 +112,18 @@ export default function FollowUps() {
                     {f.client_status && <span className={`status-badge status-${f.client_status}`} style={{ marginRight: 8, fontSize: 11 }}>{getStatusLabel(f.client_status)}</span>}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-light)', display: 'flex', gap: 12, marginTop: 2, flexWrap: 'wrap' }}>
-                    <span>{f.client_phone}</span>
+                    <span dir="ltr">{f.client_phone}</span>
                     {f.destination && <span>• {f.destination}</span>}
                     {f.reason && <span>• {f.reason}</span>}
                     <span>• {formatDate(f.follow_up_date)}</span>
+                  </div>
+                  <div style={{ marginTop: 6 }} onClick={e => e.stopPropagation()}>
+                    <PhoneActions phone={f.client_phone} size="small" />
                   </div>
                   {user.role === 'owner' && f.user_name && (
                     <div style={{ fontSize: 12, color: 'var(--primary)', marginTop: 2 }}>الموظف: {f.user_name}</div>
                   )}
                 </div>
-                <a href={`tel:${f.client_phone}`} className="btn btn-ghost btn-sm" onClick={e => e.stopPropagation()} title="اتصال">
-                  <Phone size={16} />
-                </a>
                 {!f.is_completed && (
                   <button className="btn btn-success btn-sm" onClick={e => { e.stopPropagation(); completeFollowup(f.id); }}>
                     <CheckCircle size={16} /> تم

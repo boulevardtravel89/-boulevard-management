@@ -5,6 +5,7 @@ import { useSocket } from '../contexts/SocketContext';
 import { api } from '../utils/api';
 import { formatTime, timeAgo } from '../utils/constants';
 import { Send, MessageCircle } from 'lucide-react';
+import PhoneActions from '../components/PhoneActions';
 
 export default function Chat() {
   const { userId } = useParams();
@@ -105,6 +106,27 @@ export default function Chat() {
 
   const initials = (name) => name?.split(' ').map(w => w[0]).join('').slice(0, 2) || '?';
 
+  const phoneRegex = /(\+?\d[\d\s\-]{7,15}\d)/g;
+  function renderMessageContent(content) {
+    const parts = content.split(phoneRegex);
+    if (parts.length === 1) return content;
+    return parts.map((part, i) => {
+      if (phoneRegex.test(part)) {
+        phoneRegex.lastIndex = 0;
+        return (
+          <span key={i}>
+            <span style={{ fontWeight: 600 }} dir="ltr">{part}</span>
+            <div style={{ marginTop: 6 }}>
+              <PhoneActions phone={part.trim()} size="small" />
+            </div>
+          </span>
+        );
+      }
+      phoneRegex.lastIndex = 0;
+      return part;
+    });
+  }
+
   return (
     <div className="chat-layout" style={{ margin: '-24px -28px', height: 'calc(100vh - 65px)' }}>
       <div className="chat-list">
@@ -166,7 +188,7 @@ export default function Chat() {
                 return (
                   <div key={m.id || i} style={{ display: 'flex', flexDirection: 'column', alignItems: isSent ? 'flex-start' : 'flex-end' }}>
                     <div className={`message-bubble ${isSent ? 'sent' : 'received'}`}>
-                      {m.content}
+                      {renderMessageContent(m.content)}
                     </div>
                     <div className="message-time">{formatTime(m.created_at)}</div>
                   </div>

@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import { CLIENT_STATUSES, getStatusLabel, formatMoney } from '../utils/constants';
-import { Search, Plus, Filter, Phone, ChevronLeft } from 'lucide-react';
+import { Search, Plus, Filter, ChevronLeft } from 'lucide-react';
+import PhoneActions from '../components/PhoneActions';
 
 export default function Clients() {
   const { user } = useAuth();
@@ -85,7 +86,10 @@ export default function Clients() {
                       <div style={{ fontWeight: 600 }}>{c.name}</div>
                       {c.governorate && <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.governorate}</div>}
                     </td>
-                    <td dir="ltr" style={{ textAlign: 'right' }}>{c.phone}</td>
+                    <td>
+                      <div dir="ltr" style={{ textAlign: 'right', marginBottom: 4 }}>{c.phone}</div>
+                      <PhoneActions phone={c.phone} size="small" />
+                    </td>
                     <td>{c.destination || '-'}</td>
                     <td><span className={`status-badge status-${c.status}`}>{getStatusLabel(c.status)}</span></td>
                     <td>

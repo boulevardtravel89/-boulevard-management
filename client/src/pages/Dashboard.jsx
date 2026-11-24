@@ -4,7 +4,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { api } from '../utils/api';
 import { getGreeting, getStatusLabel, formatMoney, timeAgo } from '../utils/constants';
-import { Users, CalendarClock, DollarSign, TrendingUp, Plus, Phone, CheckCircle, Clock, AlertTriangle, UserCheck } from 'lucide-react';
+import { Users, CalendarClock, DollarSign, TrendingUp, Plus, CheckCircle, Clock, AlertTriangle, UserCheck } from 'lucide-react';
+import PhoneActions from '../components/PhoneActions';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -115,9 +116,12 @@ export default function Dashboard() {
                 <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: '1px solid var(--border-light)' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{f.client_name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-light)', display: 'flex', gap: 12, marginTop: 2 }}>
-                      <span>{f.client_phone}</span>
+                    <div style={{ fontSize: 12, color: 'var(--text-light)', display: 'flex', gap: 12, marginTop: 2, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <span dir="ltr">{f.client_phone}</span>
                       {f.reason && <span>• {f.reason}</span>}
+                    </div>
+                    <div style={{ marginTop: 6 }}>
+                      <PhoneActions phone={f.client_phone} size="small" />
                     </div>
                     {user.role === 'owner' && f.assigned_to_name && (
                       <div style={{ fontSize: 11, color: 'var(--primary)', marginTop: 2 }}>
@@ -125,9 +129,6 @@ export default function Dashboard() {
                       </div>
                     )}
                   </div>
-                  <a href={`tel:${f.client_phone}`} className="btn btn-ghost btn-sm" title="اتصال">
-                    <Phone size={16} />
-                  </a>
                   <button className="btn btn-success btn-sm" onClick={() => completeFollowup(f.id)} title="تم">
                     <CheckCircle size={16} />
                   </button>
