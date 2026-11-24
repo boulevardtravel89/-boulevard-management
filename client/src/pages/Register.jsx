@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Plane } from 'lucide-react';
 
 export default function Register() {
   const { inviteCode } = useParams();
@@ -32,9 +31,7 @@ export default function Register() {
     <div className="login-page">
       <div className="login-card">
         <div className="login-logo">
-          <div style={{ width: 60, height: 60, borderRadius: 16, background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px', color: '#fff' }}>
-            <Plane size={28} />
-          </div>
+          <img src="/logo.png" alt="Boulevard Travels" style={{ width: 160, height: 'auto', objectFit: 'contain', margin: '0 auto 16px', display: 'block' }} />
           <h1>بوليفارد ترافلز</h1>
           <p>إنشاء حساب جديد</p>
         </div>

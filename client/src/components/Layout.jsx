@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
-import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, Settings, LogOut, Menu, X, Bell, Plane } from 'lucide-react';
+import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, Settings, LogOut, Menu, X, Bell } from 'lucide-react';
 
 const NAV_ITEMS = {
   owner: [
@@ -63,12 +63,12 @@ export default function Layout() {
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <div className="sidebar-logo" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Plane size={20} />
-                بوليفارد ترافلز
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <img src="/logo.png" alt="Boulevard Travels" style={{ width: 44, height: 44, objectFit: 'contain', borderRadius: 8 }} />
+              <div>
+                <div className="sidebar-logo">بوليفارد ترافلز</div>
+                <div className="sidebar-logo-sub">Boulevard Travels</div>
               </div>
-              <div className="sidebar-logo-sub">Boulevard Travels</div>
             </div>
             <button className="mobile-menu-btn" onClick={() => setSidebarOpen(false)} style={{ color: '#fff' }}>
               <X size={20} />
