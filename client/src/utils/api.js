@@ -1,0 +1,29 @@
+const API_BASE = '/api';
+
+async function request(url, options = {}) {
+  const token = localStorage.getItem('boulevard_token');
+  const config = {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+    ...options,
+  };
+
+  const res = await fetch(`${API_BASE}${url}`, config);
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw new Error(data.error || 'حدث خطأ');
+  }
+
+  return data;
+}
+
+export const api = {
+  get: (url) => request(url),
+  post: (url, body) => request(url, { method: 'POST', body: JSON.stringify(body) }),
+  patch: (url, body) => request(url, { method: 'PATCH', body: JSON.stringify(body) }),
+  delete: (url) => request(url, { method: 'DELETE' }),
+};

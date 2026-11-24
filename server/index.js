@@ -1,0 +1,41 @@
+const express = require('express');
+const http = require('http');
+const path = require('path');
+const cors = require('cors');
+require('dotenv').config();
+
+const db = require('./db');
+const { setupSocket } = require('./socket');
+
+const authRoutes = require('./routes/auth');
+const userRoutes = require('./routes/users');
+const clientRoutes = require('./routes/clients');
+const followupRoutes = require('./routes/followups');
+const messageRoutes = require('./routes/messages');
+
+const app = express();
+const server = http.createServer(app);
+
+const io = setupSocket(server);
+app.set('io', io);
+
+app.use(cors());
+app.use(express.json());
+
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/clients', clientRoutes);
+app.use('/api/followups', followupRoutes);
+app.use('/api/messages', messageRoutes);
+
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(path.join(__dirname, '../client/dist')));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../client/dist/index.html'));
+  });
+}
+
+const PORT = process.env.PORT || 3001;
+server.listen(PORT, () => {
+  console.log(`Boulevard Management Server running on port ${PORT}`);
+});

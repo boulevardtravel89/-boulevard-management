@@ -1,0 +1,189 @@
+import { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import { useSocket } from '../contexts/SocketContext';
+import { api } from '../utils/api';
+import { formatTime, timeAgo } from '../utils/constants';
+import { Send, MessageCircle } from 'lucide-react';
+
+export default function Chat() {
+  const { userId } = useParams();
+  const { user } = useAuth();
+  const { socket, onlineUsers, notifications } = useSocket();
+  const navigate = useNavigate();
+  const [conversations, setConversations] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [sending, setSending] = useState(false);
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => { loadConversations(); }, []);
+
+  useEffect(() => {
+    if (userId) loadMessages(parseInt(userId));
+  }, [userId]);
+
+  useEffect(() => {
+    const msgNotifs = notifications.filter(n => n.type === 'message');
+    if (msgNotifs.length > 0) {
+      loadConversations();
+      const lastMsg = msgNotifs[msgNotifs.length - 1];
+      if (userId && lastMsg.data.sender_id === parseInt(userId)) {
+        setMessages(prev => [...prev, lastMsg.data]);
+      }
+    }
+  }, [notifications]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  async function loadConversations() {
+    try {
+      const data = await api.get('/messages/conversations');
+      setConversations(data.conversations);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function loadMessages(uid) {
+    try {
+      const data = await api.get(`/messages/${uid}`);
+      setMessages(data.messages);
+      const conv = conversations.find(c => c.user_id === uid);
+      setSelectedUser(conv || { user_id: uid });
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function sendMessage(e) {
+    e.preventDefault();
+    if (!newMessage.trim() || !userId) return;
+    setSending(true);
+    try {
+      if (socket) {
+        socket.emit('send_message', { receiverId: parseInt(userId), content: newMessage.trim() });
+      } else {
+        await api.post('/messages', { receiver_id: parseInt(userId), content: newMessage.trim() });
+      }
+      setMessages(prev => [...prev, {
+        id: Date.now(),
+        sender_id: user.id,
+        receiver_id: parseInt(userId),
+        content: newMessage.trim(),
+        sender_name: user.name,
+        created_at: new Date().toISOString(),
+      }]);
+      setNewMessage('');
+      loadConversations();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!socket) return;
+    const handler = (msg) => {
+      if (userId && msg.sender_id === parseInt(userId)) {
+        setMessages(prev => [...prev, msg]);
+        socket.emit('mark_read', { messageIds: [msg.id] });
+      }
+      loadConversations();
+    };
+    socket.on('new_message', handler);
+    return () => socket.off('new_message', handler);
+  }, [socket, userId]);
+
+  const selectConversation = (uid) => {
+    navigate(`/chat/${uid}`);
+  };
+
+  const initials = (name) => name?.split(' ').map(w => w[0]).join('').slice(0, 2) || '?';
+
+  return (
+    <div className="chat-layout" style={{ margin: '-24px -28px', height: 'calc(100vh - 65px)' }}>
+      <div className="chat-list">
+        <div style={{ padding: '16px', borderBottom: '1px solid var(--border-light)' }}>
+          <h3 style={{ fontSize: 16, fontWeight: 600 }}>المحادثات</h3>
+        </div>
+        {conversations.length === 0 ? (
+          <div className="empty-state" style={{ padding: 32 }}>
+            <MessageCircle size={32} />
+            <p>لا توجد محادثات</p>
+          </div>
+        ) : (
+          conversations.map(c => (
+            <div key={c.user_id} className={`chat-item ${parseInt(userId) === c.user_id ? 'active' : ''}`} onClick={() => selectConversation(c.user_id)}>
+              <div style={{ position: 'relative' }}>
+                <div className="avatar" style={{ background: c.avatar_color || '#6366f1' }}>{initials(c.name)}</div>
+                <span className={`online-dot ${onlineUsers[c.user_id] || c.is_online ? 'online' : 'offline'}`} style={{ position: 'absolute', bottom: 0, right: 0, border: '2px solid #fff' }} />
+              </div>
+              <div className="chat-item-info">
+                <div className="chat-item-name">
+                  {c.name}
+                  <span style={{ fontSize: 11, color: 'var(--text-lighter)', fontWeight: 400, marginRight: 6 }}>
+                    {c.role === 'moderator' ? 'مشرف' : c.role === 'owner' ? 'المالك' : 'مبيعات'}
+                  </span>
+                </div>
+                {c.last_message && <div className="chat-item-preview">{c.last_message}</div>}
+              </div>
+              {c.unread_count > 0 && <span className="badge" style={{ background: 'var(--danger)', color: '#fff', padding: '2px 8px', borderRadius: 20, fontSize: 11, fontWeight: 700 }}>{c.unread_count}</span>}
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="chat-thread">
+        {!userId ? (
+          <div className="empty-state" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+            <MessageCircle size={48} />
+            <h3>اختر محادثة</h3>
+            <p>اختر شخص من القائمة لبدء المحادثة</p>
+          </div>
+        ) : (
+          <>
+            <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-card)', display: 'flex', alignItems: 'center', gap: 10 }}>
+              {selectedUser && (
+                <>
+                  <div className="avatar avatar-sm" style={{ background: selectedUser.avatar_color || '#6366f1' }}>{initials(selectedUser.name)}</div>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 14 }}>{selectedUser.name}</div>
+                    <div style={{ fontSize: 11, color: onlineUsers[parseInt(userId)] ? 'var(--success)' : 'var(--text-lighter)' }}>
+                      {onlineUsers[parseInt(userId)] ? 'متصل الآن' : 'غير متصل'}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="chat-messages">
+              {messages.map((m, i) => {
+                const isSent = m.sender_id === user.id;
+                return (
+                  <div key={m.id || i} style={{ display: 'flex', flexDirection: 'column', alignItems: isSent ? 'flex-start' : 'flex-end' }}>
+                    <div className={`message-bubble ${isSent ? 'sent' : 'received'}`}>
+                      {m.content}
+                    </div>
+                    <div className="message-time">{formatTime(m.created_at)}</div>
+                  </div>
+                );
+              })}
+              <div ref={messagesEndRef} />
+            </div>
+            <form className="chat-input-area" onSubmit={sendMessage}>
+              <textarea value={newMessage} onChange={e => setNewMessage(e.target.value)} placeholder="اكتب رسالة..." rows={1}
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(e); }}} />
+              <button type="submit" className="btn btn-primary btn-icon" disabled={!newMessage.trim() || sending}>
+                <Send size={20} />
+              </button>
+            </form>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

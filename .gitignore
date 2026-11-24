@@ -1,0 +1,7 @@
+node_modules/
+server/boulevard.db
+client/dist/
+.env
+*.db-journal
+*.db-shm
+*.db-wal

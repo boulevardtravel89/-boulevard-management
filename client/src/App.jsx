@@ -1,0 +1,39 @@
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from './contexts/AuthContext';
+import Layout from './components/Layout';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Dashboard from './pages/Dashboard';
+import Clients from './pages/Clients';
+import ClientForm from './pages/ClientForm';
+import ClientDetails from './pages/ClientDetails';
+import FollowUps from './pages/FollowUps';
+import Chat from './pages/Chat';
+import Team from './pages/Team';
+
+function PrivateRoute({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', color: '#718096' }}>جاري التحميل...</div>;
+  if (!user) return <Navigate to="/login" />;
+  return children;
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register/:inviteCode" element={<Register />} />
+      <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
+        <Route index element={<Dashboard />} />
+        <Route path="clients" element={<Clients />} />
+        <Route path="clients/new" element={<ClientForm />} />
+        <Route path="clients/:id" element={<ClientDetails />} />
+        <Route path="clients/:id/edit" element={<ClientForm />} />
+        <Route path="followups" element={<FollowUps />} />
+        <Route path="chat" element={<Chat />} />
+        <Route path="chat/:userId" element={<Chat />} />
+        <Route path="team" element={<Team />} />
+      </Route>
+    </Routes>
+  );
+}
