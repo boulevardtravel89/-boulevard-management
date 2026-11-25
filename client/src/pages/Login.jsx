@@ -166,27 +166,12 @@ export default function Login() {
           </button>
         </div>
         <div className="login-logo">
-          <img src="/logo.png" alt="Boulevard Travels" style={{ width: 160, height: 'auto', objectFit: 'contain', margin: '0 auto 16px', display: 'block' }} />
+          <img src="/logo.png" alt="Boulevard Travels" style={{ width: 220, height: 'auto', objectFit: 'contain', margin: '0 auto 20px', display: 'block' }} />
           <h1>{t('company_name')}</h1>
           <p>{t('management_system')}</p>
         </div>
 
         {error && <div className="error-msg">{error}</div>}
-
-        {biometricAvailable && savedEmail && (
-          <div style={{ marginBottom: 20 }}>
-            <button className="btn btn-primary btn-lg" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '14px 20px', fontSize: 16 }} onClick={handleBiometricLogin} disabled={loading}>
-              <Fingerprint size={24} />
-              {lang === 'ar' ? 'الدخول بالبصمة' : 'Login with Face ID'}
-            </button>
-            <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-light)', marginTop: 6 }}>{savedEmail}</p>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '16px 0' }}>
-              <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-              <span style={{ fontSize: 12, color: 'var(--text-light)' }}>{lang === 'ar' ? 'أو' : 'or'}</span>
-              <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-            </div>
-          </div>
-        )}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -208,6 +193,20 @@ export default function Login() {
             {loading ? t('logging_in') : t('login')}
           </button>
         </form>
+
+        {biometricAvailable && savedEmail && (
+          <div style={{ marginTop: 20 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 0 16px' }}>
+              <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+              <span style={{ fontSize: 12, color: 'var(--text-light)' }}>{lang === 'ar' ? 'أو' : 'or'}</span>
+              <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+            </div>
+            <button className="btn btn-lg" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '14px 20px', fontSize: 16, background: 'var(--primary-lighter)', color: 'var(--primary-dark)', border: '2px solid var(--primary-light)', borderRadius: 12 }} onClick={handleBiometricLogin} disabled={loading}>
+              <Fingerprint size={28} />
+              {lang === 'ar' ? 'الدخول بالبصمة' : 'Login with Face ID'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
