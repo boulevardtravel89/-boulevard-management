@@ -21,7 +21,7 @@ export default function Accounts() {
   const [costModal, setCostModal] = useState(null);
   const [paymentHistory, setPaymentHistory] = useState(null);
   const [costHistory, setCostHistory] = useState(null);
-  const [payForm, setPayForm] = useState({ amount: '', payment_date: '', notes: '' });
+  const [payForm, setPayForm] = useState({ amount: '', payment_method: 'cash', payment_date: '', notes: '' });
   const [costForm, setCostForm] = useState({ amount: '', description: '', payment_date: '', notes: '' });
   const [saving, setSaving] = useState(false);
 
@@ -59,8 +59,8 @@ export default function Accounts() {
     if (!payForm.amount || parseFloat(payForm.amount) <= 0) return;
     setSaving(true);
     try {
-      await api.post('/accounts/payments', { client_id: paymentModal.id, amount: parseFloat(payForm.amount), payment_date: payForm.payment_date || new Date().toISOString().split('T')[0], notes: payForm.notes });
-      setPaymentModal(null); setPayForm({ amount: '', payment_date: '', notes: '' }); setPaymentHistory(null); loadAccounts();
+      await api.post('/accounts/payments', { client_id: paymentModal.id, amount: parseFloat(payForm.amount), payment_method: payForm.payment_method, payment_date: payForm.payment_date || new Date().toISOString().split('T')[0], notes: payForm.notes });
+      setPaymentModal(null); setPayForm({ amount: '', payment_method: 'cash', payment_date: '', notes: '' }); setPaymentHistory(null); loadAccounts();
     } catch (err) { alert(err.message); } finally { setSaving(false); }
   }
 
@@ -181,7 +181,7 @@ export default function Accounts() {
                                   <td style={{ ...tdStyle, color: c.remaining > 0 ? '#e25b5b' : '#22c55e', fontWeight: 600 }}>{formatMoney(c.remaining, lang)}</td>
                                   <td style={tdStyle}>
                                     <div style={{ display: 'flex', gap: 6 }}>
-                                      <button className="btn btn-sm btn-primary" onClick={() => { setPaymentModal(c); setPayForm({ amount: '', payment_date: new Date().toISOString().split('T')[0], notes: '' }); }} style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4 }}><Plus size={14} /> {t('add_payment')}</button>
+                                      <button className="btn btn-sm btn-primary" onClick={() => { setPaymentModal(c); setPayForm({ amount: '', payment_method: 'cash', payment_date: new Date().toISOString().split('T')[0], notes: '' }); }} style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4 }}><Plus size={14} /> {t('add_payment')}</button>
                                       <button className="btn btn-sm btn-outline" onClick={() => openPaymentHistory(c.id)} style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={14} /> {t('history')}</button>
                                     </div>
                                   </td>
@@ -347,6 +347,21 @@ export default function Accounts() {
           <form onSubmit={handleAddPayment}>
             <ClientInfo name={paymentModal.name} details={`${t('total_service_cost')}: ${formatMoney(paymentModal.total_amount, lang)} ${t('egp')} · ${t('paid_label')}: ${formatMoney(paymentModal.paid_amount, lang)} ${t('egp')} · ${t('remaining')}: ${formatMoney(paymentModal.remaining, lang)} ${t('egp')}`} bg="var(--primary-lighter)" />
             <div className="form-group"><label className="form-label">{t('payment_amount')} ({t('egp')}) *</label><input type="number" className="form-input" value={payForm.amount} onChange={e => setPayForm(p => ({ ...p, amount: e.target.value }))} placeholder="0" dir="ltr" required min="1" step="any" /></div>
+            <div className="form-group"><label className="form-label">{lang === 'ar' ? 'طريقة الدفع' : 'Payment Method'}</label>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {[
+                  { value: 'cash', ar: 'نقدي', en: 'Cash', icon: '💵' },
+                  { value: 'bank_transfer', ar: 'تحويل بنكي', en: 'Bank Transfer', icon: '🏦' },
+                  { value: 'instapay', ar: 'انستا باي', en: 'InstaPay', icon: '📲' },
+                  { value: 'vodafone_cash', ar: 'فودافون كاش', en: 'Vodafone Cash', icon: '📱' },
+                ].map(m => (
+                  <button key={m.value} type="button" onClick={() => setPayForm(p => ({ ...p, payment_method: m.value }))}
+                    style={{ padding: '8px 14px', borderRadius: 10, border: payForm.payment_method === m.value ? '2px solid var(--primary)' : '1px solid var(--border)', background: payForm.payment_method === m.value ? 'var(--primary-lighter, #EEF2FF)' : 'var(--card-bg, #fff)', cursor: 'pointer', fontSize: 13, fontWeight: payForm.payment_method === m.value ? 700 : 400, display: 'flex', alignItems: 'center', gap: 6, transition: 'all 0.15s' }}>
+                    <span>{m.icon}</span> {lang === 'ar' ? m.ar : m.en}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="form-group"><label className="form-label">{t('payment_date_label')}</label><input type="date" className="form-input" value={payForm.payment_date} onChange={e => setPayForm(p => ({ ...p, payment_date: e.target.value }))} dir="ltr" /></div>
             <div className="form-group"><label className="form-label">{t('notes')}</label><input className="form-input" value={payForm.notes} onChange={e => setPayForm(p => ({ ...p, notes: e.target.value }))} placeholder={t('payment_notes_placeholder')} /></div>
             <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: 8 }} disabled={saving}>{saving ? t('saving') : t('record_payment')}</button>
@@ -372,7 +387,7 @@ export default function Accounts() {
           {paymentHistory.payments.length === 0 ? (
             <div style={{ textAlign: 'center', padding: 24, color: 'var(--text-light)' }}>{t('no_payments_yet')}</div>
           ) : paymentHistory.payments.map(p => (
-            <HistoryRow key={p.id} amount={p.amount} date={p.payment_date} subtitle={p.recorded_by_name} notes={p.notes} color="#22c55e" lang={lang} onDelete={() => handleDeletePayment(p.id, p.client_id)} canDelete={user.role === 'owner' || p.recorded_by === user.id} />
+            <HistoryRow key={p.id} amount={p.amount} date={p.payment_date} subtitle={p.recorded_by_name} notes={p.notes} paymentMethod={p.payment_method} color="#22c55e" lang={lang} onDelete={() => handleDeletePayment(p.id, p.client_id)} canDelete={user.role === 'owner' || p.recorded_by === user.id} />
           ))}
         </Modal>
       )}
@@ -429,11 +444,22 @@ function ClientInfo({ name, details, bg }) {
   );
 }
 
-function HistoryRow({ amount, date, subtitle, notes, color, lang, onDelete, canDelete }) {
+const PAYMENT_METHODS = {
+  cash: { ar: 'نقدي', en: 'Cash', icon: '💵' },
+  bank_transfer: { ar: 'تحويل بنكي', en: 'Bank Transfer', icon: '🏦' },
+  instapay: { ar: 'انستا باي', en: 'InstaPay', icon: '📲' },
+  vodafone_cash: { ar: 'فودافون كاش', en: 'Vodafone Cash', icon: '📱' },
+};
+
+function HistoryRow({ amount, date, subtitle, notes, paymentMethod, color, lang, onDelete, canDelete }) {
+  const method = paymentMethod && PAYMENT_METHODS[paymentMethod];
   return (
     <div style={{ padding: '12px 0', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
       <div>
-        <div style={{ fontWeight: 700, color, fontSize: 16 }}>{formatMoney(amount, lang)} EGP</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ fontWeight: 700, color, fontSize: 16 }}>{formatMoney(amount, lang)} EGP</span>
+          {method && <span style={{ fontSize: 11, background: '#F3F4F6', padding: '2px 8px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: 4 }}>{method.icon} {lang === 'ar' ? method.ar : method.en}</span>}
+        </div>
         <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 2 }}>
           {formatDate(date, lang)}{subtitle && <> &middot; {subtitle}</>}
         </div>

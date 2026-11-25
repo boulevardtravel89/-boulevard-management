@@ -90,7 +90,7 @@ router.get('/payments/:clientId', authenticate, async (req, res) => {
 
 router.post('/payments', authenticate, async (req, res) => {
   try {
-    const { client_id, amount, payment_date, notes } = req.body;
+    const { client_id, amount, payment_date, payment_method, notes } = req.body;
     const { user } = req;
 
     if (!client_id || !amount || amount <= 0) {
@@ -106,9 +106,9 @@ router.post('/payments', authenticate, async (req, res) => {
     }
 
     const payment = await db.get(
-      `INSERT INTO payments (client_id, amount, payment_date, notes, recorded_by)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [client_id, amount, payment_date || new Date().toISOString().split('T')[0], notes || '', user.id]
+      `INSERT INTO payments (client_id, amount, payment_method, payment_date, notes, recorded_by)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [client_id, amount, payment_method || 'cash', payment_date || new Date().toISOString().split('T')[0], notes || '', user.id]
     );
 
     const totalPaid = await db.get(

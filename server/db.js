@@ -113,6 +113,7 @@ async function initDatabase() {
       id SERIAL PRIMARY KEY,
       client_id INTEGER REFERENCES clients(id) ON DELETE CASCADE,
       amount NUMERIC NOT NULL,
+      payment_method TEXT DEFAULT 'cash',
       payment_date DATE NOT NULL DEFAULT CURRENT_DATE,
       notes TEXT,
       recorded_by INTEGER REFERENCES users(id),
@@ -163,6 +164,8 @@ async function initDatabase() {
   } else {
     await db.run("UPDATE users SET name = 'Boulevard Travels' WHERE id = $1 AND name = 'Boulevard Admin'", [existingOwner.id]);
   }
+
+  try { await pool.query("ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT 'cash'"); } catch(e) {}
 
   await db.run("UPDATE users SET name = 'Ahmed' WHERE LOWER(TRIM(name)) IN ('ahmed eid salem', 'احمد عيد سالم')");
   await db.run("UPDATE users SET is_active = TRUE WHERE name = 'Doha Hani' AND role = 'sales'");

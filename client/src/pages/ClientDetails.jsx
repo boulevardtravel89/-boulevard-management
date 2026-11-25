@@ -92,6 +92,13 @@ export default function ClientDetails() {
     return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
   }
 
+  const payMethodLabels = {
+    cash: { ar: 'نقدي', en: 'Cash', icon: '💵' },
+    bank_transfer: { ar: 'تحويل بنكي', en: 'Bank Transfer', icon: '🏦' },
+    instapay: { ar: 'انستا باي', en: 'InstaPay', icon: '📲' },
+    vodafone_cash: { ar: 'فودافون كاش', en: 'Vodafone Cash', icon: '📱' },
+  };
+
   return (
     <div style={{ maxWidth: 800, margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
@@ -223,6 +230,11 @@ export default function ClientDetails() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                           <span style={{ fontWeight: 700, color: '#22c55e', fontSize: 15 }}>{formatMoney(p.amount, lang)} {currency}</span>
                           <span style={{ background: '#DBEAFE', color: '#1e40af', fontSize: 11, padding: '1px 8px', borderRadius: 8, fontWeight: 600 }}>{ago}</span>
+                          {p.payment_method && payMethodLabels[p.payment_method] && (
+                            <span style={{ fontSize: 11, background: '#F3F4F6', padding: '2px 8px', borderRadius: 8, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              {payMethodLabels[p.payment_method].icon} {lang === 'ar' ? payMethodLabels[p.payment_method].ar : payMethodLabels[p.payment_method].en}
+                            </span>
+                          )}
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 2 }}>
                           {formatPaymentDate(p.payment_date)}
