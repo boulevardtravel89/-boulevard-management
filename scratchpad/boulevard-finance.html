@@ -867,6 +867,15 @@ select.form-input { -webkit-appearance: none; appearance: none; }
     </div>
 
     <div class="form-group">
+      <label class="form-label">العملة</label>
+      <div class="type-toggle" id="debt-currency-toggle" style="margin-bottom:0">
+        <button class="type-btn active" data-cur="EGP" onclick="setDebtCurrency('EGP')">EGP مصري</button>
+        <button class="type-btn" data-cur="AED" onclick="setDebtCurrency('AED')">AED درهم</button>
+        <button class="type-btn" data-cur="USD" onclick="setDebtCurrency('USD')">USD دولار</button>
+      </div>
+    </div>
+
+    <div class="form-group">
       <label class="form-label">ملاحظات</label>
       <input type="text" class="form-input" id="debt-notes" placeholder="ملاحظات (اختياري)">
     </div>
@@ -1088,10 +1097,10 @@ function save() {
   } catch(e) {}
 }
 
-function fmt(n) {
+function fmt(n, currency) {
   const abs = Math.abs(n);
   const formatted = abs.toLocaleString('ar-EG', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-  return (n < 0 ? '-' : '') + formatted + ' ' + state.currency;
+  return (n < 0 ? '-' : '') + formatted + ' ' + (currency || state.currency);
 }
 
 function changeMonth(delta) {
@@ -1209,6 +1218,7 @@ function renderDebts() {
   }
 
   container.innerHTML = filtered.map(d => {
+    const cur = d.currency || state.currency;
     const remaining = d.total - d.paid;
     const pct = d.total > 0 ? Math.min(100, (d.paid / d.total) * 100) : 0;
     const barColor = pct >= 100 ? 'var(--success)' : pct >= 50 ? 'var(--warning)' : 'var(--danger)';
@@ -1217,15 +1227,16 @@ function renderDebts() {
     return `<div class="debt-card">
       <div class="debt-header">
         <span class="debt-name">💳 ${d.name}</span>
-        <div style="display:flex;gap:6px">
+        <div style="display:flex;gap:6px;align-items:center">
+          <span style="font-size:0.7rem;padding:2px 8px;border-radius:10px;background:var(--accent-light);color:var(--accent);font-weight:600">${cur}</span>
           <button class="icon-btn" style="width:30px;height:30px;font-size:0.8rem" onclick="openPayDebt('${d.id}')" title="تسجيل دفعة">💰</button>
           <button class="icon-btn" style="width:30px;height:30px;font-size:0.8rem" onclick="deleteDebt('${d.id}')" title="حذف">🗑</button>
         </div>
       </div>
       <div class="debt-amounts">
-        <span>الإجمالي: <strong>${fmt(d.total)}</strong></span>
-        <span>المدفوع: <strong style="color:var(--success)">${fmt(d.paid)}</strong></span>
-        <span>${label}: <strong style="color:var(--danger)">${fmt(remaining)}</strong></span>
+        <span>الإجمالي: <strong>${fmt(d.total, cur)}</strong></span>
+        <span>المدفوع: <strong style="color:var(--success)">${fmt(d.paid, cur)}</strong></span>
+        <span>${label}: <strong style="color:var(--danger)">${fmt(remaining, cur)}</strong></span>
       </div>
       ${d.notes ? `<div style="font-size:0.75rem;color:var(--fg-secondary);margin-bottom:6px">${d.notes}</div>` : ''}
       <div class="commit-progress">
@@ -1520,19 +1531,29 @@ function saveEditTx() {
 }
 
 // Debt modal
+let currentDebtCurrency = 'EGP';
+
 function openDebtModal() {
   document.getElementById('debt-name').value = '';
   document.getElementById('debt-total').value = '';
   document.getElementById('debt-paid').value = '';
   document.getElementById('debt-notes').value = '';
   setDebtType('owe');
+  setDebtCurrency('EGP');
   openModal('debt-modal');
 }
 
 function setDebtType(type) {
   currentDebtType = type;
-  document.querySelectorAll('#debt-modal .type-btn').forEach(b => {
+  document.querySelectorAll('#debt-modal .type-btn[data-dtype]').forEach(b => {
     b.classList.toggle('active', b.dataset.dtype === type);
+  });
+}
+
+function setDebtCurrency(cur) {
+  currentDebtCurrency = cur;
+  document.querySelectorAll('#debt-currency-toggle .type-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.cur === cur);
   });
 }
 
@@ -1548,6 +1569,7 @@ function saveDebt() {
     total,
     paid: parseFloat(document.getElementById('debt-paid').value) || 0,
     notes: document.getElementById('debt-notes').value.trim(),
+    currency: currentDebtCurrency,
     created: Date.now()
   });
 
