@@ -164,7 +164,8 @@ async function initDatabase() {
     await db.run("UPDATE users SET name = 'Boulevard Travels' WHERE id = $1 AND name = 'Boulevard Admin'", [existingOwner.id]);
   }
 
-  await db.run("UPDATE users SET name = 'Ahmed' WHERE name = 'احمد عيد سالم'");
+  await db.run("UPDATE users SET name = 'Ahmed' WHERE name IN ('احمد عيد سالم', 'Ahmed Eid Salem')");
+  await db.run("UPDATE users SET is_active = FALSE WHERE name = 'Doha Hani' AND role = 'sales'");
 }
 
 db.initDatabase = initDatabase;
