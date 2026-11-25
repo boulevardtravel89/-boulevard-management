@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { Fingerprint, Shield, CheckCircle, XCircle, Loader, Copy, ExternalLink } from 'lucide-react';
+import { Fingerprint, Shield, CheckCircle, XCircle, Loader, Copy, Download, Smartphone } from 'lucide-react';
 import { startRegistration } from '@simplewebauthn/browser';
 import { api } from '../utils/api';
 
@@ -19,10 +19,22 @@ export default function Settings() {
   const [setupLoading, setSetupLoading] = useState(false);
   const [message, setMessage] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(false);
   const inApp = isInAppBrowser();
 
   useEffect(() => {
     checkBiometric();
+
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    setIsInstalled(!!standalone);
+
+    const handler = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
   async function checkBiometric() {
@@ -85,6 +97,16 @@ export default function Settings() {
       }
     } finally {
       setSetupLoading(false);
+    }
+  }
+
+  async function handleInstall() {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const result = await installPrompt.userChoice;
+    if (result.outcome === 'accepted') {
+      setInstallPrompt(null);
+      setIsInstalled(true);
     }
   }
 
@@ -214,6 +236,81 @@ export default function Settings() {
               {lang === 'ar'
                 ? 'ملاحظة: البصمة بتشتغل على Safari في الآيفون، أو Chrome/Edge على الأندرويد والكمبيوتر.'
                 : 'Note: Biometrics work on Safari (iPhone), or Chrome/Edge (Android/PC).'}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <div className="card-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Smartphone size={20} style={{ color: 'var(--primary)' }} />
+            <span style={{ fontWeight: 600 }}>{lang === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>
+          </div>
+        </div>
+        <div className="card-body">
+          {isInstalled ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0' }}>
+              <CheckCircle size={22} style={{ color: '#059669' }} />
+              <span style={{ fontWeight: 600, color: '#059669' }}>
+                {lang === 'ar' ? 'التطبيق مثبت بالفعل!' : 'App is already installed!'}
+              </span>
+            </div>
+          ) : installPrompt ? (
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 12 }}>
+                {lang === 'ar' ? 'ثبّت التطبيق على شاشتك الرئيسية عشان تفتحه بسرعة' : 'Install the app on your home screen for quick access'}
+              </div>
+              <button className="btn btn-primary" onClick={handleInstall}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <Download size={18} />
+                {lang === 'ar' ? 'تثبيت التطبيق' : 'Install App'}
+              </button>
+            </div>
+          ) : (
+            <div>
+              <div style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 12 }}>
+                {lang === 'ar' ? 'ضيف التطبيق على شاشتك الرئيسية عشان تفتحه بسرعة زي أي تطبيق:' : 'Add the app to your home screen for quick access like any app:'}
+              </div>
+              {/iPhone|iPad/i.test(navigator.userAgent || '') ? (
+                <div style={{ background: 'var(--bg)', borderRadius: 10, padding: 14, fontSize: 13, lineHeight: 1.8 }}>
+                  <div style={{ fontWeight: 700, marginBottom: 6 }}>{lang === 'ar' ? 'آيفون (Safari):' : 'iPhone (Safari):'}</div>
+                  {lang === 'ar' ? (
+                    <>
+                      <div>1. افتح الموقع في <strong>Safari</strong></div>
+                      <div>2. اضغط على أيقونة المشاركة ⬆️ (تحت الشاشة)</div>
+                      <div>3. اختر <strong>"Add to Home Screen"</strong></div>
+                      <div>4. اضغط <strong>"Add"</strong></div>
+                    </>
+                  ) : (
+                    <>
+                      <div>1. Open the site in <strong>Safari</strong></div>
+                      <div>2. Tap the share icon ⬆️ (bottom of screen)</div>
+                      <div>3. Select <strong>"Add to Home Screen"</strong></div>
+                      <div>4. Tap <strong>"Add"</strong></div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div style={{ background: 'var(--bg)', borderRadius: 10, padding: 14, fontSize: 13, lineHeight: 1.8 }}>
+                  <div style={{ fontWeight: 700, marginBottom: 6 }}>{lang === 'ar' ? 'أندرويد (Chrome):' : 'Android (Chrome):'}</div>
+                  {lang === 'ar' ? (
+                    <>
+                      <div>1. افتح الموقع في <strong>Chrome</strong></div>
+                      <div>2. اضغط على النقط التلاتة <strong>⋮</strong> (فوق يمين)</div>
+                      <div>3. اختر <strong>"Add to Home screen"</strong> أو <strong>"Install app"</strong></div>
+                      <div>4. اضغط <strong>"Install"</strong></div>
+                    </>
+                  ) : (
+                    <>
+                      <div>1. Open the site in <strong>Chrome</strong></div>
+                      <div>2. Tap the three dots <strong>⋮</strong> (top right)</div>
+                      <div>3. Select <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong></div>
+                      <div>4. Tap <strong>"Install"</strong></div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
