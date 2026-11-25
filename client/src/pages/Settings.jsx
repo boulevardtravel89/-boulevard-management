@@ -120,7 +120,9 @@ export default function Settings() {
   const initials = user?.name?.split(' ').map(w => w[0]).join('').slice(0, 2) || '?';
   const roleName = user?.role === 'owner' ? (lang === 'ar' ? 'المالك' : 'Owner') : user?.role === 'moderator' ? (lang === 'ar' ? 'مشرف' : 'Moderator') : (lang === 'ar' ? 'مبيعات' : 'Sales');
 
-  const showInAppWarning = inApp || (!bioAvailable && !bioLoading && /iPhone|iPad/i.test(navigator.userAgent || ''));
+  const isIOS = /iPhone|iPad/i.test(navigator.userAgent || '');
+  const showInAppWarning = inApp;
+  const showDeviceNotSupported = !inApp && !bioAvailable && !bioLoading;
 
   return (
     <div>
@@ -161,6 +163,7 @@ export default function Settings() {
                 {bioLoading ? (lang === 'ar' ? 'جاري التحقق...' : 'Checking...') :
                   bioEnabled ? (lang === 'ar' ? 'مفعّلة - هتدخل بالبصمة أو باسورد الموبايل' : 'Enabled - login with biometrics or device PIN') :
                   bioAvailable ? (lang === 'ar' ? 'فعّل الدخول السريع بالبصمة أو باسورد الموبايل' : 'Enable quick login with biometrics or device PIN') :
+                  inApp ? (lang === 'ar' ? 'مش متاحة - افتح من المتصفح' : 'Not available - open in browser') :
                   (lang === 'ar' ? 'مش متاحة - اقرأ التعليمات تحت' : 'Not available - see instructions below')}
               </div>
             </div>
@@ -197,7 +200,7 @@ export default function Settings() {
           {showInAppWarning && !bioEnabled && !bioLoading && (
             <div style={{ marginTop: 12, padding: 16, borderRadius: 12, background: '#FEF3C7', border: '1px solid #FDE68A' }}>
               <div style={{ fontWeight: 700, fontSize: 14, color: '#92400E', marginBottom: 8 }}>
-                {lang === 'ar' ? '⚠️ لازم تفتح الموقع من Safari' : '⚠️ Open the site from Safari'}
+                {lang === 'ar' ? '⚠️ لازم تفتح الموقع من المتصفح' : '⚠️ Open the site from your browser'}
               </div>
               <div style={{ fontSize: 13, color: '#92400E', lineHeight: 1.6 }}>
                 {lang === 'ar'
@@ -208,13 +211,13 @@ export default function Settings() {
                 {lang === 'ar' ? (
                   <>
                     <div><strong>1.</strong> انسخ اللينك ده 👇</div>
-                    <div><strong>2.</strong> افتح <strong>Safari</strong> والصق اللينك</div>
+                    <div><strong>2.</strong> افتح <strong>{isIOS ? 'Safari' : 'Chrome'}</strong> والصق اللينك <strong>في شريط العنوان (فوق)</strong> مش في البحث</div>
                     <div><strong>3.</strong> سجّل دخول وروح الإعدادات وفعّل البصمة</div>
                   </>
                 ) : (
                   <>
                     <div><strong>1.</strong> Copy the link below 👇</div>
-                    <div><strong>2.</strong> Open <strong>Safari</strong> and paste the link</div>
+                    <div><strong>2.</strong> Open <strong>{isIOS ? 'Safari' : 'Chrome'}</strong> and paste in the <strong>address bar (top)</strong>, not in search</div>
                     <div><strong>3.</strong> Login, go to Settings, and enable biometrics</div>
                   </>
                 )}
@@ -231,13 +234,92 @@ export default function Settings() {
             </div>
           )}
 
-          {bioAvailable && !bioEnabled && !bioLoading && !showInAppWarning && (
+          {showDeviceNotSupported && !bioEnabled && (
+            <div style={{ marginTop: 12, padding: 16, borderRadius: 12, background: '#FEF3C7', border: '1px solid #FDE68A' }}>
+              <div style={{ fontWeight: 700, fontSize: 14, color: '#92400E', marginBottom: 8 }}>
+                {lang === 'ar' ? '⚠️ البصمة مش متاحة على الجهاز ده' : '⚠️ Biometrics not available on this device'}
+              </div>
+              <div style={{ fontSize: 13, color: '#92400E', lineHeight: 1.8 }}>
+                {lang === 'ar' ? (
+                  isIOS ? (
+                    <>
+                      <div>ممكن تكون البصمة مش مفعّلة على جهازك. جرّب الخطوات دي:</div>
+                      <div style={{ marginTop: 8 }}><strong>1.</strong> روح <strong>إعدادات الموبايل</strong> (Settings)</div>
+                      <div><strong>2.</strong> افتح <strong>Face ID & Passcode</strong> أو <strong>Touch ID & Passcode</strong></div>
+                      <div><strong>3.</strong> تأكد إن البصمة أو Face ID مفعّلة وعندك <strong>رمز قفل (Passcode)</strong></div>
+                      <div><strong>4.</strong> ارجع هنا وحدّث الصفحة</div>
+                    </>
+                  ) : (
+                    <>
+                      <div>ممكن تكون البصمة مش مفعّلة على جهازك. جرّب الخطوات دي:</div>
+                      <div style={{ marginTop: 8 }}><strong>1.</strong> روح <strong>إعدادات الموبايل</strong> (Settings)</div>
+                      <div><strong>2.</strong> افتح <strong>Security</strong> أو <strong>Biometrics</strong></div>
+                      <div><strong>3.</strong> تأكد إن عندك <strong>بصمة / Face ID / رمز قفل</strong> مفعّل</div>
+                      <div><strong>4.</strong> تأكد إنك فاتح الموقع من <strong>Chrome</strong> (مش متصفح تاني)</div>
+                      <div><strong>5.</strong> ارجع هنا وحدّث الصفحة</div>
+                    </>
+                  )
+                ) : (
+                  isIOS ? (
+                    <>
+                      <div>Biometrics may not be enabled on your device. Try these steps:</div>
+                      <div style={{ marginTop: 8 }}><strong>1.</strong> Go to your phone <strong>Settings</strong></div>
+                      <div><strong>2.</strong> Open <strong>Face ID & Passcode</strong> or <strong>Touch ID & Passcode</strong></div>
+                      <div><strong>3.</strong> Make sure biometrics are enabled and you have a <strong>Passcode</strong> set</div>
+                      <div><strong>4.</strong> Come back here and refresh the page</div>
+                    </>
+                  ) : (
+                    <>
+                      <div>Biometrics may not be enabled on your device. Try these steps:</div>
+                      <div style={{ marginTop: 8 }}><strong>1.</strong> Go to your phone <strong>Settings</strong></div>
+                      <div><strong>2.</strong> Open <strong>Security</strong> or <strong>Biometrics</strong></div>
+                      <div><strong>3.</strong> Make sure you have <strong>Fingerprint / Face ID / PIN</strong> set up</div>
+                      <div><strong>4.</strong> Make sure you open the site from <strong>Chrome</strong> (not another browser)</div>
+                      <div><strong>5.</strong> Come back here and refresh the page</div>
+                    </>
+                  )
+                )}
+              </div>
+            </div>
+          )}
+
+          {bioAvailable && !bioEnabled && !bioLoading && !inApp && (
             <div style={{ marginTop: 12, padding: '10px 14px', borderRadius: 10, background: '#fffbeb', border: '1px solid #fde68a', fontSize: 12, color: '#92400e' }}>
               {lang === 'ar'
                 ? 'ملاحظة: البصمة بتشتغل على Safari في الآيفون، أو Chrome/Edge على الأندرويد والكمبيوتر.'
                 : 'Note: Biometrics work on Safari (iPhone), or Chrome/Edge (Android/PC).'}
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: 16 }}>
+        <div className="card-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Copy size={20} style={{ color: 'var(--primary)' }} />
+            <span style={{ fontWeight: 600 }}>{lang === 'ar' ? 'رابط التطبيق' : 'App Link'}</span>
+          </div>
+        </div>
+        <div className="card-body">
+          <div style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 10 }}>
+            {lang === 'ar'
+              ? 'انسخ الرابط ده وابعته للموظفين. مهم: يلصقوه في شريط العنوان (فوق) مش في خانة البحث بتاعة جوجل!'
+              : 'Copy this link and share with employees. Important: paste it in the address bar (top), not in Google search!'}
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ flex: 1, background: 'var(--bg)', borderRadius: 8, padding: '10px 12px', fontSize: 13, color: 'var(--text)', border: '1px solid var(--border-light)', wordBreak: 'break-all', fontFamily: 'monospace' }} dir="ltr">
+              {window.location.origin}
+            </div>
+            <button className="btn btn-primary btn-sm" onClick={copyLink}
+              style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', fontWeight: 600 }}>
+              {copied ? <><CheckCircle size={14} /> {lang === 'ar' ? 'تم' : 'Copied'}</> : <><Copy size={14} /> {lang === 'ar' ? 'انسخ' : 'Copy'}</>}
+            </button>
+          </div>
+          <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 8, background: '#FEF3C7', border: '1px solid #FDE68A', fontSize: 12, color: '#92400E', lineHeight: 1.6 }}>
+            {lang === 'ar'
+              ? '⚠️ تنبيه: لازم يلصقوا اللينك في شريط العنوان اللي فوق خالص في المتصفح، مش يكتبوه في جوجل. لو كتبوه في جوجل هيروح لنتائج بحث مش للموقع!'
+              : '⚠️ Warning: Must paste the link in the browser address bar at the very top, not type it in Google. If typed in Google it will show search results, not the site!'}
+          </div>
         </div>
       </div>
 
