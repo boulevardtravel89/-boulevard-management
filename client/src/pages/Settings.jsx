@@ -336,6 +336,7 @@ export default function Settings() {
         </div>
       </div>
 
+      {user?.role === 'owner' && (
       <div className="card" style={{ marginTop: 16 }}>
         <div className="card-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -365,6 +366,7 @@ export default function Settings() {
           </div>
         </div>
       </div>
+      )}
 
       <div className="card" style={{ marginTop: 16 }}>
         <div className="card-header">
