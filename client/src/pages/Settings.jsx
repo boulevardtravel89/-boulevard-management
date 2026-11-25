@@ -83,7 +83,7 @@ export default function Settings() {
       localStorage.setItem('boulevard_bio_email', user?.email || '');
       localStorage.setItem('boulevard_bio_dismissed', '1');
       setBioEnabled(true);
-      setMessage({ type: 'success', text: lang === 'ar' ? 'تم تفعيل البصمة بنجاح! المرة الجاية هتدخل بالبصمة أوتوماتيك' : 'Biometrics enabled! Next time you will login automatically with biometrics' });
+      setMessage({ type: 'success', text: lang === 'ar' ? 'تم التفعيل بنجاح! المرة الجاية هتدخل بالبصمة أو باسورد الموبايل أوتوماتيك' : 'Enabled! Next time you will login automatically with biometrics or device PIN' });
     } catch (err) {
       if (err.name === 'NotAllowedError' || err.name === 'AbortError') {
         setMessage({ type: 'error', text: lang === 'ar' ? 'تم إلغاء تفعيل البصمة. جرب تاني' : 'Biometric setup was cancelled. Try again' });
@@ -155,12 +155,12 @@ export default function Settings() {
             </div>
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 600, fontSize: 15 }}>
-                {lang === 'ar' ? 'الدخول بالبصمة' : 'Biometric Login'}
+                {lang === 'ar' ? 'الدخول السريع' : 'Quick Login'}
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 2 }}>
                 {bioLoading ? (lang === 'ar' ? 'جاري التحقق...' : 'Checking...') :
-                  bioEnabled ? (lang === 'ar' ? 'مفعّلة - هتدخل بالبصمة أوتوماتيك' : 'Enabled - you will login automatically with biometrics') :
-                  bioAvailable ? (lang === 'ar' ? 'فعّل البصمة عشان تدخل بسرعة بدون إيميل وباسورد' : 'Enable biometrics to login quickly without email and password') :
+                  bioEnabled ? (lang === 'ar' ? 'مفعّلة - هتدخل بالبصمة أو باسورد الموبايل' : 'Enabled - login with biometrics or device PIN') :
+                  bioAvailable ? (lang === 'ar' ? 'فعّل الدخول السريع بالبصمة أو باسورد الموبايل' : 'Enable quick login with biometrics or device PIN') :
                   (lang === 'ar' ? 'مش متاحة - اقرأ التعليمات تحت' : 'Not available - see instructions below')}
               </div>
             </div>
@@ -293,20 +293,32 @@ export default function Settings() {
                 </div>
               ) : (
                 <div style={{ background: 'var(--bg)', borderRadius: 10, padding: 14, fontSize: 13, lineHeight: 1.8 }}>
-                  <div style={{ fontWeight: 700, marginBottom: 6 }}>{lang === 'ar' ? 'أندرويد (Chrome):' : 'Android (Chrome):'}</div>
+                  <div style={{ fontWeight: 700, marginBottom: 6, color: 'var(--primary)' }}>{lang === 'ar' ? 'الطريقة الأولى:' : 'Method 1:'}</div>
                   {lang === 'ar' ? (
                     <>
-                      <div>1. افتح الموقع في <strong>Chrome</strong></div>
-                      <div>2. اضغط على النقط التلاتة <strong>⋮</strong> (فوق يمين)</div>
-                      <div>3. اختر <strong>"Add to Home screen"</strong> أو <strong>"Install app"</strong></div>
-                      <div>4. اضغط <strong>"Install"</strong></div>
+                      <div>1. اضغط على النقط التلاتة <strong>⋮</strong> (فوق يمين)</div>
+                      <div>2. اختر <strong>"Add to Home screen"</strong></div>
+                      <div>3. اضغط <strong>"Add"</strong></div>
                     </>
                   ) : (
                     <>
-                      <div>1. Open the site in <strong>Chrome</strong></div>
-                      <div>2. Tap the three dots <strong>⋮</strong> (top right)</div>
-                      <div>3. Select <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong></div>
-                      <div>4. Tap <strong>"Install"</strong></div>
+                      <div>1. Tap the three dots <strong>⋮</strong> (top right)</div>
+                      <div>2. Select <strong>"Add to Home screen"</strong></div>
+                      <div>3. Tap <strong>"Add"</strong></div>
+                    </>
+                  )}
+                  <div style={{ fontWeight: 700, marginTop: 12, marginBottom: 6, color: 'var(--primary)' }}>{lang === 'ar' ? 'الطريقة التانية (لو مش لاقي):' : 'Method 2 (if not found):'}</div>
+                  {lang === 'ar' ? (
+                    <>
+                      <div>1. اضغط على النقط التلاتة <strong>⋮</strong> (فوق يمين)</div>
+                      <div>2. اضغط <strong>"Share..."</strong> (مشاركة)</div>
+                      <div>3. اختر <strong>"Add to Home screen"</strong></div>
+                    </>
+                  ) : (
+                    <>
+                      <div>1. Tap the three dots <strong>⋮</strong> (top right)</div>
+                      <div>2. Tap <strong>"Share..."</strong></div>
+                      <div>3. Select <strong>"Add to Home screen"</strong></div>
                     </>
                   )}
                 </div>

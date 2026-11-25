@@ -45,7 +45,7 @@ router.post('/register-options', authenticate, async (req, res) => {
       })),
       authenticatorSelection: {
         authenticatorAttachment: 'platform',
-        userVerification: 'required',
+        userVerification: 'preferred',
         residentKey: 'preferred',
       },
     });
@@ -125,7 +125,7 @@ router.post('/login-options', async (req, res) => {
 
     const options = await generateAuthenticationOptions({
       rpID: getRpId(req),
-      userVerification: 'required',
+      userVerification: 'preferred',
       allowCredentials,
     });
 
