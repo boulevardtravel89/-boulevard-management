@@ -250,18 +250,52 @@ body::before {
   font-size: 0.95rem;
   white-space: nowrap;
 }
-.tx-delete {
-  background: none;
-  border: none;
+.tx-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.tx-action-btn {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--fg-secondary);
   cursor: pointer;
-  font-size: 0.9rem;
-  padding: 4px;
-  border-radius: 50%;
-  opacity: 0;
-  transition: opacity 0.15s;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
 }
-.tx-item:hover .tx-delete { opacity: 1; }
+.tx-action-btn:active { transform: scale(0.92); }
+.tx-action-btn.edit-btn:hover { background: var(--accent-light); color: var(--accent); }
+.tx-action-btn.delete-btn:hover { background: var(--danger-light); color: var(--danger); }
+
+.confirm-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--danger-light);
+  border-radius: var(--radius);
+  border: 1px solid var(--danger);
+  margin-top: -4px;
+  margin-bottom: 2px;
+  font-size: 0.8rem;
+  color: var(--fg);
+}
+.confirm-bar button {
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.confirm-yes { background: var(--danger); color: #fff; }
+.confirm-no { background: var(--surface); color: var(--fg); border: 1px solid var(--border) !important; }
 
 /* Commitments */
 .commit-progress {
@@ -939,6 +973,43 @@ select.form-input { -webkit-appearance: none; appearance: none; }
   </div>
 </div>
 
+<!-- MODAL: Edit Transaction -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">تعديل المعاملة</span>
+      <button class="modal-close" onclick="closeModal('edit-modal')">&#10005;</button>
+    </div>
+
+    <div class="type-toggle">
+      <button class="type-btn" data-etype="income" onclick="setEditTxType('income')">&#128200; دخل</button>
+      <button class="type-btn" data-etype="expense" onclick="setEditTxType('expense')">&#128201; مصروفات</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">الفئة</label>
+      <div class="cat-grid" id="edit-cat-grid"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">المبلغ</label>
+      <input type="number" class="form-input" id="edit-amount" placeholder="0.00" step="0.01" inputmode="decimal">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">الوصف</label>
+      <input type="text" class="form-input" id="edit-desc" placeholder="وصف المعاملة (اختياري)">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">التاريخ</label>
+      <input type="date" class="form-input" id="edit-date">
+    </div>
+
+    <button class="btn-submit" onclick="saveEditTx()">حفظ التعديل</button>
+  </div>
+</div>
+
 <script>
 const CATEGORIES = {
   income: [
@@ -1090,7 +1161,7 @@ function renderRecentTx(monthTx) {
     return;
   }
 
-  container.innerHTML = recent.map(t => txHTML(t)).join('');
+  container.innerHTML = recent.map(t => txHTML(t, true)).join('');
 }
 
 function renderAllTx(monthTx) {
@@ -1106,22 +1177,25 @@ function renderAllTx(monthTx) {
   container.innerHTML = filtered.map(t => txHTML(t, true)).join('');
 }
 
-function txHTML(t, showDelete = false) {
+function txHTML(t, showActions = false) {
   const cat = getCatInfo(t.type, t.category);
   const d = new Date(t.date);
   const dateStr = d.getDate() + ' ' + AR_MONTHS[d.getMonth()];
   const cls = t.type === 'income' ? 'income' : 'expense';
   const sign = t.type === 'income' ? '+' : '-';
-  const deleteBtn = showDelete ? `<button class="tx-delete" onclick="event.stopPropagation();deleteTx('${t.id}')">&#128465;</button>` : '';
+  const actions = showActions ? `<div class="tx-actions">
+      <button class="tx-action-btn edit-btn" onclick="event.stopPropagation();openEditTx('${t.id}')" title="تعديل">&#9998;</button>
+      <button class="tx-action-btn delete-btn" onclick="event.stopPropagation();confirmDeleteTx('${t.id}')" title="مسح">&#128465;</button>
+    </div>` : '';
 
-  return `<div class="tx-item">
+  return `<div class="tx-item" id="tx-row-${t.id}">
     <div class="tx-icon ${cls}">${cat.icon}</div>
     <div class="tx-info">
       <div class="tx-name">${t.desc || cat.name}</div>
       <div class="tx-meta">${cat.name} &middot; ${dateStr}</div>
     </div>
     <div class="tx-amount ${cls === 'income' ? 'positive' : 'negative'}">${sign}${fmt(t.amount)}</div>
-    ${deleteBtn}
+    ${actions}
   </div>`;
 }
 
@@ -1357,9 +1431,91 @@ function saveTransaction() {
   render();
 }
 
+let editingTxId = null;
+let editTxType = 'income';
+let editSelectedCat = null;
+
+function confirmDeleteTx(id) {
+  const tx = state.transactions.find(t => t.id === id);
+  if (!tx) return;
+  const row = document.getElementById('tx-row-' + id);
+  if (!row) return;
+  const existing = row.nextElementSibling;
+  if (existing && existing.classList.contains('confirm-bar')) return;
+
+  const bar = document.createElement('div');
+  bar.className = 'confirm-bar';
+  bar.innerHTML = `<span style="flex:1">متأكد من المسح؟</span>
+    <button class="confirm-yes" onclick="deleteTx('${id}');this.closest('.confirm-bar').remove()">مسح</button>
+    <button class="confirm-no" onclick="this.closest('.confirm-bar').remove()">إلغاء</button>`;
+  row.after(bar);
+}
+
 function deleteTx(id) {
   state.transactions = state.transactions.filter(t => t.id !== id);
   save();
+  render();
+}
+
+function openEditTx(id) {
+  const tx = state.transactions.find(t => t.id === id);
+  if (!tx) return;
+  editingTxId = id;
+  editTxType = tx.type;
+  editSelectedCat = tx.category;
+
+  document.querySelectorAll('#edit-modal .type-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.etype === tx.type);
+  });
+
+  document.getElementById('edit-amount').value = tx.amount;
+  document.getElementById('edit-desc').value = tx.desc || '';
+  document.getElementById('edit-date').value = tx.date;
+  renderEditCatGrid();
+  openModal('edit-modal');
+}
+
+function setEditTxType(type) {
+  editTxType = type;
+  editSelectedCat = null;
+  document.querySelectorAll('#edit-modal .type-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.etype === type);
+  });
+  renderEditCatGrid();
+}
+
+function renderEditCatGrid() {
+  const grid = document.getElementById('edit-cat-grid');
+  const cats = CATEGORIES[editTxType];
+  grid.innerHTML = cats.map(c =>
+    `<button class="cat-item ${editSelectedCat === c.id ? 'selected' : ''}" onclick="editSelectCat('${c.id}')">
+      <span class="cat-icon">${c.icon}</span>
+      <span class="cat-name">${c.name}</span>
+    </button>`
+  ).join('');
+}
+
+function editSelectCat(id) {
+  editSelectedCat = id;
+  renderEditCatGrid();
+}
+
+function saveEditTx() {
+  const amount = parseFloat(document.getElementById('edit-amount').value);
+  if (!amount || amount <= 0) return;
+  if (!editSelectedCat) return;
+
+  const tx = state.transactions.find(t => t.id === editingTxId);
+  if (!tx) return;
+
+  tx.type = editTxType;
+  tx.category = editSelectedCat;
+  tx.amount = amount;
+  tx.desc = document.getElementById('edit-desc').value.trim();
+  tx.date = document.getElementById('edit-date').value || tx.date;
+
+  save();
+  closeModal('edit-modal');
   render();
 }
 
