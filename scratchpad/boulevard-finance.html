@@ -821,7 +821,7 @@ select.form-input { -webkit-appearance: none; appearance: none; }
 
     <div class="form-group">
       <label class="form-label">المبلغ</label>
-      <input type="number" class="form-input" id="tx-amount" placeholder="0.00" step="0.01" inputmode="decimal">
+      <input type="text" class="form-input" id="tx-amount" placeholder="0.00" inputmode="decimal" oninput="formatNumberInput(this)">
     </div>
 
     <div class="form-group">
@@ -858,12 +858,12 @@ select.form-input { -webkit-appearance: none; appearance: none; }
 
     <div class="form-group">
       <label class="form-label">المبلغ الكلي</label>
-      <input type="number" class="form-input" id="debt-total" placeholder="0.00" step="0.01" inputmode="decimal">
+      <input type="text" class="form-input" id="debt-total" placeholder="0.00" inputmode="decimal" oninput="formatNumberInput(this)">
     </div>
 
     <div class="form-group">
       <label class="form-label">المبلغ المدفوع</label>
-      <input type="number" class="form-input" id="debt-paid" placeholder="0.00" step="0.01" inputmode="decimal">
+      <input type="text" class="form-input" id="debt-paid" placeholder="0.00" inputmode="decimal" oninput="formatNumberInput(this)">
     </div>
 
     <div class="form-group">
@@ -904,7 +904,7 @@ select.form-input { -webkit-appearance: none; appearance: none; }
 
     <div class="form-group">
       <label class="form-label">المبلغ الشهري</label>
-      <input type="number" class="form-input" id="commit-amount" placeholder="0.00" step="0.01" inputmode="decimal">
+      <input type="text" class="form-input" id="commit-amount" placeholder="0.00" inputmode="decimal" oninput="formatNumberInput(this)">
     </div>
 
     <div class="form-group">
@@ -976,7 +976,7 @@ select.form-input { -webkit-appearance: none; appearance: none; }
     </div>
     <div class="form-group">
       <label class="form-label">المبلغ المدفوع</label>
-      <input type="number" class="form-input" id="pay-amount" placeholder="0.00" step="0.01" inputmode="decimal">
+      <input type="text" class="form-input" id="pay-amount" placeholder="0.00" inputmode="decimal" oninput="formatNumberInput(this)">
     </div>
     <button class="btn-submit" onclick="payDebt()">تسجيل الدفعة</button>
   </div>
@@ -1002,7 +1002,7 @@ select.form-input { -webkit-appearance: none; appearance: none; }
 
     <div class="form-group">
       <label class="form-label">المبلغ</label>
-      <input type="number" class="form-input" id="edit-amount" placeholder="0.00" step="0.01" inputmode="decimal">
+      <input type="text" class="form-input" id="edit-amount" placeholder="0.00" inputmode="decimal" oninput="formatNumberInput(this)">
     </div>
 
     <div class="form-group">
@@ -1099,8 +1099,22 @@ function save() {
 
 function fmt(n, currency) {
   const abs = Math.abs(n);
-  const formatted = abs.toLocaleString('ar-EG', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const formatted = abs.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   return (n < 0 ? '-' : '') + formatted + ' ' + (currency || state.currency);
+}
+
+function formatNumberInput(input) {
+  let raw = input.value.replace(/[^0-9.]/g, '');
+  const parts = raw.split('.');
+  if (parts.length > 2) raw = parts[0] + '.' + parts.slice(1).join('');
+  const intPart = parts[0];
+  const decPart = parts.length > 1 ? '.' + parts[1] : '';
+  const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  input.value = withCommas + decPart;
+}
+
+function getNumericValue(input) {
+  return parseFloat(input.value.replace(/,/g, '')) || 0;
 }
 
 function changeMonth(delta) {
@@ -1423,7 +1437,7 @@ function selectCat(id) {
 }
 
 function saveTransaction() {
-  const amount = parseFloat(document.getElementById('tx-amount').value);
+  const amount = getNumericValue(document.getElementById('tx-amount'));
   if (!amount || amount <= 0) return;
   if (!selectedCat) return;
 
@@ -1479,7 +1493,9 @@ function openEditTx(id) {
     b.classList.toggle('active', b.dataset.etype === tx.type);
   });
 
-  document.getElementById('edit-amount').value = tx.amount;
+  const editAmountEl = document.getElementById('edit-amount');
+  editAmountEl.value = tx.amount;
+  formatNumberInput(editAmountEl);
   document.getElementById('edit-desc').value = tx.desc || '';
   document.getElementById('edit-date').value = tx.date;
   renderEditCatGrid();
@@ -1512,7 +1528,7 @@ function editSelectCat(id) {
 }
 
 function saveEditTx() {
-  const amount = parseFloat(document.getElementById('edit-amount').value);
+  const amount = getNumericValue(document.getElementById('edit-amount'));
   if (!amount || amount <= 0) return;
   if (!editSelectedCat) return;
 
@@ -1559,7 +1575,7 @@ function setDebtCurrency(cur) {
 
 function saveDebt() {
   const name = document.getElementById('debt-name').value.trim();
-  const total = parseFloat(document.getElementById('debt-total').value);
+  const total = getNumericValue(document.getElementById('debt-total'));
   if (!name || !total) return;
 
   state.debts.push({
@@ -1567,7 +1583,7 @@ function saveDebt() {
     dtype: currentDebtType,
     name,
     total,
-    paid: parseFloat(document.getElementById('debt-paid').value) || 0,
+    paid: getNumericValue(document.getElementById('debt-paid')),
     notes: document.getElementById('debt-notes').value.trim(),
     currency: currentDebtCurrency,
     created: Date.now()
@@ -1591,7 +1607,7 @@ function openPayDebt(id) {
 }
 
 function payDebt() {
-  const amount = parseFloat(document.getElementById('pay-amount').value);
+  const amount = getNumericValue(document.getElementById('pay-amount'));
   if (!amount || amount <= 0) return;
   const debt = state.debts.find(d => d.id === payingDebtId);
   if (!debt) return;
@@ -1628,7 +1644,7 @@ function selectCommitCat(id) {
 
 function saveCommitment() {
   const name = document.getElementById('commit-name').value.trim();
-  const amount = parseFloat(document.getElementById('commit-amount').value);
+  const amount = getNumericValue(document.getElementById('commit-amount'));
   if (!name || !amount || !selectedCommitCat) return;
 
   state.commitments.push({
