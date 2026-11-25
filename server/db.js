@@ -164,9 +164,10 @@ async function initDatabase() {
     await db.run("UPDATE users SET name = 'Boulevard Travels' WHERE id = $1 AND name = 'Boulevard Admin'", [existingOwner.id]);
   }
 
-  await db.run("UPDATE users SET name = 'Ahmed' WHERE name IN ('احمد عيد سالم', 'Ahmed Eid Salem')");
+  await db.run("UPDATE users SET name = 'Ahmed' WHERE LOWER(TRIM(name)) IN ('ahmed eid salem', 'احمد عيد سالم')");
+  await db.run("UPDATE users SET is_active = TRUE WHERE name = 'Doha Hani' AND role = 'sales'");
   try {
-    const dupeUser = await db.get("SELECT id FROM users WHERE name = 'doha hani' AND role = 'sales'");
+    const dupeUser = await db.get("SELECT id FROM users WHERE LOWER(TRIM(name)) = 'doha hani' AND role = 'sales' AND name != 'Doha Hani'");
     if (dupeUser) {
       const dupeId = dupeUser.id;
       await db.run("DELETE FROM webauthn_credentials WHERE user_id = $1", [dupeId]);
