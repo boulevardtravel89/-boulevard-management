@@ -163,6 +163,8 @@ async function initDatabase() {
   } else {
     await db.run("UPDATE users SET name = 'Boulevard Travels' WHERE id = $1 AND name = 'Boulevard Admin'", [existingOwner.id]);
   }
+
+  await db.run("UPDATE users SET name = 'Ahmed' WHERE name = 'احمد عيد سالم'");
 }
 
 db.initDatabase = initDatabase;
