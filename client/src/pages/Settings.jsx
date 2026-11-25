@@ -1,9 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { Fingerprint, Shield, User, CheckCircle, XCircle, Loader } from 'lucide-react';
+import { Fingerprint, Shield, CheckCircle, XCircle, Loader, Copy, ExternalLink } from 'lucide-react';
 import { startRegistration } from '@simplewebauthn/browser';
 import { api } from '../utils/api';
+
+function isInAppBrowser() {
+  const ua = navigator.userAgent || '';
+  return /FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram|Snapchat|Twitter|Weibo|MicroMessenger/i.test(ua);
+}
 
 export default function Settings() {
   const { user } = useAuth();
@@ -13,6 +18,8 @@ export default function Settings() {
   const [bioLoading, setBioLoading] = useState(true);
   const [setupLoading, setSetupLoading] = useState(false);
   const [message, setMessage] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const inApp = isInAppBrowser();
 
   useEffect(() => {
     checkBiometric();
@@ -81,8 +88,17 @@ export default function Settings() {
     }
   }
 
+  function copyLink() {
+    navigator.clipboard.writeText(window.location.origin).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
+
   const initials = user?.name?.split(' ').map(w => w[0]).join('').slice(0, 2) || '?';
   const roleName = user?.role === 'owner' ? (lang === 'ar' ? 'المالك' : 'Owner') : user?.role === 'moderator' ? (lang === 'ar' ? 'مشرف' : 'Moderator') : (lang === 'ar' ? 'مبيعات' : 'Sales');
+
+  const showInAppWarning = inApp || (!bioAvailable && !bioLoading && /iPhone|iPad/i.test(navigator.userAgent || ''));
 
   return (
     <div>
@@ -121,9 +137,9 @@ export default function Settings() {
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 2 }}>
                 {bioLoading ? (lang === 'ar' ? 'جاري التحقق...' : 'Checking...') :
-                  !bioAvailable ? (lang === 'ar' ? 'جهازك لا يدعم البصمة. استخدم Safari على الآيفون' : 'Your device does not support biometrics. Use Safari on iPhone') :
                   bioEnabled ? (lang === 'ar' ? 'مفعّلة - هتدخل بالبصمة أوتوماتيك' : 'Enabled - you will login automatically with biometrics') :
-                  (lang === 'ar' ? 'فعّل البصمة عشان تدخل بسرعة بدون إيميل وباسورد' : 'Enable biometrics to login quickly without email and password')}
+                  bioAvailable ? (lang === 'ar' ? 'فعّل البصمة عشان تدخل بسرعة بدون إيميل وباسورد' : 'Enable biometrics to login quickly without email and password') :
+                  (lang === 'ar' ? 'مش متاحة - اقرأ التعليمات تحت' : 'Not available - see instructions below')}
               </div>
             </div>
             <div>
@@ -138,11 +154,9 @@ export default function Settings() {
                 <button className="btn btn-primary btn-sm" onClick={handleEnableBiometric} disabled={setupLoading}
                   style={{ display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}>
                   <Fingerprint size={16} />
-                  {setupLoading ? '...' : (lang === 'ar' ? 'فعّل البصمة' : 'Enable')}
+                  {setupLoading ? '...' : (lang === 'ar' ? 'فعّل' : 'Enable')}
                 </button>
-              ) : (
-                <XCircle size={18} style={{ color: 'var(--text-light)' }} />
-              )}
+              ) : null}
             </div>
           </div>
 
@@ -158,11 +172,48 @@ export default function Settings() {
             </div>
           )}
 
-          {bioAvailable && !bioEnabled && !bioLoading && (
+          {showInAppWarning && !bioEnabled && !bioLoading && (
+            <div style={{ marginTop: 12, padding: 16, borderRadius: 12, background: '#FEF3C7', border: '1px solid #FDE68A' }}>
+              <div style={{ fontWeight: 700, fontSize: 14, color: '#92400E', marginBottom: 8 }}>
+                {lang === 'ar' ? '⚠️ لازم تفتح الموقع من Safari' : '⚠️ Open the site from Safari'}
+              </div>
+              <div style={{ fontSize: 13, color: '#92400E', lineHeight: 1.6 }}>
+                {lang === 'ar'
+                  ? 'أنت فاتح الموقع من جوا تطبيق (واتساب / فيسبوك / إنستجرام...) وده مش بيدعم البصمة. عشان تفعّل البصمة:'
+                  : 'You opened the site from inside an app (WhatsApp / Facebook / Instagram...) which does not support biometrics. To enable biometrics:'}
+              </div>
+              <div style={{ fontSize: 13, color: '#78350F', marginTop: 10, lineHeight: 1.8 }}>
+                {lang === 'ar' ? (
+                  <>
+                    <div><strong>1.</strong> انسخ اللينك ده 👇</div>
+                    <div><strong>2.</strong> افتح <strong>Safari</strong> والصق اللينك</div>
+                    <div><strong>3.</strong> سجّل دخول وروح الإعدادات وفعّل البصمة</div>
+                  </>
+                ) : (
+                  <>
+                    <div><strong>1.</strong> Copy the link below 👇</div>
+                    <div><strong>2.</strong> Open <strong>Safari</strong> and paste the link</div>
+                    <div><strong>3.</strong> Login, go to Settings, and enable biometrics</div>
+                  </>
+                )}
+              </div>
+              <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
+                <div style={{ flex: 1, background: '#fff', borderRadius: 8, padding: '8px 12px', fontSize: 12, color: '#78350F', border: '1px solid #FDE68A', wordBreak: 'break-all', fontFamily: 'monospace' }} dir="ltr">
+                  {window.location.origin}
+                </div>
+                <button className="btn btn-sm" onClick={copyLink}
+                  style={{ background: '#F59E0B', color: '#fff', border: 'none', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', fontWeight: 600 }}>
+                  {copied ? <><CheckCircle size={14} /> {lang === 'ar' ? 'تم' : 'Copied'}</> : <><Copy size={14} /> {lang === 'ar' ? 'انسخ' : 'Copy'}</>}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {bioAvailable && !bioEnabled && !bioLoading && !showInAppWarning && (
             <div style={{ marginTop: 12, padding: '10px 14px', borderRadius: 10, background: '#fffbeb', border: '1px solid #fde68a', fontSize: 12, color: '#92400e' }}>
               {lang === 'ar'
-                ? 'ملاحظة: البصمة بتشتغل على Safari في الآيفون، أو Chrome/Edge على الأندرويد والكمبيوتر. لو مش شغالة، جرب تفتح الموقع من Safari.'
-                : 'Note: Biometrics work on Safari (iPhone), or Chrome/Edge (Android/PC). If not working, try opening the site from Safari.'}
+                ? 'ملاحظة: البصمة بتشتغل على Safari في الآيفون، أو Chrome/Edge على الأندرويد والكمبيوتر.'
+                : 'Note: Biometrics work on Safari (iPhone), or Chrome/Edge (Android/PC).'}
             </div>
           )}
         </div>
