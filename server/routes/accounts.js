@@ -159,29 +159,56 @@ router.delete('/payments/:paymentId', authenticate, async (req, res) => {
 router.get('/owner-summary', authenticate, async (req, res) => {
   if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
   try {
-    const clients = await db.all(`
-      SELECT c.id, c.name, c.phone, c.destination, c.service_type, c.total_amount,
-        COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.client_id = c.id), 0) as client_paid,
-        COALESCE((SELECT SUM(oc.amount) FROM owner_costs oc WHERE oc.client_id = c.id), 0) as owner_cost
-      FROM clients c
-      ORDER BY c.created_at DESC
-    `);
+    const employees = await db.all(
+      `SELECT id, name, avatar_color, role FROM users WHERE is_active = true ORDER BY CASE WHEN role='owner' THEN 0 ELSE 1 END, name`
+    );
 
-    const data = clients.map(c => ({
-      ...c,
-      client_remaining: (c.total_amount || 0) - c.client_paid,
-      profit: c.client_paid - c.owner_cost,
-    }));
+    const byEmployee = [];
+    for (const emp of employees) {
+      const clients = await db.all(`
+        SELECT c.id, c.name, c.phone, c.destination, c.service_type, c.total_amount,
+          COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.client_id = c.id), 0) as client_paid,
+          COALESCE((SELECT SUM(oc.amount) FROM owner_costs oc WHERE oc.client_id = c.id), 0) as owner_cost
+        FROM clients c
+        WHERE c.assigned_to = $1 OR c.created_by = $1
+        ORDER BY c.created_at DESC
+      `, [emp.id]);
 
-    const totals = {
-      totalServiceCost: data.reduce((s, c) => s + (c.total_amount || 0), 0),
-      totalClientPaid: data.reduce((s, c) => s + c.client_paid, 0),
-      totalClientRemaining: data.reduce((s, c) => s + c.client_remaining, 0),
-      totalOwnerCost: data.reduce((s, c) => s + c.owner_cost, 0),
-      totalProfit: data.reduce((s, c) => s + c.profit, 0),
+      const seen = new Set();
+      const unique = clients.filter(c => { if (seen.has(c.id)) return false; seen.add(c.id); return true; });
+
+      const data = unique.map(c => ({
+        ...c,
+        client_remaining: (c.total_amount || 0) - c.client_paid,
+        profit: c.client_paid - c.owner_cost,
+      }));
+
+      if (data.length === 0) continue;
+
+      byEmployee.push({
+        employee: emp,
+        clients: data,
+        totals: {
+          totalServiceCost: data.reduce((s, c) => s + (c.total_amount || 0), 0),
+          totalClientPaid: data.reduce((s, c) => s + c.client_paid, 0),
+          totalClientRemaining: data.reduce((s, c) => s + c.client_remaining, 0),
+          totalOwnerCost: data.reduce((s, c) => s + c.owner_cost, 0),
+          totalProfit: data.reduce((s, c) => s + c.profit, 0),
+          clientCount: data.length,
+        },
+      });
+    }
+
+    const grandTotals = {
+      totalServiceCost: byEmployee.reduce((s, e) => s + e.totals.totalServiceCost, 0),
+      totalClientPaid: byEmployee.reduce((s, e) => s + e.totals.totalClientPaid, 0),
+      totalClientRemaining: byEmployee.reduce((s, e) => s + e.totals.totalClientRemaining, 0),
+      totalOwnerCost: byEmployee.reduce((s, e) => s + e.totals.totalOwnerCost, 0),
+      totalProfit: byEmployee.reduce((s, e) => s + e.totals.totalProfit, 0),
+      totalClients: byEmployee.reduce((s, e) => s + e.totals.clientCount, 0),
     };
 
-    res.json({ clients: data, totals });
+    res.json({ byEmployee, grandTotals });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

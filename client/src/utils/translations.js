@@ -227,6 +227,7 @@ const translations = {
     employee_performance: 'أداء الموظفين',
     converted: 'محوّل',
     no_data: 'لا توجد بيانات',
+    owner_grand_total: 'الإجمالي العام - حساباتي',
     // PWA
     install_app: 'تثبيت التطبيق',
   },
@@ -458,6 +459,7 @@ const translations = {
     employee_performance: 'Employee Performance',
     converted: 'Converted',
     no_data: 'No data',
+    owner_grand_total: 'Grand Total - My Accounts',
     // PWA
     install_app: 'Install App',
   }
