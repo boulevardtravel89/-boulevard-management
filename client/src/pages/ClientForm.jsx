@@ -16,7 +16,7 @@ export default function ClientForm() {
 
   const [form, setForm] = useState({
     name: '', phone: '', governorate: '', destination: '', service_type: '',
-    status: 'new', total_amount: '', paid_amount: '', notes: '', assigned_to: '',
+    status: 'new', total_amount: '', paid_amount: '', payment_method: 'cash', notes: '', assigned_to: '',
   });
   const [employees, setEmployees] = useState([]);
   const [error, setError] = useState('');
@@ -171,6 +171,25 @@ export default function ClientForm() {
             <input type="number" className="form-input" value={form.paid_amount} onChange={e => handleChange('paid_amount', e.target.value)} placeholder="0" dir="ltr" />
           </div>
         </div>
+
+        {parseFloat(form.paid_amount) > 0 && (
+          <div className="form-group">
+            <label className="form-label">{lang === 'ar' ? 'طريقة الدفع' : 'Payment Method'}</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {[
+                { value: 'cash', ar: 'نقدي', en: 'Cash', icon: '💵' },
+                { value: 'bank_transfer', ar: 'تحويل بنكي', en: 'Bank Transfer', icon: '🏦' },
+                { value: 'instapay', ar: 'انستا باي', en: 'InstaPay', icon: '📲' },
+                { value: 'vodafone_cash', ar: 'فودافون كاش', en: 'Vodafone Cash', icon: '📱' },
+              ].map(m => (
+                <button key={m.value} type="button" onClick={() => handleChange('payment_method', m.value)}
+                  style={{ padding: '8px 14px', borderRadius: 10, border: form.payment_method === m.value ? '2px solid var(--primary)' : '1px solid var(--border, #d1d5db)', background: form.payment_method === m.value ? 'var(--primary-lighter, #EEF2FF)' : 'var(--card-bg, #fff)', cursor: 'pointer', fontSize: 13, fontWeight: form.payment_method === m.value ? 700 : 400, display: 'flex', alignItems: 'center', gap: 6, transition: 'all 0.15s' }}>
+                  <span>{m.icon}</span> {lang === 'ar' ? m.ar : m.en}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {(parseFloat(form.total_amount) > 0 || parseFloat(form.paid_amount) > 0) && (() => {
           const total = parseFloat(form.total_amount) || 0;

@@ -146,7 +146,7 @@ router.get('/', authenticate, async (req, res) => {
 
 router.post('/', authenticate, async (req, res) => {
   try {
-    const { name, phone, governorate, destination, service_type, status, total_amount, paid_amount, notes, assigned_to } = req.body;
+    const { name, phone, governorate, destination, service_type, status, total_amount, paid_amount, payment_method, notes, assigned_to } = req.body;
 
     if (!name || !phone) {
       return res.status(400).json({ error: 'الاسم ورقم التليفون مطلوبان' });
@@ -159,6 +159,13 @@ router.post('/', authenticate, async (req, res) => {
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
     `, [name, phone, governorate || null, destination || null, service_type || null, status || 'new', total_amount || 0, paid_amount || 0, notes || null, assignTo, req.user.id]);
     const newId = result.rows[0].id;
+
+    if (paid_amount && parseFloat(paid_amount) > 0) {
+      await db.run(
+        `INSERT INTO payments (client_id, amount, payment_method, payment_date, notes, recorded_by) VALUES ($1, $2, $3, CURRENT_DATE, $4, $5)`,
+        [newId, parseFloat(paid_amount), payment_method || 'cash', '', req.user.id]
+      );
+    }
 
     await db.run('INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES ($1, $2, $3, $4, $5)',
       [req.user.id, 'create_client', 'client', newId, `إضافة عميل: ${name}`]);
