@@ -44,8 +44,12 @@ export function AuthProvider({ children }) {
     setUser(prev => ({ ...prev, ...updates }));
   }, []);
 
+  const setUserDirect = useCallback((userData) => {
+    setUser(userData);
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser, setUserDirect }}>
       {children}
     </AuthContext.Provider>
   );

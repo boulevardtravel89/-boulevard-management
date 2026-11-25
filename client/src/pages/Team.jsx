@@ -20,6 +20,7 @@ export default function Team() {
   const [loading, setLoading] = useState(true);
   const [selectedEmp, setSelectedEmp] = useState(null);
   const [empStats, setEmpStats] = useState(null);
+  const [reactivationCode, setReactivationCode] = useState('');
 
   useEffect(() => { loadTeam(); }, []);
 
@@ -61,6 +62,29 @@ export default function Team() {
     try {
       const data = await api.get(`/users/${emp.id}/stats`);
       setEmpStats(data.stats);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function handleDeactivate(empId) {
+    if (!confirm(lang === 'ar' ? 'هل أنت متأكد من تعطيل هذا الحساب؟ الموظف مش هيقدر يدخل تاني.' : 'Are you sure? The employee will not be able to login.')) return;
+    try {
+      await api.patch(`/users/${empId}`, { is_active: false });
+      setSelectedEmp(prev => ({ ...prev, is_active: false }));
+      loadTeam();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function handleReactivate(empId) {
+    try {
+      const data = await api.post(`/users/${empId}/reactivation-code`, {});
+      await api.patch(`/users/${empId}`, { is_active: true });
+      setSelectedEmp(prev => ({ ...prev, is_active: true }));
+      setReactivationCode(data.code);
+      loadTeam();
     } catch (err) {
       console.error(err);
     }
@@ -182,6 +206,25 @@ export default function Team() {
                     </div>
                   </div>
                 )}
+
+                <div style={{ marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
+                  {selectedEmp.is_active !== false ? (
+                    <button className="btn" style={{ width: '100%', background: '#fee2e2', color: '#dc2626', border: 'none', fontWeight: 600 }}
+                      onClick={() => handleDeactivate(selectedEmp.id)}>
+                      {lang === 'ar' ? 'تعطيل الحساب' : 'Deactivate Account'}
+                    </button>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div style={{ background: '#fef3cd', padding: '8px 12px', borderRadius: 8, fontSize: 13, color: '#856404', textAlign: 'center' }}>
+                        {lang === 'ar' ? 'الحساب معطّل' : 'Account Deactivated'}
+                      </div>
+                      <button className="btn" style={{ width: '100%', background: '#d1fae5', color: '#059669', border: 'none', fontWeight: 600 }}
+                        onClick={() => handleReactivate(selectedEmp.id)}>
+                        {lang === 'ar' ? 'إعادة تفعيل + إنشاء كود' : 'Reactivate + Generate Code'}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -223,6 +266,26 @@ export default function Team() {
                   </p>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {reactivationCode && (
+        <div className="modal-overlay" onClick={() => setReactivationCode('')}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>{lang === 'ar' ? 'كود التفعيل' : 'Reactivation Code'}</h2>
+              <button className="btn btn-ghost btn-sm" onClick={() => setReactivationCode('')}>✕</button>
+            </div>
+            <div className="modal-body">
+              <div style={{ background: 'var(--bg)', borderRadius: 8, padding: 16, textAlign: 'center', marginBottom: 12 }}>
+                <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 6 }}>{lang === 'ar' ? 'ابعت الكود ده للموظف' : 'Send this code to the employee'}</div>
+                <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: 4, color: 'var(--primary)' }} dir="ltr">{reactivationCode}</div>
+              </div>
+              <p style={{ fontSize: 13, color: 'var(--text-light)', textAlign: 'center' }}>
+                {lang === 'ar' ? 'الموظف يقدر يدخل دلوقتي بالإيميل والباسورد أو البصمة' : 'The employee can now login with email/password or biometrics'}
+              </p>
             </div>
           </div>
         </div>
