@@ -165,10 +165,22 @@ async function initDatabase() {
   }
 
   await db.run("UPDATE users SET name = 'Ahmed' WHERE name IN ('احمد عيد سالم', 'Ahmed Eid Salem')");
-  await db.run("DELETE FROM webauthn_credentials WHERE user_id IN (SELECT id FROM users WHERE name = 'doha hani' AND role = 'sales')");
-  await db.run("DELETE FROM activity_log WHERE user_id IN (SELECT id FROM users WHERE name = 'doha hani' AND role = 'sales')");
-  await db.run("DELETE FROM messages WHERE sender_id IN (SELECT id FROM users WHERE name = 'doha hani' AND role = 'sales') OR receiver_id IN (SELECT id FROM users WHERE name = 'doha hani' AND role = 'sales')");
-  await db.run("DELETE FROM users WHERE name = 'doha hani' AND role = 'sales'");
+  try {
+    const dupeUser = await db.get("SELECT id FROM users WHERE name = 'doha hani' AND role = 'sales'");
+    if (dupeUser) {
+      const dupeId = dupeUser.id;
+      await db.run("DELETE FROM webauthn_credentials WHERE user_id = $1", [dupeId]);
+      await db.run("DELETE FROM follow_ups WHERE user_id = $1", [dupeId]);
+      await db.run("DELETE FROM activity_log WHERE user_id = $1", [dupeId]);
+      await db.run("DELETE FROM messages WHERE sender_id = $1 OR receiver_id = $1", [dupeId]);
+      await db.run("UPDATE clients SET assigned_to = NULL WHERE assigned_to = $1", [dupeId]);
+      await db.run("UPDATE clients SET created_by = NULL WHERE created_by = $1", [dupeId]);
+      await db.run("UPDATE invite_codes SET used_by = NULL WHERE used_by = $1", [dupeId]);
+      await db.run("UPDATE invite_codes SET created_by = NULL WHERE created_by = $1", [dupeId]);
+      await db.run("DELETE FROM reactivation_codes WHERE user_id = $1", [dupeId]);
+      await db.run("DELETE FROM users WHERE id = $1", [dupeId]);
+    }
+  } catch (e) { console.error('Cleanup doha hani error:', e.message); }
 }
 
 db.initDatabase = initDatabase;
