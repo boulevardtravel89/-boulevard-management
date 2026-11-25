@@ -16,7 +16,7 @@ const translations = {
     enter_name: 'أدخل اسمك',
     phone: 'رقم الهاتف',
     management_system: 'Boulevard Travels Management',
-    company_name: 'بوليفارد ترافلز',
+    company_name: 'بوليڤارد للرحلات',
     invalid_credentials: 'بيانات الدخول غير صحيحة',
     // Nav
     home: 'الرئيسية',

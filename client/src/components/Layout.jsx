@@ -69,7 +69,7 @@ export default function Layout() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <img src="/logo.png" alt="Boulevard Travels" style={{ width: 44, height: 44, objectFit: 'contain', borderRadius: 8 }} />
               <div>
-                <div className="sidebar-logo">{lang === 'ar' ? 'بوليفارد ترافلز' : 'Boulevard Travels'}</div>
+                <div className="sidebar-logo">{lang === 'ar' ? 'بوليڤارد للرحلات' : 'Boulevard Travels'}</div>
                 <div className="sidebar-logo-sub">{lang === 'ar' ? 'Boulevard Travels' : 'Management System'}</div>
               </div>
             </div>
