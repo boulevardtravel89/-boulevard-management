@@ -165,10 +165,10 @@ async function initDatabase() {
   }
 
   await db.run("UPDATE users SET name = 'Ahmed' WHERE name IN ('احمد عيد سالم', 'Ahmed Eid Salem')");
-  await db.run("DELETE FROM webauthn_credentials WHERE user_id IN (SELECT id FROM users WHERE name = 'Doha Hani' AND role = 'sales')");
-  await db.run("DELETE FROM activity_log WHERE user_id IN (SELECT id FROM users WHERE name = 'Doha Hani' AND role = 'sales')");
-  await db.run("DELETE FROM messages WHERE sender_id IN (SELECT id FROM users WHERE name = 'Doha Hani' AND role = 'sales') OR receiver_id IN (SELECT id FROM users WHERE name = 'Doha Hani' AND role = 'sales')");
-  await db.run("DELETE FROM users WHERE name = 'Doha Hani' AND role = 'sales'");
+  await db.run("DELETE FROM webauthn_credentials WHERE user_id IN (SELECT id FROM users WHERE name = 'doha hani' AND role = 'sales')");
+  await db.run("DELETE FROM activity_log WHERE user_id IN (SELECT id FROM users WHERE name = 'doha hani' AND role = 'sales')");
+  await db.run("DELETE FROM messages WHERE sender_id IN (SELECT id FROM users WHERE name = 'doha hani' AND role = 'sales') OR receiver_id IN (SELECT id FROM users WHERE name = 'doha hani' AND role = 'sales')");
+  await db.run("DELETE FROM users WHERE name = 'doha hani' AND role = 'sales'");
 }
 
 db.initDatabase = initDatabase;
