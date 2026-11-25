@@ -12,6 +12,7 @@ const userRoutes = require('./routes/users');
 const clientRoutes = require('./routes/clients');
 const followupRoutes = require('./routes/followups');
 const messageRoutes = require('./routes/messages');
+const webauthnRoutes = require('./routes/webauthn');
 
 const app = express();
 const server = http.createServer(app);
@@ -27,6 +28,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/clients', clientRoutes);
 app.use('/api/followups', followupRoutes);
 app.use('/api/messages', messageRoutes);
+app.use('/api/webauthn', webauthnRoutes);
 
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, '../client/dist')));

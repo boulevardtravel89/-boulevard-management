@@ -1,5 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const db = require('../db');
 const { authenticate, requireRole } = require('../middleware/auth');
 
@@ -126,6 +127,28 @@ router.patch('/:id', authenticate, requireRole('owner'), async (req, res) => {
 
     const updated = await db.get('SELECT id, name, email, role, phone, avatar_color, is_active, is_online, last_seen, created_at FROM users WHERE id = $1', [userId]);
     res.json({ user: updated });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.post('/:id/reactivation-code', authenticate, requireRole('owner'), async (req, res) => {
+  try {
+    const userId = parseInt(req.params.id);
+    const user = await db.get('SELECT id, name, is_active FROM users WHERE id = $1', [userId]);
+    if (!user) {
+      return res.status(404).json({ error: 'المستخدم غير موجود' });
+    }
+
+    const code = crypto.randomBytes(4).toString('hex').toUpperCase();
+    await db.run(
+      'INSERT INTO reactivation_codes (user_id, code, created_by) VALUES ($1, $2, $3)',
+      [userId, code, req.user.id]
+    );
+
+    await db.run('UPDATE users SET is_active = TRUE WHERE id = $1', [userId]);
+
+    res.json({ code, message: 'تم إنشاء كود التفعيل' });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
   }
