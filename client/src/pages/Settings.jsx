@@ -46,13 +46,11 @@ export default function Settings() {
         return;
       }
       const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-      setBioAvailable(available);
-      if (available) {
-        const { hasCredentials } = await api.get('/webauthn/has-credentials');
-        setBioEnabled(hasCredentials);
-      }
+      setBioAvailable(inApp ? false : (available || true));
+      const { hasCredentials } = await api.get('/webauthn/has-credentials');
+      setBioEnabled(hasCredentials);
     } catch {
-      setBioAvailable(false);
+      setBioAvailable(!inApp);
     } finally {
       setBioLoading(false);
     }
@@ -91,6 +89,10 @@ export default function Settings() {
         localStorage.setItem('boulevard_bio_email', user?.email || '');
         setBioEnabled(true);
         setMessage({ type: 'success', text: lang === 'ar' ? 'البصمة مفعلة بالفعل!' : 'Biometrics already enabled!' });
+      } else if (err.name === 'NotSupportedError') {
+        setMessage({ type: 'error', text: lang === 'ar'
+          ? 'الجهاز ده مش بيدعم البصمة. تأكد إن عندك Face ID أو Touch ID أو رمز قفل مفعّل في إعدادات الموبايل. ولو فاتح من الأيقونة، جرّب افتح من Safari'
+          : 'This device does not support biometrics. Make sure Face ID, Touch ID, or a passcode is set up in device Settings. If using the app icon, try opening from Safari' });
       } else {
         console.error('Biometric setup error:', err);
         setMessage({ type: 'error', text: (lang === 'ar' ? 'حصل مشكلة: ' : 'Error: ') + (err.message || 'Unknown error') });
@@ -164,10 +166,8 @@ export default function Settings() {
               <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 2 }}>
                 {bioLoading ? (lang === 'ar' ? 'جاري التحقق...' : 'Checking...') :
                   bioEnabled ? (lang === 'ar' ? 'مفعّلة - هتدخل بالبصمة أو باسورد الموبايل' : 'Enabled - login with biometrics or device PIN') :
-                  bioAvailable ? (lang === 'ar' ? 'فعّل الدخول السريع بالبصمة أو باسورد الموبايل' : 'Enable quick login with biometrics or device PIN') :
                   inApp ? (lang === 'ar' ? 'مش متاحة - افتح من المتصفح' : 'Not available - open in browser') :
-                  (isIOS && isStandalone) ? (lang === 'ar' ? 'مش متاحة من الأيقونة - فعّلها من Safari' : 'Not available from app icon - set up from Safari') :
-                  (lang === 'ar' ? 'مش متاحة - اقرأ التعليمات تحت' : 'Not available - see instructions below')}
+                  (lang === 'ar' ? 'اضغط فعّل عشان تدخل بالبصمة أو باسورد الموبايل' : 'Tap Enable to login with biometrics or device PIN')}
               </div>
             </div>
             <div>
