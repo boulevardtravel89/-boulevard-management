@@ -10,6 +10,7 @@ export function SocketProvider({ children }) {
   const [onlineUsers, setOnlineUsers] = useState({});
   const [notifications, setNotifications] = useState([]);
   const [followupAlarms, setFollowupAlarms] = useState([]);
+  const [dataVersion, setDataVersion] = useState(0);
   const socketRef = useRef(null);
 
   useEffect(() => {
@@ -54,6 +55,10 @@ export function SocketProvider({ children }) {
       setNotifications(prev => [...prev, { type: 'followup_all', data, id: Date.now() }]);
     });
 
+    s.on('data_changed', () => {
+      setDataVersion(v => v + 1);
+    });
+
     return () => {
       s.disconnect();
       socketRef.current = null;
@@ -66,9 +71,11 @@ export function SocketProvider({ children }) {
 
   const clearAllNotifications = () => setNotifications([]);
 
+  const triggerRefresh = () => setDataVersion(v => v + 1);
+
   return (
     <SocketContext.Provider value={{
-      socket, onlineUsers, notifications, followupAlarms,
+      socket, onlineUsers, notifications, followupAlarms, dataVersion, triggerRefresh,
       clearNotification, clearAllNotifications
     }}>
       {children}

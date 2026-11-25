@@ -237,4 +237,25 @@ async function notifyOwner(io, event, data, excludeUserId) {
   }
 }
 
-module.exports = { setupSocket };
+let ioInstance = null;
+
+function getIO() {
+  return ioInstance;
+}
+
+const originalSetup = setupSocket;
+function setupSocketWrapper(server) {
+  ioInstance = originalSetup(server);
+  return ioInstance;
+}
+
+function broadcastDataChanged(entity, action, excludeUserId) {
+  if (!ioInstance) return;
+  for (const [userId, userData] of onlineUsers) {
+    if (userId !== excludeUserId) {
+      ioInstance.to(userData.socketId).emit('data_changed', { entity, action });
+    }
+  }
+}
+
+module.exports = { setupSocket: setupSocketWrapper, getIO, broadcastDataChanged };

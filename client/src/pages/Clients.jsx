@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getStatusOptions, getStatusLabel, formatMoney } from '../utils/constants';
@@ -9,6 +10,7 @@ import PhoneActions from '../components/PhoneActions';
 
 export default function Clients() {
   const { user } = useAuth();
+  const { dataVersion } = useSocket();
   const { t, lang, isRTL } = useLanguage();
   const navigate = useNavigate();
   const [clients, setClients] = useState([]);
@@ -23,7 +25,7 @@ export default function Clients() {
     if (user.role === 'owner') {
       api.get('/users').then(d => setEmployees(d.users.filter(u => u.role === 'sales')));
     }
-  }, [search, statusFilter, employeeFilter]);
+  }, [search, statusFilter, employeeFilter, dataVersion]);
 
   async function loadClients() {
     setLoading(true);

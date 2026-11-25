@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { authenticate } = require('../middleware/auth');
+const { broadcastDataChanged } = require('../socket');
 
 const router = express.Router();
 
@@ -142,6 +143,7 @@ router.post('/', authenticate, async (req, res) => {
       WHERE f.id = $1
     `, [newId]);
 
+    broadcastDataChanged('followups', 'create', req.user.id);
     res.status(201).json({ followup });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
@@ -196,6 +198,7 @@ router.patch('/:id', authenticate, async (req, res) => {
       WHERE f.id = $1
     `, [followupId]);
 
+    broadcastDataChanged('followups', 'update', req.user.id);
     res.json({ followup: updated });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });

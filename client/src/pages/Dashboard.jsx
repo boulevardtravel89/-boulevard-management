@@ -10,7 +10,7 @@ import PhoneActions from '../components/PhoneActions';
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { onlineUsers, followupAlarms } = useSocket();
+  const { onlineUsers, followupAlarms, dataVersion } = useSocket();
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
@@ -21,7 +21,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [dataVersion]);
 
   async function loadData() {
     try {

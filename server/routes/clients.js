@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { authenticate, requireRole } = require('../middleware/auth');
+const { broadcastDataChanged } = require('../socket');
 
 const router = express.Router();
 
@@ -165,6 +166,7 @@ router.post('/', authenticate, async (req, res) => {
       WHERE c.id = $1
     `, [newId]);
 
+    broadcastDataChanged('clients', 'create', req.user.id);
     res.status(201).json({ client });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
@@ -258,6 +260,7 @@ router.patch('/:id', authenticate, async (req, res) => {
       WHERE c.id = $1
     `, [clientId]);
 
+    broadcastDataChanged('clients', 'update', req.user.id);
     res.json({ client: updated });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
@@ -276,6 +279,7 @@ router.delete('/:id', authenticate, requireRole('owner'), async (req, res) => {
     await db.run('INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES ($1, $2, $3, $4, $5)',
       [req.user.id, 'delete_client', 'client', clientId, `حذف العميل: ${client.name}`]);
 
+    broadcastDataChanged('clients', 'delete', req.user.id);
     res.json({ message: 'تم حذف العميل' });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });

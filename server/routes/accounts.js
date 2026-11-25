@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { authenticate } = require('../middleware/auth');
+const { broadcastDataChanged } = require('../socket');
 
 router.get('/summary', authenticate, async (req, res) => {
   try {
@@ -119,6 +120,7 @@ router.post('/payments', authenticate, async (req, res) => {
       [totalPaid.total, client_id]
     );
 
+    broadcastDataChanged('accounts', 'create', req.user.id);
     res.json({ payment });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -148,6 +150,7 @@ router.delete('/payments/:paymentId', authenticate, async (req, res) => {
       [totalPaid.total, payment.client_id]
     );
 
+    broadcastDataChanged('accounts', 'delete', req.user.id);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });

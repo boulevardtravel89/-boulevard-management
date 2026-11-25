@@ -5,10 +5,11 @@ import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings, Download } from 'lucide-react';
 import { api } from '../utils/api';
+import PullToRefresh from './PullToRefresh';
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { notifications, clearAllNotifications } = useSocket();
+  const { notifications, clearAllNotifications, triggerRefresh } = useSocket();
   const { t, lang, toggleLang, isRTL } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
@@ -210,6 +211,7 @@ export default function Layout() {
         </header>
 
         <div className="page-content">
+          <PullToRefresh onRefresh={triggerRefresh}>
           {showInstallBanner && (
             <div style={{ background: 'linear-gradient(135deg, #1E2A3A 0%, #2D3F54 100%)', borderRadius: 12, padding: '14px 18px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12, border: '1px solid #3D5068' }}>
               <Download size={28} style={{ color: '#4FC3F7', flexShrink: 0 }} />
@@ -247,6 +249,7 @@ export default function Layout() {
             </div>
           )}
           <Outlet />
+          </PullToRefresh>
         </div>
       </div>
     </div>

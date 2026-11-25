@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatMoney, formatDate } from '../utils/constants';
@@ -7,6 +8,7 @@ import { Calculator, Plus, ChevronDown, ChevronUp, Trash2, X, Wallet, TrendingUp
 
 export default function Accounts() {
   const { user } = useAuth();
+  const { dataVersion } = useSocket();
   const { t, lang, isRTL } = useLanguage();
   const [tab, setTab] = useState('employees');
   const [accounts, setAccounts] = useState([]);
@@ -22,7 +24,7 @@ export default function Accounts() {
   const [costForm, setCostForm] = useState({ amount: '', description: '', payment_date: '', notes: '' });
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { loadAccounts(); }, []);
+  useEffect(() => { loadAccounts(); }, [dataVersion]);
 
   async function loadAccounts() {
     try {

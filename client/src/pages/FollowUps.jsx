@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatDate, getStatusLabel } from '../utils/constants';
@@ -9,13 +10,14 @@ import PhoneActions from '../components/PhoneActions';
 
 export default function FollowUps() {
   const { user } = useAuth();
+  const { dataVersion } = useSocket();
   const { t, lang, isRTL } = useLanguage();
   const navigate = useNavigate();
   const [tab, setTab] = useState('today');
   const [followups, setFollowups] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => { loadFollowups(); }, [tab]);
+  useEffect(() => { loadFollowups(); }, [tab, dataVersion]);
 
   async function loadFollowups() {
     setLoading(true);
