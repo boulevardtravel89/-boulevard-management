@@ -35,7 +35,7 @@ router.get('/conversations', authenticate, async (req, res) => {
           ($2 = 'moderator' AND u.role = 'sales') OR
           ($2 = 'sales' AND u.role IN ('moderator', 'owner'))
         )
-      ORDER BY last_message_at DESC NULLS LAST, u.name ASC
+      ORDER BY CASE WHEN u.role = 'moderator' THEN 1 ELSE 0 END ASC, last_message_at DESC NULLS LAST, u.name ASC
     `, [userId, req.user.role]);
 
     res.json({ conversations });
