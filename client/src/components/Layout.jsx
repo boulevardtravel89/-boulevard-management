@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings } from 'lucide-react';
+import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings, Download } from 'lucide-react';
 import { api } from '../utils/api';
 
 export default function Layout() {
@@ -13,11 +13,24 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
   const [showBioBanner, setShowBioBanner] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [showInstallBanner, setShowInstallBanner] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
     checkBiometricBanner();
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+    if (!isStandalone && !localStorage.getItem('boulevard_install_dismissed')) {
+      const handler = (e) => {
+        e.preventDefault();
+        setInstallPrompt(e);
+        setShowInstallBanner(true);
+      };
+      window.addEventListener('beforeinstallprompt', handler);
+      return () => window.removeEventListener('beforeinstallprompt', handler);
+    }
   }, []);
 
   async function checkBiometricBanner() {
@@ -34,6 +47,21 @@ export default function Layout() {
   function dismissBioBanner() {
     localStorage.setItem('boulevard_bio_dismissed', '1');
     setShowBioBanner(false);
+  }
+
+  async function handleInstall() {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const result = await installPrompt.userChoice;
+    if (result.outcome === 'accepted') {
+      setShowInstallBanner(false);
+      setInstallPrompt(null);
+    }
+  }
+
+  function dismissInstallBanner() {
+    localStorage.setItem('boulevard_install_dismissed', '1');
+    setShowInstallBanner(false);
   }
 
   const NAV_ITEMS = {
@@ -182,6 +210,25 @@ export default function Layout() {
         </header>
 
         <div className="page-content">
+          {showInstallBanner && (
+            <div style={{ background: 'linear-gradient(135deg, #1E2A3A 0%, #2D3F54 100%)', borderRadius: 12, padding: '14px 18px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12, border: '1px solid #3D5068' }}>
+              <Download size={28} style={{ color: '#4FC3F7', flexShrink: 0 }} />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600, fontSize: 14, color: '#fff' }}>
+                  {lang === 'ar' ? 'ثبّت التطبيق على جهازك' : 'Install the app on your device'}
+                </div>
+                <div style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>
+                  {lang === 'ar' ? 'افتح بسرعة من الشاشة الرئيسية' : 'Quick access from your home screen'}
+                </div>
+              </div>
+              <button className="btn btn-sm" onClick={handleInstall}
+                style={{ background: '#4FC3F7', color: '#1E2A3A', border: 'none', fontWeight: 700, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 4 }}>
+                <Download size={14} />
+                {lang === 'ar' ? 'تثبيت' : 'Install'}
+              </button>
+              <button className="btn btn-ghost btn-sm" onClick={dismissInstallBanner} style={{ padding: 4, fontSize: 18, lineHeight: 1, color: '#94A3B8' }}>✕</button>
+            </div>
+          )}
           {showBioBanner && (
             <div style={{ background: 'linear-gradient(135deg, var(--primary-lighter) 0%, #EBF4FF 100%)', borderRadius: 12, padding: '14px 18px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--primary-light)' }}>
               <Fingerprint size={28} style={{ color: 'var(--primary)', flexShrink: 0 }} />
