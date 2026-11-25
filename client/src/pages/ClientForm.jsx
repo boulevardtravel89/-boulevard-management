@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
-import { getGovernoratesList, getStatusOptions, getServiceTypes, getDestinations } from '../utils/constants';
-import { Save, ArrowRight, ArrowLeft } from 'lucide-react';
+import { getGovernoratesList, getStatusOptions, getServiceTypes } from '../utils/constants';
+import { getCountryList } from '../utils/countries';
+import { Save, ArrowRight, ArrowLeft, Search } from 'lucide-react';
 
 export default function ClientForm() {
   const { id } = useParams();
@@ -66,9 +67,26 @@ export default function ClientForm() {
     }
   };
 
+  const [destSearch, setDestSearch] = useState('');
+  const [showDestList, setShowDestList] = useState(false);
+  const destRef = useRef(null);
+
+  useEffect(() => {
+    if (form.destination) setDestSearch(form.destination);
+  }, [form.destination]);
+
+  useEffect(() => {
+    function handleClick(e) {
+      if (destRef.current && !destRef.current.contains(e.target)) setShowDestList(false);
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
+
   const BackArrow = isRTL ? ArrowRight : ArrowLeft;
   const governorates = getGovernoratesList(lang);
-  const destinations = getDestinations(lang);
+  const allCountries = getCountryList(lang);
+  const filteredCountries = destSearch ? allCountries.filter(c => c.toLowerCase().includes(destSearch.toLowerCase())) : allCountries;
   const serviceTypes = getServiceTypes(lang);
   const statusOpts = getStatusOptions(lang);
 
@@ -101,12 +119,29 @@ export default function ClientForm() {
               {governorates.map(g => <option key={g} value={g}>{g}</option>)}
             </select>
           </div>
-          <div className="form-group">
+          <div className="form-group" ref={destRef} style={{ position: 'relative' }}>
             <label className="form-label">{t('destination_label')}</label>
-            <select className="form-select" value={form.destination} onChange={e => handleChange('destination', e.target.value)}>
-              <option value="">{t('choose_destination')}</option>
-              {destinations.map(d => <option key={d} value={d}>{d}</option>)}
-            </select>
+            <div style={{ position: 'relative' }}>
+              <input
+                className="form-input"
+                value={destSearch}
+                onChange={e => { setDestSearch(e.target.value); handleChange('destination', e.target.value); setShowDestList(true); }}
+                onFocus={() => setShowDestList(true)}
+                placeholder={t('choose_destination')}
+                autoComplete="off"
+                style={{ paddingInlineStart: 36 }}
+              />
+              <Search size={16} style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', [isRTL ? 'right' : 'left']: 12, color: 'var(--text-light)', pointerEvents: 'none' }} />
+            </div>
+            {showDestList && filteredCountries.length > 0 && (
+              <ul style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50, background: 'var(--card-bg, #fff)', border: '1px solid var(--border, #e0e0e0)', borderRadius: 8, maxHeight: 200, overflowY: 'auto', margin: 0, padding: 0, listStyle: 'none', boxShadow: '0 4px 16px rgba(0,0,0,0.12)' }}>
+                {filteredCountries.slice(0, 50).map(c => (
+                  <li key={c} onClick={() => { handleChange('destination', c); setDestSearch(c); setShowDestList(false); }} style={{ padding: '10px 14px', cursor: 'pointer', fontSize: 14, borderBottom: '1px solid var(--border, #f0f0f0)' }} onMouseEnter={e => e.target.style.background = 'var(--primary-lighter, #f0f4ff)'} onMouseLeave={e => e.target.style.background = 'transparent'}>
+                    {c}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
 
