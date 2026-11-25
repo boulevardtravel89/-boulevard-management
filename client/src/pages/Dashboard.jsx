@@ -5,7 +5,7 @@ import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getGreeting, getStatusLabel, formatMoney, timeAgo } from '../utils/constants';
-import { Users, CalendarClock, DollarSign, TrendingUp, Plus, CheckCircle, Clock, AlertTriangle, UserCheck } from 'lucide-react';
+import { Users, CalendarClock, DollarSign, TrendingUp, Plus, CheckCircle, Clock, AlertTriangle, UserCheck, BarChart3, MapPin, PieChart } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
 
 export default function Dashboard() {
@@ -16,6 +16,7 @@ export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [todayFollowups, setTodayFollowups] = useState([]);
   const [teamStatus, setTeamStatus] = useState([]);
+  const [dashStats, setDashStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -32,13 +33,17 @@ export default function Dashboard() {
       setTodayFollowups(followupsData.followups);
 
       if (user.role === 'owner') {
-        const teamData = await api.get('/users');
+        const [teamData, dashData] = await Promise.all([
+          api.get('/users'),
+          api.get('/accounts/dashboard-stats'),
+        ]);
         const employees = teamData.users.filter(u => u.role !== 'owner');
         const withStats = await Promise.all(employees.map(async emp => {
           const s = await api.get(`/users/${emp.id}/stats`);
           return { ...emp, stats: s.stats };
         }));
         setTeamStatus(withStats);
+        setDashStats(dashData);
       }
     } catch (err) {
       console.error(err);
@@ -59,6 +64,12 @@ export default function Dashboard() {
   if (loading) return <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-light)' }}>{t('loading')}</div>;
 
   const roleLabel = (role) => role === 'moderator' ? t('moderator') : t('sales');
+
+  const STATUS_COLORS = {
+    new: '#6366f1', contacted: '#8b5cf6', interested: '#06b6d4',
+    negotiating: '#f59e0b', booked: '#22c55e', paid: '#10b981',
+    completed: '#4CAF7D', cancelled: '#ef4444', lost: '#94a3b8',
+  };
 
   return (
     <div>
@@ -101,6 +112,149 @@ export default function Dashboard() {
           <div className="stat-label">{t('this_month_clients')}</div>
         </div>
       </div>
+
+      {/* Owner Charts Section */}
+      {user.role === 'owner' && dashStats && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
+          {/* Monthly Revenue Chart */}
+          <div className="card" style={{ gridColumn: dashStats.monthlyRevenue.length > 0 ? 'span 2' : 'span 1' }}>
+            <div className="card-header">
+              <h3 style={{ fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <BarChart3 size={18} style={{ color: 'var(--primary)' }} />
+                {t('monthly_revenue')}
+              </h3>
+            </div>
+            <div style={{ padding: '12px 20px 20px' }}>
+              {dashStats.monthlyRevenue.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-light)' }}>{t('no_data')}</div>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 160, paddingTop: 8 }}>
+                  {dashStats.monthlyRevenue.map(m => {
+                    const maxVal = Math.max(...dashStats.monthlyRevenue.map(x => x.paid || 1));
+                    const height = Math.max(((m.paid / maxVal) * 130), 4);
+                    const monthLabel = new Date(m.month + '-01').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'short' });
+                    return (
+                      <div key={m.month} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--primary)' }}>{formatMoney(m.paid, lang)}</div>
+                        <div style={{ width: '100%', maxWidth: 48, height, background: 'linear-gradient(180deg, var(--primary) 0%, var(--primary-light) 100%)', borderRadius: '6px 6px 2px 2px', transition: 'height 0.5s ease' }} />
+                        <div style={{ fontSize: 11, color: 'var(--text-light)' }}>{monthLabel}</div>
+                        <div style={{ fontSize: 10, color: 'var(--text-lighter)' }}>{m.clients} {t('client')}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Top Destinations */}
+          <div className="card">
+            <div className="card-header">
+              <h3 style={{ fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <MapPin size={18} style={{ color: 'var(--accent)' }} />
+                {t('top_destinations')}
+              </h3>
+            </div>
+            <div style={{ padding: '8px 20px 16px' }}>
+              {dashStats.topDestinations.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-light)' }}>{t('no_data')}</div>
+              ) : (
+                dashStats.topDestinations.map((d, i) => {
+                  const maxCount = dashStats.topDestinations[0].count;
+                  const pct = (d.count / maxCount) * 100;
+                  const colors = ['#4F7CAC', '#E8B931', '#4CAF7D', '#7C3AED', '#06b6d4', '#f59e0b', '#ef4444', '#8b5cf6'];
+                  return (
+                    <div key={d.destination} style={{ marginBottom: 8 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 3 }}>
+                        <span style={{ fontWeight: 500 }}>{d.destination}</span>
+                        <span style={{ color: 'var(--text-light)' }}>{d.count}</span>
+                      </div>
+                      <div style={{ height: 6, background: 'var(--border-light)', borderRadius: 3 }}>
+                        <div style={{ height: '100%', width: `${pct}%`, background: colors[i % colors.length], borderRadius: 3, transition: 'width 0.5s ease' }} />
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Status Breakdown */}
+          <div className="card">
+            <div className="card-header">
+              <h3 style={{ fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <PieChart size={18} style={{ color: '#7C3AED' }} />
+                {t('status_breakdown')}
+              </h3>
+            </div>
+            <div style={{ padding: '8px 20px 16px' }}>
+              {dashStats.statusBreakdown.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-light)' }}>{t('no_data')}</div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {dashStats.statusBreakdown.map(s => {
+                    const total = dashStats.statusBreakdown.reduce((a, x) => a + x.count, 0);
+                    const pct = ((s.count / total) * 100).toFixed(0);
+                    return (
+                      <div key={s.status} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                        <div style={{ width: 10, height: 10, borderRadius: '50%', background: STATUS_COLORS[s.status] || '#94a3b8', flexShrink: 0 }} />
+                        <span style={{ flex: 1, fontWeight: 500 }}>{getStatusLabel(s.status, lang)}</span>
+                        <span style={{ color: 'var(--text-light)', minWidth: 32, textAlign: 'end' }}>{s.count}</span>
+                        <span style={{ color: 'var(--text-lighter)', fontSize: 11, minWidth: 32, textAlign: 'end' }}>{pct}%</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Employee Performance - Owner only */}
+      {user.role === 'owner' && dashStats?.employeePerformance?.length > 0 && (
+        <div className="card" style={{ marginBottom: 20 }}>
+          <div className="card-header">
+            <h3 style={{ fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <TrendingUp size={18} style={{ color: 'var(--success)' }} />
+              {t('employee_performance')}
+            </h3>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+              <thead>
+                <tr style={{ background: 'var(--bg)' }}>
+                  <th style={{ padding: '10px 16px', textAlign: 'start', fontWeight: 600, fontSize: 13, color: 'var(--text-light)' }}>{t('employee')}</th>
+                  <th style={{ padding: '10px 16px', textAlign: 'center', fontWeight: 600, fontSize: 13, color: 'var(--text-light)' }}>{t('total_clients')}</th>
+                  <th style={{ padding: '10px 16px', textAlign: 'center', fontWeight: 600, fontSize: 13, color: 'var(--text-light)' }}>{t('converted')}</th>
+                  <th style={{ padding: '10px 16px', textAlign: 'end', fontWeight: 600, fontSize: 13, color: 'var(--text-light)' }}>{t('revenue')} ({t('egp')})</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dashStats.employeePerformance.map(emp => (
+                  <tr key={emp.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
+                    <td style={{ padding: '10px 16px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div className="avatar" style={{ background: emp.avatar_color, width: 32, height: 32, fontSize: 12 }}>
+                          {emp.name.split(' ').map(w => w[0]).join('').slice(0, 2)}
+                        </div>
+                        <span style={{ fontWeight: 600 }}>{emp.name}</span>
+                      </div>
+                    </td>
+                    <td style={{ padding: '10px 16px', textAlign: 'center' }}>{emp.total_clients}</td>
+                    <td style={{ padding: '10px 16px', textAlign: 'center' }}>
+                      <span style={{ background: 'var(--success-light)', color: 'var(--success)', padding: '2px 8px', borderRadius: 12, fontSize: 13, fontWeight: 600 }}>
+                        {emp.converted}
+                      </span>
+                    </td>
+                    <td style={{ padding: '10px 16px', textAlign: 'end', fontWeight: 700, color: 'var(--primary)' }}>{formatMoney(emp.revenue, lang)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       <div style={{ display: 'grid', gridTemplateColumns: user.role === 'owner' ? '1fr 1fr' : '1fr', gap: 20 }}>
         <div className="card">

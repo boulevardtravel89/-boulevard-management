@@ -154,4 +154,125 @@ router.delete('/payments/:paymentId', authenticate, async (req, res) => {
   }
 });
 
+// === Owner Private Costs (only owner) ===
+
+router.get('/owner-summary', authenticate, async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
+  try {
+    const clients = await db.all(`
+      SELECT c.id, c.name, c.phone, c.destination, c.service_type, c.total_amount,
+        COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.client_id = c.id), 0) as client_paid,
+        COALESCE((SELECT SUM(oc.amount) FROM owner_costs oc WHERE oc.client_id = c.id), 0) as owner_cost
+      FROM clients c
+      ORDER BY c.created_at DESC
+    `);
+
+    const data = clients.map(c => ({
+      ...c,
+      client_remaining: (c.total_amount || 0) - c.client_paid,
+      profit: c.client_paid - c.owner_cost,
+    }));
+
+    const totals = {
+      totalServiceCost: data.reduce((s, c) => s + (c.total_amount || 0), 0),
+      totalClientPaid: data.reduce((s, c) => s + c.client_paid, 0),
+      totalClientRemaining: data.reduce((s, c) => s + c.client_remaining, 0),
+      totalOwnerCost: data.reduce((s, c) => s + c.owner_cost, 0),
+      totalProfit: data.reduce((s, c) => s + c.profit, 0),
+    };
+
+    res.json({ clients: data, totals });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.get('/owner-costs/:clientId', authenticate, async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
+  try {
+    const costs = await db.all(
+      'SELECT * FROM owner_costs WHERE client_id = $1 ORDER BY payment_date DESC, created_at DESC',
+      [req.params.clientId]
+    );
+    const client = await db.get('SELECT id, name, total_amount FROM clients WHERE id = $1', [req.params.clientId]);
+    res.json({ costs, client });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/owner-costs', authenticate, async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
+  try {
+    const { client_id, amount, description, payment_date, notes } = req.body;
+    if (!client_id || !amount || amount <= 0) return res.status(400).json({ error: 'Invalid data' });
+
+    const cost = await db.get(
+      `INSERT INTO owner_costs (client_id, amount, description, payment_date, notes)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [client_id, amount, description || '', payment_date || new Date().toISOString().split('T')[0], notes || '']
+    );
+    res.json({ cost });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/owner-costs/:costId', authenticate, async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
+  try {
+    await db.run('DELETE FROM owner_costs WHERE id = $1', [req.params.costId]);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// === Enhanced Dashboard Stats ===
+
+router.get('/dashboard-stats', authenticate, async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
+  try {
+    const monthlyRevenue = await db.all(`
+      SELECT TO_CHAR(DATE_TRUNC('month', c.created_at), 'YYYY-MM') as month,
+        COUNT(*) as clients,
+        COALESCE(SUM(c.total_amount), 0) as total,
+        COALESCE(SUM(c.paid_amount), 0) as paid
+      FROM clients c
+      WHERE c.created_at >= NOW() - INTERVAL '6 months'
+      GROUP BY DATE_TRUNC('month', c.created_at)
+      ORDER BY month
+    `);
+
+    const topDestinations = await db.all(`
+      SELECT destination, COUNT(*) as count
+      FROM clients
+      WHERE destination IS NOT NULL AND destination != ''
+      GROUP BY destination
+      ORDER BY count DESC
+      LIMIT 8
+    `);
+
+    const statusBreakdown = await db.all(`
+      SELECT status, COUNT(*) as count FROM clients GROUP BY status ORDER BY count DESC
+    `);
+
+    const employeePerformance = await db.all(`
+      SELECT u.id, u.name, u.avatar_color,
+        COUNT(c.id) as total_clients,
+        COALESCE(SUM(c.paid_amount), 0) as revenue,
+        SUM(CASE WHEN c.status IN ('booked','paid','completed') THEN 1 ELSE 0 END) as converted
+      FROM users u
+      LEFT JOIN clients c ON c.assigned_to = u.id
+      WHERE u.role = 'sales' AND u.is_active = TRUE
+      GROUP BY u.id, u.name, u.avatar_color
+      ORDER BY revenue DESC
+    `);
+
+    res.json({ monthlyRevenue, topDestinations, statusBreakdown, employeePerformance });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

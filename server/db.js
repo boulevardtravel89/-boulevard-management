@@ -119,6 +119,16 @@ async function initDatabase() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
+    CREATE TABLE IF NOT EXISTS owner_costs (
+      id SERIAL PRIMARY KEY,
+      client_id INTEGER REFERENCES clients(id) ON DELETE CASCADE,
+      amount NUMERIC NOT NULL,
+      description TEXT,
+      payment_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      notes TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
     CREATE TABLE IF NOT EXISTS reactivation_codes (
       id SERIAL PRIMARY KEY,
       user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
@@ -140,6 +150,7 @@ async function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_activity_user ON activity_log(user_id);
     CREATE INDEX IF NOT EXISTS idx_payments_client ON payments(client_id);
     CREATE INDEX IF NOT EXISTS idx_payments_recorded ON payments(recorded_by);
+    CREATE INDEX IF NOT EXISTS idx_owner_costs_client ON owner_costs(client_id);
   `);
 
   const existingOwner = await db.get('SELECT id FROM users WHERE role = $1', ['owner']);
@@ -147,8 +158,10 @@ async function initDatabase() {
     const hashedPassword = bcrypt.hashSync('admin123', 10);
     await db.run(
       'INSERT INTO users (name, email, password, role, avatar_color) VALUES ($1, $2, $3, $4, $5)',
-      ['Boulevard Admin', 'admin@boulevard.com', hashedPassword, 'owner', '#6366f1']
+      ['Boulevard Travels', 'admin@boulevard.com', hashedPassword, 'owner', '#6366f1']
     );
+  } else {
+    await db.run("UPDATE users SET name = 'Boulevard Travels' WHERE id = $1 AND name = 'Boulevard Admin'", [existingOwner.id]);
   }
 }
 
