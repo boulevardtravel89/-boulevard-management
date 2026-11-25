@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator } from 'lucide-react';
+import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint } from 'lucide-react';
+import { startRegistration } from '@simplewebauthn/browser';
+import { api } from '../utils/api';
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -11,8 +13,56 @@ export default function Layout() {
   const { t, lang, toggleLang, isRTL } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
+  const [showBioBanner, setShowBioBanner] = useState(false);
+  const [bioSetupLoading, setBioSetupLoading] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    checkBiometricBanner();
+  }, []);
+
+  async function checkBiometricBanner() {
+    if (!window.PublicKeyCredential) return;
+    if (localStorage.getItem('boulevard_bio_dismissed')) return;
+    try {
+      const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      if (!available) return;
+      const { hasCredentials } = await api.get('/webauthn/has-credentials');
+      if (!hasCredentials) setShowBioBanner(true);
+    } catch {}
+  }
+
+  async function handleBioSetup() {
+    setBioSetupLoading(true);
+    try {
+      const token = localStorage.getItem('boulevard_token');
+      const optionsRes = await fetch('/api/webauthn/register-options', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      });
+      const options = await optionsRes.json();
+      if (!optionsRes.ok) throw new Error(options.error);
+      const regResponse = await startRegistration(options);
+      const verifyRes = await fetch('/api/webauthn/register-verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(regResponse),
+      });
+      if (!verifyRes.ok) throw new Error('Failed');
+      localStorage.setItem('boulevard_bio_email', user?.email || '');
+      setShowBioBanner(false);
+    } catch {
+      setShowBioBanner(false);
+    } finally {
+      setBioSetupLoading(false);
+    }
+  }
+
+  function dismissBioBanner() {
+    localStorage.setItem('boulevard_bio_dismissed', '1');
+    setShowBioBanner(false);
+  }
 
   const NAV_ITEMS = {
     owner: [
@@ -156,6 +206,23 @@ export default function Layout() {
         </header>
 
         <div className="page-content">
+          {showBioBanner && (
+            <div style={{ background: 'linear-gradient(135deg, var(--primary-lighter) 0%, #EBF4FF 100%)', borderRadius: 12, padding: '14px 18px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--primary-light)' }}>
+              <Fingerprint size={28} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>
+                  {lang === 'ar' ? 'فعّل البصمة للدخول السريع' : 'Enable biometrics for quick login'}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 2 }}>
+                  {lang === 'ar' ? 'ادخل بالبصمة بدل الإيميل والباسورد' : 'Login with biometrics instead of email and password'}
+                </div>
+              </div>
+              <button className="btn btn-primary btn-sm" onClick={handleBioSetup} disabled={bioSetupLoading} style={{ whiteSpace: 'nowrap' }}>
+                {bioSetupLoading ? '...' : (lang === 'ar' ? 'فعّل' : 'Enable')}
+              </button>
+              <button className="btn btn-ghost btn-sm" onClick={dismissBioBanner} style={{ padding: 4, fontSize: 18, lineHeight: 1 }}>✕</button>
+            </div>
+          )}
           <Outlet />
         </div>
       </div>

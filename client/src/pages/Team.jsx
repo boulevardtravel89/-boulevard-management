@@ -5,7 +5,7 @@ import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatMoney, timeAgo } from '../utils/constants';
-import { UserPlus, Copy, Check, MessageCircle, Users, TrendingUp, DollarSign, CalendarClock } from 'lucide-react';
+import { UserPlus, Copy, Check, MessageCircle, Users, TrendingUp, DollarSign, CalendarClock, Pencil } from 'lucide-react';
 
 export default function Team() {
   const { user } = useAuth();
@@ -21,6 +21,8 @@ export default function Team() {
   const [selectedEmp, setSelectedEmp] = useState(null);
   const [empStats, setEmpStats] = useState(null);
   const [reactivationCode, setReactivationCode] = useState('');
+  const [editingName, setEditingName] = useState(false);
+  const [newName, setNewName] = useState('');
 
   useEffect(() => { loadTeam(); }, []);
 
@@ -84,6 +86,18 @@ export default function Team() {
       await api.patch(`/users/${empId}`, { is_active: true });
       setSelectedEmp(prev => ({ ...prev, is_active: true }));
       setReactivationCode(data.code);
+      loadTeam();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function handleSaveName(empId) {
+    if (!newName.trim()) return;
+    try {
+      const data = await api.patch(`/users/${empId}`, { name: newName.trim() });
+      setSelectedEmp(prev => ({ ...prev, name: data.user.name }));
+      setEditingName(false);
       loadTeam();
     } catch (err) {
       console.error(err);
@@ -162,10 +176,27 @@ export default function Team() {
           <div>
             <div className="card" style={{ marginBottom: 16 }}>
               <div className="card-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1 }}>
                   <div className="avatar" style={{ background: selectedEmp.avatar_color }}>{initials(selectedEmp.name)}</div>
-                  <div>
-                    <div style={{ fontWeight: 600 }}>{selectedEmp.name}</div>
+                  <div style={{ flex: 1 }}>
+                    {editingName ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <input type="text" className="form-input" value={newName} onChange={e => setNewName(e.target.value)}
+                          onKeyDown={e => { if (e.key === 'Enter') handleSaveName(selectedEmp.id); if (e.key === 'Escape') setEditingName(false); }}
+                          style={{ padding: '4px 8px', fontSize: 14, fontWeight: 600, width: 160 }} autoFocus />
+                        <button className="btn btn-primary btn-sm" onClick={() => handleSaveName(selectedEmp.id)} style={{ padding: '4px 10px' }}>
+                          <Check size={14} />
+                        </button>
+                        <button className="btn btn-ghost btn-sm" onClick={() => setEditingName(false)} style={{ padding: '4px 6px', fontSize: 16 }}>✕</button>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span style={{ fontWeight: 600 }}>{selectedEmp.name}</span>
+                        <button className="btn btn-ghost btn-sm" onClick={() => { setNewName(selectedEmp.name); setEditingName(true); }} style={{ padding: 2 }} title={lang === 'ar' ? 'تعديل الاسم' : 'Edit name'}>
+                          <Pencil size={14} style={{ color: 'var(--text-light)' }} />
+                        </button>
+                      </div>
+                    )}
                     <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{selectedEmp.email}</div>
                   </div>
                 </div>
