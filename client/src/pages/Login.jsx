@@ -195,16 +195,11 @@ export default function Login() {
         </form>
 
         {biometricAvailable && savedEmail && (
-          <div style={{ marginTop: 20 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 0 16px' }}>
-              <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-              <span style={{ fontSize: 12, color: 'var(--text-light)' }}>{lang === 'ar' ? 'أو' : 'or'}</span>
-              <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-            </div>
-            <button className="btn btn-lg" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '14px 20px', fontSize: 16, background: 'var(--primary-lighter)', color: 'var(--primary-dark)', border: '2px solid var(--primary-light)', borderRadius: 12 }} onClick={handleBiometricLogin} disabled={loading}>
-              <Fingerprint size={28} />
-              {lang === 'ar' ? 'الدخول بالبصمة' : 'Login with Face ID'}
+          <div style={{ marginTop: 32, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <button onClick={handleBiometricLogin} disabled={loading} style={{ width: 64, height: 64, borderRadius: 16, border: '2px solid var(--primary-light)', background: 'linear-gradient(135deg, var(--primary-lighter) 0%, #EBF4FF 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.2s ease', boxShadow: '0 2px 8px rgba(79,124,172,0.15)' }}>
+              <Fingerprint size={32} color="var(--primary)" />
             </button>
+            <span style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 8 }}>{lang === 'ar' ? 'الدخول بالبصمة' : 'Face ID'}</span>
           </div>
         )}
       </div>
