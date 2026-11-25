@@ -11,8 +11,8 @@ router.get('/stats', authenticate, async (req, res) => {
     let params = [];
     let paramIndex = 1;
 
-    if (req.user.role === 'sales') {
-      whereClause = `WHERE c.assigned_to = $${paramIndex++}`;
+    if (req.user.role !== 'owner') {
+      whereClause = `WHERE (c.assigned_to = $${paramIndex} OR c.created_by = $${paramIndex++})`;
       params = [req.user.id];
     }
 
@@ -95,8 +95,8 @@ router.get('/', authenticate, async (req, res) => {
     let params = [];
     let paramIndex = 1;
 
-    if (req.user.role === 'sales') {
-      conditions.push(`c.assigned_to = $${paramIndex++}`);
+    if (req.user.role !== 'owner') {
+      conditions.push(`(c.assigned_to = $${paramIndex} OR c.created_by = $${paramIndex++})`);
       params.push(req.user.id);
     } else if (assigned_to) {
       conditions.push(`c.assigned_to = $${paramIndex++}`);
@@ -186,7 +186,7 @@ router.get('/:id', authenticate, async (req, res) => {
       return res.status(404).json({ error: 'العميل غير موجود' });
     }
 
-    if (req.user.role === 'sales' && client.assigned_to !== req.user.id) {
+    if (req.user.role !== 'owner' && client.assigned_to !== req.user.id && client.created_by !== req.user.id) {
       return res.status(403).json({ error: 'غير مصرح لك' });
     }
 
@@ -213,7 +213,7 @@ router.patch('/:id', authenticate, async (req, res) => {
       return res.status(404).json({ error: 'العميل غير موجود' });
     }
 
-    if (req.user.role === 'sales' && client.assigned_to !== req.user.id) {
+    if (req.user.role !== 'owner' && client.assigned_to !== req.user.id && client.created_by !== req.user.id) {
       return res.status(403).json({ error: 'غير مصرح لك' });
     }
 

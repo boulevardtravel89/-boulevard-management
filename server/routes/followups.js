@@ -73,7 +73,7 @@ router.get('/', authenticate, async (req, res) => {
     let params = [];
     let paramIndex = 1;
 
-    if (req.user.role === 'sales') {
+    if (req.user.role !== 'owner') {
       conditions.push(`f.user_id = $${paramIndex++}`);
       params.push(req.user.id);
     } else if (user_id) {
