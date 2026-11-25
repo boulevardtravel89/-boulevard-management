@@ -101,9 +101,16 @@ export default function Clients() {
                     <td>
                       <div style={{ fontSize: 13 }}>{formatMoney(c.paid_amount, lang)} / {formatMoney(c.total_amount, lang)}</div>
                       {c.total_amount > 0 && (
-                        <div className="progress-bar" style={{ width: 80, marginTop: 4 }}>
-                          <div className="progress-bar-fill" style={{ width: `${paymentPercent(c)}%`, background: paymentPercent(c) >= 100 ? 'var(--success)' : 'var(--primary)' }} />
-                        </div>
+                        <>
+                          <div className="progress-bar" style={{ width: 80, marginTop: 4 }}>
+                            <div className="progress-bar-fill" style={{ width: `${paymentPercent(c)}%`, background: paymentPercent(c) >= 100 ? 'var(--success)' : 'var(--primary)' }} />
+                          </div>
+                          {c.total_amount > c.paid_amount && (
+                            <div style={{ fontSize: 11, color: '#C2410C', fontWeight: 600, marginTop: 2 }}>
+                              {lang === 'ar' ? 'متبقي' : 'Left'}: {formatMoney(c.total_amount - c.paid_amount, lang)}
+                            </div>
+                          )}
+                        </>
                       )}
                     </td>
                     {user.role === 'owner' && (

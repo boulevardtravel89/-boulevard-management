@@ -172,6 +172,32 @@ export default function ClientForm() {
           </div>
         </div>
 
+        {(parseFloat(form.total_amount) > 0 || parseFloat(form.paid_amount) > 0) && (() => {
+          const total = parseFloat(form.total_amount) || 0;
+          const paid = parseFloat(form.paid_amount) || 0;
+          const remaining = total - paid;
+          const pct = total > 0 ? Math.round((paid / total) * 100) : 0;
+          return (
+            <div style={{ background: remaining > 0 ? '#FFF8F0' : '#F0FFF4', borderRadius: 12, padding: '14px 18px', marginBottom: 8, border: `1px solid ${remaining > 0 ? '#FED7AA' : '#BBF7D0'}` }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <div style={{ display: 'flex', gap: 24, fontSize: 14 }}>
+                  <span>{t('total_amount')}: <strong dir="ltr">{total.toLocaleString()}</strong></span>
+                  <span>{t('paid_amount')}: <strong style={{ color: 'var(--success)' }} dir="ltr">{paid.toLocaleString()}</strong></span>
+                </div>
+                <span style={{ fontSize: 13, color: 'var(--text-light)' }}>{pct}%</span>
+              </div>
+              <div style={{ height: 6, background: '#E5E7EB', borderRadius: 3, marginBottom: 8 }}>
+                <div style={{ height: '100%', width: `${Math.min(pct, 100)}%`, background: pct >= 100 ? 'var(--success)' : 'var(--primary)', borderRadius: 3, transition: 'width 0.3s ease' }} />
+              </div>
+              <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 16, color: remaining > 0 ? '#C2410C' : 'var(--success)' }}>
+                {remaining > 0
+                  ? `${lang === 'ar' ? 'المتبقي' : 'Remaining'}: ${remaining.toLocaleString()} ${t('egp')}`
+                  : (lang === 'ar' ? 'تم الدفع بالكامل' : 'Fully Paid')}
+              </div>
+            </div>
+          );
+        })()}
+
         {user.role === 'owner' && employees.length > 0 && (
           <div className="form-group">
             <label className="form-label">{t('assign_employee')}</label>
