@@ -121,8 +121,10 @@ export default function Settings() {
   const roleName = user?.role === 'owner' ? (lang === 'ar' ? 'المالك' : 'Owner') : user?.role === 'moderator' ? (lang === 'ar' ? 'مشرف' : 'Moderator') : (lang === 'ar' ? 'مبيعات' : 'Sales');
 
   const isIOS = /iPhone|iPad/i.test(navigator.userAgent || '');
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   const showInAppWarning = inApp;
-  const showDeviceNotSupported = !inApp && !bioAvailable && !bioLoading;
+  const showPWAiOSWarning = !inApp && !bioAvailable && !bioLoading && isIOS && isStandalone;
+  const showDeviceNotSupported = !inApp && !bioAvailable && !bioLoading && !showPWAiOSWarning;
 
   return (
     <div>
@@ -164,6 +166,7 @@ export default function Settings() {
                   bioEnabled ? (lang === 'ar' ? 'مفعّلة - هتدخل بالبصمة أو باسورد الموبايل' : 'Enabled - login with biometrics or device PIN') :
                   bioAvailable ? (lang === 'ar' ? 'فعّل الدخول السريع بالبصمة أو باسورد الموبايل' : 'Enable quick login with biometrics or device PIN') :
                   inApp ? (lang === 'ar' ? 'مش متاحة - افتح من المتصفح' : 'Not available - open in browser') :
+                  (isIOS && isStandalone) ? (lang === 'ar' ? 'مش متاحة من الأيقونة - فعّلها من Safari' : 'Not available from app icon - set up from Safari') :
                   (lang === 'ar' ? 'مش متاحة - اقرأ التعليمات تحت' : 'Not available - see instructions below')}
               </div>
             </div>
@@ -228,6 +231,46 @@ export default function Settings() {
                 </div>
                 <button className="btn btn-sm" onClick={copyLink}
                   style={{ background: '#F59E0B', color: '#fff', border: 'none', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', fontWeight: 600 }}>
+                  {copied ? <><CheckCircle size={14} /> {lang === 'ar' ? 'تم' : 'Copied'}</> : <><Copy size={14} /> {lang === 'ar' ? 'انسخ' : 'Copy'}</>}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {showPWAiOSWarning && !bioEnabled && (
+            <div style={{ marginTop: 12, padding: 16, borderRadius: 12, background: '#DBEAFE', border: '1px solid #93C5FD' }}>
+              <div style={{ fontWeight: 700, fontSize: 14, color: '#1E40AF', marginBottom: 8 }}>
+                {lang === 'ar' ? '📱 فعّل البصمة من Safari' : '📱 Set up biometrics from Safari'}
+              </div>
+              <div style={{ fontSize: 13, color: '#1E40AF', lineHeight: 1.8 }}>
+                {lang === 'ar' ? (
+                  <>
+                    <div>البصمة مش بتشتغل من أيقونة التطبيق على بعض إصدارات iOS. عشان تفعّلها:</div>
+                    <div style={{ marginTop: 8 }}><strong>1.</strong> افتح <strong>Safari</strong> (المتصفح الأزرق)</div>
+                    <div><strong>2.</strong> الصق اللينك ده في <strong>شريط العنوان (فوق)</strong> 👇</div>
+                    <div><strong>3.</strong> سجّل دخول وروح <strong>الإعدادات</strong> وفعّل البصمة من هناك</div>
+                    <div style={{ marginTop: 8, padding: '8px 12px', background: '#EFF6FF', borderRadius: 8, fontSize: 12 }}>
+                      <strong>نصيحة:</strong> لو عايز البصمة تشتغل من الأيقونة، حدّث الآيفون لأحدث إصدار iOS من إعدادات الموبايل → عام → تحديث البرنامج
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>Biometrics don't work from the app icon on some iOS versions. To enable:</div>
+                    <div style={{ marginTop: 8 }}><strong>1.</strong> Open <strong>Safari</strong> (the blue browser)</div>
+                    <div><strong>2.</strong> Paste this link in the <strong>address bar (top)</strong> 👇</div>
+                    <div><strong>3.</strong> Login, go to <strong>Settings</strong>, and enable biometrics there</div>
+                    <div style={{ marginTop: 8, padding: '8px 12px', background: '#EFF6FF', borderRadius: 8, fontSize: 12 }}>
+                      <strong>Tip:</strong> To use biometrics from the app icon, update your iPhone to the latest iOS from Settings → General → Software Update
+                    </div>
+                  </>
+                )}
+              </div>
+              <div style={{ marginTop: 12, display: 'flex', gap: 8 }}>
+                <div style={{ flex: 1, background: '#fff', borderRadius: 8, padding: '8px 12px', fontSize: 12, color: '#1E40AF', border: '1px solid #93C5FD', wordBreak: 'break-all', fontFamily: 'monospace' }} dir="ltr">
+                  {window.location.origin}
+                </div>
+                <button className="btn btn-sm" onClick={copyLink}
+                  style={{ background: '#3B82F6', color: '#fff', border: 'none', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', fontWeight: 600 }}>
                   {copied ? <><CheckCircle size={14} /> {lang === 'ar' ? 'تم' : 'Copied'}</> : <><Copy size={14} /> {lang === 'ar' ? 'انسخ' : 'Copy'}</>}
                 </button>
               </div>
