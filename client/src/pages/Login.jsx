@@ -31,9 +31,47 @@ export default function Login() {
       if (available) {
         setBiometricAvailable(true);
         const saved = localStorage.getItem('boulevard_bio_email');
-        if (saved) setSavedEmail(saved);
+        if (saved) {
+          setSavedEmail(saved);
+          autoLoginBiometric(saved);
+        }
       }
     } catch {}
+  }
+
+  async function autoLoginBiometric(emailForLogin) {
+    setLoading(true);
+    try {
+      const optionsRes = await fetch('/api/webauthn/login-options', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailForLogin }),
+      });
+      const options = await optionsRes.json();
+      if (!optionsRes.ok) { setLoading(false); return; }
+
+      if (!options.allowCredentials || options.allowCredentials.length === 0) {
+        setLoading(false);
+        return;
+      }
+
+      const { _challengeKey, ...authOptions } = options;
+      const authResponse = await startAuthentication(authOptions);
+
+      const verifyRes = await fetch('/api/webauthn/login-verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...authResponse, _challengeKey }),
+      });
+      const verifyData = await verifyRes.json();
+      if (!verifyRes.ok) { setLoading(false); return; }
+
+      localStorage.setItem('boulevard_token', verifyData.token);
+      setUserDirect(verifyData.user);
+      navigate('/');
+    } catch {
+      setLoading(false);
+    }
   }
 
   const handleSubmit = async (e) => {

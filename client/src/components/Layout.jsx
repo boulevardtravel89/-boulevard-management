@@ -3,8 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint } from 'lucide-react';
-import { startRegistration } from '@simplewebauthn/browser';
+import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings } from 'lucide-react';
 import { api } from '../utils/api';
 
 export default function Layout() {
@@ -14,7 +13,6 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
   const [showBioBanner, setShowBioBanner] = useState(false);
-  const [bioSetupLoading, setBioSetupLoading] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -33,32 +31,6 @@ export default function Layout() {
     } catch {}
   }
 
-  async function handleBioSetup() {
-    setBioSetupLoading(true);
-    try {
-      const token = localStorage.getItem('boulevard_token');
-      const optionsRes = await fetch('/api/webauthn/register-options', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      });
-      const options = await optionsRes.json();
-      if (!optionsRes.ok) throw new Error(options.error);
-      const regResponse = await startRegistration(options);
-      const verifyRes = await fetch('/api/webauthn/register-verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(regResponse),
-      });
-      if (!verifyRes.ok) throw new Error('Failed');
-      localStorage.setItem('boulevard_bio_email', user?.email || '');
-      setShowBioBanner(false);
-    } catch {
-      setShowBioBanner(false);
-    } finally {
-      setBioSetupLoading(false);
-    }
-  }
-
   function dismissBioBanner() {
     localStorage.setItem('boulevard_bio_dismissed', '1');
     setShowBioBanner(false);
@@ -72,10 +44,12 @@ export default function Layout() {
       { path: '/accounts', label: t('accounts'), icon: Calculator },
       { path: '/team', label: t('team'), icon: UserCheck },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
+      { path: '/settings', label: t('settings'), icon: Settings },
     ],
     moderator: [
       { path: '/', label: t('home'), icon: LayoutDashboard },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
+      { path: '/settings', label: t('settings'), icon: Settings },
     ],
     sales: [
       { path: '/', label: t('home'), icon: LayoutDashboard },
@@ -83,6 +57,7 @@ export default function Layout() {
       { path: '/followups', label: t('followups'), icon: CalendarClock },
       { path: '/accounts', label: t('accounts'), icon: Calculator },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
+      { path: '/settings', label: t('settings'), icon: Settings },
     ],
   };
 
@@ -94,6 +69,7 @@ export default function Layout() {
     '/chat': t('chat'),
     '/team': t('team_title'),
     '/accounts': t('accounts'),
+    '/settings': t('settings'),
   };
 
   const navItems = NAV_ITEMS[user?.role] || NAV_ITEMS.sales;
@@ -217,8 +193,8 @@ export default function Layout() {
                   {lang === 'ar' ? 'ادخل بالبصمة بدل الإيميل والباسورد' : 'Login with biometrics instead of email and password'}
                 </div>
               </div>
-              <button className="btn btn-primary btn-sm" onClick={handleBioSetup} disabled={bioSetupLoading} style={{ whiteSpace: 'nowrap' }}>
-                {bioSetupLoading ? '...' : (lang === 'ar' ? 'فعّل' : 'Enable')}
+              <button className="btn btn-primary btn-sm" onClick={() => { dismissBioBanner(); navigate('/settings'); }} style={{ whiteSpace: 'nowrap' }}>
+                {lang === 'ar' ? 'فعّل' : 'Enable'}
               </button>
               <button className="btn btn-ghost btn-sm" onClick={dismissBioBanner} style={{ padding: 4, fontSize: 18, lineHeight: 1 }}>✕</button>
             </div>
