@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getGovernoratesList, getStatusOptions, getServiceTypes } from '../utils/constants';
-import { getCountryList } from '../utils/countries';
+import { getCountryList, normalizeArabic } from '../utils/countries';
 import { Save, ArrowRight, ArrowLeft, Search } from 'lucide-react';
 
 export default function ClientForm() {
@@ -86,7 +86,7 @@ export default function ClientForm() {
   const BackArrow = isRTL ? ArrowRight : ArrowLeft;
   const governorates = getGovernoratesList(lang);
   const allCountries = getCountryList(lang);
-  const filteredCountries = destSearch ? allCountries.filter(c => c.toLowerCase().includes(destSearch.toLowerCase())) : allCountries;
+  const filteredCountries = destSearch ? allCountries.filter(c => normalizeArabic(c.toLowerCase()).includes(normalizeArabic(destSearch.toLowerCase()))) : allCountries;
   const serviceTypes = getServiceTypes(lang);
   const statusOpts = getStatusOptions(lang);
 
