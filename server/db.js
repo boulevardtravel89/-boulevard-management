@@ -109,6 +109,16 @@ async function initDatabase() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
 
+    CREATE TABLE IF NOT EXISTS payments (
+      id SERIAL PRIMARY KEY,
+      client_id INTEGER REFERENCES clients(id) ON DELETE CASCADE,
+      amount NUMERIC NOT NULL,
+      payment_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      notes TEXT,
+      recorded_by INTEGER REFERENCES users(id),
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
     CREATE TABLE IF NOT EXISTS reactivation_codes (
       id SERIAL PRIMARY KEY,
       user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
@@ -128,6 +138,8 @@ async function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_messages_sender ON messages(sender_id);
     CREATE INDEX IF NOT EXISTS idx_messages_receiver ON messages(receiver_id);
     CREATE INDEX IF NOT EXISTS idx_activity_user ON activity_log(user_id);
+    CREATE INDEX IF NOT EXISTS idx_payments_client ON payments(client_id);
+    CREATE INDEX IF NOT EXISTS idx_payments_recorded ON payments(recorded_by);
   `);
 
   const existingOwner = await db.get('SELECT id FROM users WHERE role = $1', ['owner']);

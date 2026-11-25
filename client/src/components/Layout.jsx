@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe } from 'lucide-react';
+import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator } from 'lucide-react';
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -19,6 +19,7 @@ export default function Layout() {
       { path: '/', label: t('home'), icon: LayoutDashboard },
       { path: '/clients', label: t('clients'), icon: Users },
       { path: '/followups', label: t('followups'), icon: CalendarClock },
+      { path: '/accounts', label: t('accounts'), icon: Calculator },
       { path: '/team', label: t('team'), icon: UserCheck },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
     ],
@@ -30,6 +31,7 @@ export default function Layout() {
       { path: '/', label: t('home'), icon: LayoutDashboard },
       { path: '/clients', label: t('my_clients'), icon: Users },
       { path: '/followups', label: t('followups'), icon: CalendarClock },
+      { path: '/accounts', label: t('accounts'), icon: Calculator },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
     ],
   };
@@ -41,6 +43,7 @@ export default function Layout() {
     '/followups': t('followups'),
     '/chat': t('chat'),
     '/team': t('team_title'),
+    '/accounts': t('accounts'),
   };
 
   const navItems = NAV_ITEMS[user?.role] || NAV_ITEMS.sales;
