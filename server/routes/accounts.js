@@ -305,4 +305,34 @@ router.get('/dashboard-stats', authenticate, async (req, res) => {
   }
 });
 
+router.get('/monthly-profit', authenticate, async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
+  try {
+    const months = await db.all(`
+      SELECT TO_CHAR(DATE_TRUNC('month', c.created_at), 'YYYY-MM') as month,
+        COUNT(DISTINCT c.id) as clients,
+        COALESCE(SUM(c.total_amount), 0) as total_service,
+        COALESCE(SUM(c.paid_amount), 0) as client_paid,
+        COALESCE((
+          SELECT SUM(oc.amount) FROM owner_costs oc
+          WHERE oc.client_id = ANY(ARRAY_AGG(c.id))
+        ), 0) as owner_cost
+      FROM clients c
+      WHERE c.created_at >= NOW() - INTERVAL '12 months'
+      GROUP BY DATE_TRUNC('month', c.created_at)
+      ORDER BY month DESC
+    `);
+
+    const result = months.map(m => ({
+      ...m,
+      profit: m.client_paid - m.owner_cost,
+      margin: m.client_paid > 0 ? Math.round(((m.client_paid - m.owner_cost) / m.client_paid) * 100) : 0,
+    }));
+
+    res.json({ months: result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

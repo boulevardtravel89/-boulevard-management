@@ -16,6 +16,7 @@ export default function Accounts() {
   const [loading, setLoading] = useState(true);
   const [expandedEmp, setExpandedEmp] = useState(null);
   const [expandedOwnerEmp, setExpandedOwnerEmp] = useState(null);
+  const [monthlyProfit, setMonthlyProfit] = useState([]);
   const [paymentModal, setPaymentModal] = useState(null);
   const [costModal, setCostModal] = useState(null);
   const [paymentHistory, setPaymentHistory] = useState(null);
@@ -32,8 +33,12 @@ export default function Accounts() {
       setAccounts(data.accounts);
       if (data.accounts.length === 1) setExpandedEmp(data.accounts[0].employee.id);
       if (user.role === 'owner') {
-        const ownerRes = await api.get('/accounts/owner-summary');
+        const [ownerRes, monthlyRes] = await Promise.all([
+          api.get('/accounts/owner-summary'),
+          api.get('/accounts/monthly-profit'),
+        ]);
         setOwnerData(ownerRes);
+        setMonthlyProfit(monthlyRes.months || []);
       }
     } catch (err) {
       console.error(err);
@@ -211,9 +216,53 @@ export default function Accounts() {
                 <StatBox label={t('client_remaining_total')} value={formatMoney(ownerData.grandTotals.totalClientRemaining, lang)} color="#fcd34d" />
                 <StatBox label={t('owner_costs_total')} value={formatMoney(ownerData.grandTotals.totalOwnerCost, lang)} color="#fca5a5" />
                 <StatBox label={t('profit_margin')} value={formatMoney(ownerData.grandTotals.totalProfit, lang)} color={ownerData.grandTotals.totalProfit >= 0 ? '#6ee7b7' : '#fca5a5'} />
+                <StatBox label={lang === 'ar' ? 'نسبة الربح' : 'Profit %'} value={ownerData.grandTotals.totalClientPaid > 0 ? Math.round(((ownerData.grandTotals.totalProfit) / ownerData.grandTotals.totalClientPaid) * 100) + '%' : '0%'} color={ownerData.grandTotals.totalProfit >= 0 ? '#6ee7b7' : '#fca5a5'} />
               </div>
             </div>
           </div>
+
+          {/* Monthly Profit Breakdown */}
+          {monthlyProfit.length > 0 && (
+            <div className="card" style={{ marginBottom: 20 }}>
+              <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-light)' }}>
+                <h3 style={{ fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
+                  {lang === 'ar' ? 'الأرباح الشهرية' : 'Monthly Profits'}
+                </h3>
+              </div>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+                  <thead><tr style={{ background: 'var(--bg)' }}>
+                    <th style={thStyle}>{lang === 'ar' ? 'الشهر' : 'Month'}</th>
+                    <th style={thStyle}>{lang === 'ar' ? 'عملاء' : 'Clients'}</th>
+                    <th style={thStyle}>{lang === 'ar' ? 'مدفوعات العملاء' : 'Client Paid'}</th>
+                    <th style={thStyle}>{lang === 'ar' ? 'تكلفتي' : 'My Costs'}</th>
+                    <th style={thStyle}>{lang === 'ar' ? 'صافي الربح' : 'Net Profit'}</th>
+                    <th style={thStyle}>{lang === 'ar' ? 'نسبة الربح' : 'Margin'}</th>
+                  </tr></thead>
+                  <tbody>
+                    {monthlyProfit.map(m => {
+                      const monthLabel = new Date(m.month + '-01').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric' });
+                      return (
+                        <tr key={m.month} style={{ borderBottom: '1px solid var(--border-light)' }}>
+                          <td style={{ ...tdStyle, fontWeight: 600 }}>{monthLabel}</td>
+                          <td style={tdStyle}>{m.clients}</td>
+                          <td style={{ ...tdStyle, color: '#22c55e', fontWeight: 600 }}>{formatMoney(m.client_paid, lang)}</td>
+                          <td style={{ ...tdStyle, color: '#f59e0b', fontWeight: 600 }}>{formatMoney(m.owner_cost, lang)}</td>
+                          <td style={{ ...tdStyle, fontWeight: 700, color: m.profit >= 0 ? '#22c55e' : '#e25b5b' }}>{formatMoney(m.profit, lang)}</td>
+                          <td style={tdStyle}>
+                            <span style={{ background: m.margin >= 0 ? '#dcfce7' : '#fef2f2', color: m.margin >= 0 ? '#166534' : '#991b1b', padding: '3px 10px', borderRadius: 12, fontWeight: 700, fontSize: 13 }}>
+                              {m.margin}%
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           {/* Per Employee Accordion */}
           {ownerData.byEmployee.map((empGroup, idx) => {
@@ -256,10 +305,13 @@ export default function Accounts() {
                           <th style={thStyle}>{t('client_remaining_label')}</th>
                           <th style={thStyle}>{t('my_costs')}</th>
                           <th style={thStyle}>{t('profit')}</th>
+                          <th style={thStyle}>%</th>
                           <th style={thStyle}></th>
                         </tr></thead>
                         <tbody>
-                          {empGroup.clients.map(c => (
+                          {empGroup.clients.map(c => {
+                            const profitPct = c.client_paid > 0 ? Math.round((c.profit / c.client_paid) * 100) : 0;
+                            return (
                             <tr key={c.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
                               <td style={tdStyle}><div style={{ fontWeight: 600 }}>{c.name}</div><div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.phone}</div></td>
                               <td style={tdStyle}>{c.destination || '-'}</td>
@@ -268,6 +320,7 @@ export default function Accounts() {
                               <td style={{ ...tdStyle, color: c.client_remaining > 0 ? '#e25b5b' : '#22c55e', fontWeight: 600 }}>{formatMoney(c.client_remaining, lang)}</td>
                               <td style={{ ...tdStyle, color: '#f59e0b', fontWeight: 600 }}>{formatMoney(c.owner_cost, lang)}</td>
                               <td style={{ ...tdStyle, fontWeight: 700, color: c.profit >= 0 ? '#22c55e' : '#e25b5b' }}>{formatMoney(c.profit, lang)}</td>
+                              <td style={tdStyle}><span style={{ background: profitPct >= 0 ? '#dcfce7' : '#fef2f2', color: profitPct >= 0 ? '#166534' : '#991b1b', padding: '2px 8px', borderRadius: 10, fontWeight: 700, fontSize: 12 }}>{profitPct}%</span></td>
                               <td style={tdStyle}>
                                 <div style={{ display: 'flex', gap: 6 }}>
                                   <button className="btn btn-sm" onClick={() => { setCostModal(c); setCostForm({ amount: '', description: '', payment_date: new Date().toISOString().split('T')[0], notes: '' }); }} style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4, background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d', borderRadius: 6, cursor: 'pointer' }}><Plus size={14} /> {t('add_cost')}</button>
@@ -275,7 +328,8 @@ export default function Accounts() {
                                 </div>
                               </td>
                             </tr>
-                          ))}
+                          );
+                          })}
                         </tbody>
                       </table>
                     </div>
