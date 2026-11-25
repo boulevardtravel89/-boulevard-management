@@ -16,6 +16,7 @@ const webauthnRoutes = require('./routes/webauthn');
 const accountRoutes = require('./routes/accounts');
 
 const app = express();
+app.set('trust proxy', true);
 const server = http.createServer(app);
 
 const io = setupSocket(server);

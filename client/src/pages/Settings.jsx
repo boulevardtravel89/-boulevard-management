@@ -66,10 +66,15 @@ export default function Settings() {
       setBioEnabled(true);
       setMessage({ type: 'success', text: lang === 'ar' ? 'تم تفعيل البصمة بنجاح! المرة الجاية هتدخل بالبصمة أوتوماتيك' : 'Biometrics enabled! Next time you will login automatically with biometrics' });
     } catch (err) {
-      if (err.name === 'NotAllowedError') {
-        setMessage({ type: 'error', text: lang === 'ar' ? 'تم إلغاء تفعيل البصمة' : 'Biometric setup was cancelled' });
+      if (err.name === 'NotAllowedError' || err.name === 'AbortError') {
+        setMessage({ type: 'error', text: lang === 'ar' ? 'تم إلغاء تفعيل البصمة. جرب تاني' : 'Biometric setup was cancelled. Try again' });
+      } else if (err.name === 'InvalidStateError') {
+        localStorage.setItem('boulevard_bio_email', user?.email || '');
+        setBioEnabled(true);
+        setMessage({ type: 'success', text: lang === 'ar' ? 'البصمة مفعلة بالفعل!' : 'Biometrics already enabled!' });
       } else {
-        setMessage({ type: 'error', text: lang === 'ar' ? 'حصل مشكلة في تفعيل البصمة. تأكد إنك بتستخدم Safari على الآيفون' : 'Failed to enable biometrics. Make sure you use Safari on iPhone' });
+        console.error('Biometric setup error:', err);
+        setMessage({ type: 'error', text: (lang === 'ar' ? 'حصل مشكلة: ' : 'Error: ') + (err.message || 'Unknown error') });
       }
     } finally {
       setSetupLoading(false);
