@@ -178,7 +178,12 @@ export const COUNTRIES = [
 ];
 
 export function normalizeArabic(text) {
-  return text.replace(/[أإآ]/g, 'ا');
+  return text
+    .replace(/[أإآا]/g, 'ا')
+    .replace(/ئ/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ء/g, '')
+    .replace(/ة/g, 'ه');
 }
 
 export function getCountryList(lang) {
