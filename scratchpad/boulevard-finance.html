@@ -862,6 +862,90 @@ select.input { -webkit-appearance: none; appearance: none; }
 .setting-btn.danger { color: var(--expense); border-color: var(--expense); }
 .setting-btn.ok { color: var(--accent); border-color: var(--accent); }
 
+/* Debt summary */
+.debt-summary {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border-light);
+}
+.debt-summary-title {
+  font-family: 'Cairo', sans-serif;
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--fg);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.debt-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+}
+.debt-summary-row:not(:last-child) { border-bottom: 1px solid var(--border-light); }
+.debt-summary-cur {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--fg-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.debt-summary-amt {
+  font-family: 'Cairo', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.debt-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  margin-top: 6px;
+  border-top: 2px solid var(--border);
+}
+.debt-total-label {
+  font-family: 'Cairo', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--fg);
+}
+.debt-total-amt {
+  font-family: 'Cairo', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+/* Pull to refresh */
+.ptr-indicator {
+  text-align: center;
+  padding: 0;
+  overflow: hidden;
+  height: 0;
+  transition: height 0.2s;
+  color: var(--fg-muted);
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ptr-indicator.pulling { height: 50px; }
+.ptr-indicator.refreshing { height: 50px; }
+.ptr-spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  margin-left: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
 /* Empty state */
 .empty {
   text-align: center;
@@ -886,6 +970,9 @@ select.input { -webkit-appearance: none; appearance: none; }
 </style>
 
 <div class="app" id="app">
+  <div class="ptr-indicator" id="ptr">
+    <span id="ptr-text">&#8595; اسحب للتحديث</span>
+  </div>
   <div class="header">
     <div class="logo">
       <div class="logo-mark">B</div>
@@ -954,6 +1041,7 @@ select.input { -webkit-appearance: none; appearance: none; }
 
   <!-- DEBTS -->
   <div class="page" id="page-debts">
+    <div id="debt-summary-container"></div>
     <div class="pills">
       <button class="pill on" data-dtype="owe">ديون عليّ</button>
       <button class="pill" data-dtype="owed">ديون ليّ</button>
@@ -1127,6 +1215,46 @@ select.input { -webkit-appearance: none; appearance: none; }
   </div>
 </div>
 
+<!-- MODAL: Edit Debt -->
+<div class="overlay" id="edit-debt-modal">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <span class="sheet-title">تعديل الدين</span>
+      <button class="sheet-x" onclick="closeModal('edit-debt-modal')">&#10005;</button>
+    </div>
+    <div class="toggle-group">
+      <button class="toggle-opt" data-edtype="owe" onclick="setEditDebtType('owe')">عليّ</button>
+      <button class="toggle-opt" data-edtype="owed" onclick="setEditDebtType('owed')">ليّ</button>
+    </div>
+    <div class="field">
+      <label class="label">اسم الشخص / الجهة</label>
+      <input type="text" class="input" id="edit-debt-name" placeholder="مثال: أحمد">
+    </div>
+    <div class="field">
+      <label class="label">المبلغ الكلي</label>
+      <input type="text" class="input" id="edit-debt-total" placeholder="0.00" inputmode="decimal" oninput="formatNumberInput(this)">
+    </div>
+    <div class="field">
+      <label class="label">المبلغ المدفوع</label>
+      <input type="text" class="input" id="edit-debt-paid" placeholder="0.00" inputmode="decimal" oninput="formatNumberInput(this)">
+    </div>
+    <div class="field">
+      <label class="label">العملة</label>
+      <div class="toggle-group" id="edit-debt-currency-toggle" style="margin-bottom:0">
+        <button class="toggle-opt" data-ecur="EGP" onclick="setEditDebtCurrency('EGP')">EGP مصري</button>
+        <button class="toggle-opt" data-ecur="AED" onclick="setEditDebtCurrency('AED')">AED درهم</button>
+        <button class="toggle-opt" data-ecur="USD" onclick="setEditDebtCurrency('USD')">USD دولار</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label">ملاحظات</label>
+      <input type="text" class="input" id="edit-debt-notes" placeholder="ملاحظات (اختياري)">
+    </div>
+    <button class="btn" onclick="saveEditDebt()">حفظ التعديل</button>
+  </div>
+</div>
+
 <!-- MODAL: Commitment -->
 <div class="overlay" id="commit-modal">
   <div class="sheet">
@@ -1261,6 +1389,7 @@ let currentTxType = 'income', selectedCat = null, currentDebtType = 'owe', selec
 let txFilter = 'all', debtFilter = 'owe', payingDebtId = null;
 let editingTxId = null, editTxType = 'income', editSelectedCat = null;
 let currentDebtCurrency = 'EGP';
+let editingDebtId = null, editDebtType = 'owe', editDebtCurrency = 'EGP';
 
 function load() { try { const s = localStorage.getItem('boulevard_finance'); if (s) state = { ...state, ...JSON.parse(s) }; } catch(e) {} }
 function save() { try { localStorage.setItem('boulevard_finance', JSON.stringify(state)); } catch(e) {} }
@@ -1355,7 +1484,39 @@ function txHTML(t, actions) {
   </div>`;
 }
 
+function renderDebtSummary() {
+  const sc = document.getElementById('debt-summary-container');
+  const owe = state.debts.filter(d => d.dtype === 'owe');
+  const owed = state.debts.filter(d => d.dtype === 'owed');
+  function byCurrency(arr) {
+    const m = {};
+    arr.forEach(d => {
+      const cur = d.currency || state.currency;
+      m[cur] = (m[cur] || 0) + (d.total - d.paid);
+    });
+    return Object.entries(m).filter(([, v]) => v > 0);
+  }
+  const oweTotals = byCurrency(owe);
+  const owedTotals = byCurrency(owed);
+  if (!oweTotals.length && !owedTotals.length) { sc.innerHTML = ''; return; }
+  let html = '';
+  if (oweTotals.length) {
+    html += `<div class="debt-summary">
+      <div class="debt-summary-title">&#128308; إجمالي الديون عليّ</div>
+      ${oweTotals.map(([cur, amt]) => `<div class="debt-summary-row"><span class="debt-summary-cur"><span class="cur-badge">${cur}</span></span><span class="debt-summary-amt neg">${fmt(amt, cur)}</span></div>`).join('')}
+    </div>`;
+  }
+  if (owedTotals.length) {
+    html += `<div class="debt-summary">
+      <div class="debt-summary-title">&#128994; إجمالي الديون ليّ</div>
+      ${owedTotals.map(([cur, amt]) => `<div class="debt-summary-row"><span class="debt-summary-cur"><span class="cur-badge">${cur}</span></span><span class="debt-summary-amt pos">${fmt(amt, cur)}</span></div>`).join('')}
+    </div>`;
+  }
+  sc.innerHTML = html;
+}
+
 function renderDebts() {
+  renderDebtSummary();
   const c = document.getElementById('debts-list');
   const f = state.debts.filter(d => d.dtype === debtFilter);
   if (!f.length) { c.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>لا توجد ديون مسجلة</p></div>'; return; }
@@ -1370,6 +1531,7 @@ function renderDebts() {
         <span class="card-name">💳 ${d.name} <span class="cur-badge">${cur}</span></span>
         <div class="card-actions">
           <button class="card-btn" onclick="openPayDebt('${d.id}')" title="دفعة">💰</button>
+          <button class="card-btn" onclick="openEditDebt('${d.id}')" title="تعديل">&#9998;</button>
           <button class="card-btn" onclick="deleteDebt('${d.id}')" title="حذف">🗑</button>
         </div>
       </div>
@@ -1636,6 +1798,72 @@ function clearAllData() {
   document.body.appendChild(d);
   document.getElementById('confirm-clear').onclick = function() { state.transactions = []; state.debts = []; state.commitments = []; save(); render(); d.remove(); closeModal('settings-modal'); };
 }
+
+function openEditDebt(id) {
+  const d = state.debts.find(x => x.id === id);
+  if (!d) return;
+  editingDebtId = id; editDebtType = d.dtype; editDebtCurrency = d.currency || state.currency;
+  document.querySelectorAll('#edit-debt-modal .toggle-opt[data-edtype]').forEach(b => b.classList.toggle('on', b.dataset.edtype === d.dtype));
+  document.querySelectorAll('#edit-debt-currency-toggle .toggle-opt').forEach(b => b.classList.toggle('on', b.dataset.ecur === editDebtCurrency));
+  document.getElementById('edit-debt-name').value = d.name;
+  const te = document.getElementById('edit-debt-total'); te.value = d.total; formatNumberInput(te);
+  const pe = document.getElementById('edit-debt-paid'); pe.value = d.paid; formatNumberInput(pe);
+  document.getElementById('edit-debt-notes').value = d.notes || '';
+  openModal('edit-debt-modal');
+}
+function setEditDebtType(type) {
+  editDebtType = type;
+  document.querySelectorAll('#edit-debt-modal .toggle-opt[data-edtype]').forEach(b => b.classList.toggle('on', b.dataset.edtype === type));
+}
+function setEditDebtCurrency(cur) {
+  editDebtCurrency = cur;
+  document.querySelectorAll('#edit-debt-currency-toggle .toggle-opt').forEach(b => b.classList.toggle('on', b.dataset.ecur === cur));
+}
+function saveEditDebt() {
+  const name = document.getElementById('edit-debt-name').value.trim();
+  const total = getNumericValue(document.getElementById('edit-debt-total'));
+  if (!name || !total) return;
+  const d = state.debts.find(x => x.id === editingDebtId);
+  if (!d) return;
+  d.dtype = editDebtType; d.name = name; d.total = total;
+  d.paid = getNumericValue(document.getElementById('edit-debt-paid'));
+  d.notes = document.getElementById('edit-debt-notes').value.trim();
+  d.currency = editDebtCurrency;
+  save(); closeModal('edit-debt-modal'); render();
+}
+
+// Pull-to-refresh
+(function() {
+  let startY = 0, pulling = false;
+  const ptr = document.getElementById('ptr');
+  const ptrText = document.getElementById('ptr-text');
+  const app = document.getElementById('app');
+  app.addEventListener('touchstart', function(e) {
+    if (window.scrollY === 0) { startY = e.touches[0].clientY; pulling = true; }
+  }, { passive: true });
+  app.addEventListener('touchmove', function(e) {
+    if (!pulling) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy > 10 && window.scrollY === 0) {
+      ptr.classList.add('pulling');
+      ptrText.innerHTML = dy > 70 ? '&#8593; اترك للتحديث' : '&#8595; اسحب للتحديث';
+    }
+  }, { passive: true });
+  app.addEventListener('touchend', function(e) {
+    if (!pulling) return;
+    pulling = false;
+    if (ptr.classList.contains('pulling')) {
+      ptr.classList.remove('pulling');
+      ptr.classList.add('refreshing');
+      ptrText.innerHTML = '<span class="ptr-spinner"></span> جاري التحديث...';
+      setTimeout(function() {
+        render();
+        ptr.classList.remove('refreshing');
+        ptrText.innerHTML = '&#8595; اسحب للتحديث';
+      }, 400);
+    }
+  }, { passive: true });
+})();
 
 load();
 render();
