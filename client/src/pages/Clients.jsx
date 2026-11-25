@@ -47,6 +47,18 @@ export default function Clients() {
   const statusOpts = getStatusOptions(lang);
   const Arrow = isRTL ? ChevronLeft : ChevronRight;
 
+  function daysAgoText(dateStr) {
+    if (!dateStr) return null;
+    const date = new Date(dateStr);
+    const now = new Date();
+    now.setHours(0,0,0,0);
+    date.setHours(0,0,0,0);
+    const diff = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+    if (diff === 0) return lang === 'ar' ? 'النهاردة' : 'Today';
+    if (diff === 1) return lang === 'ar' ? 'امبارح' : 'Yesterday';
+    return lang === 'ar' ? `من ${diff} يوم` : `${diff} days ago`;
+  }
+
   return (
     <div>
       <div className="filters-row">
@@ -111,6 +123,13 @@ export default function Clients() {
                             </div>
                           )}
                         </>
+                      )}
+                      {c.last_payment_date && (
+                        <div style={{ fontSize: 11, color: '#6366f1', marginTop: 3, display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: '#6366f1', flexShrink: 0 }} />
+                          {lang === 'ar' ? 'اخر دفع' : 'Last paid'}: {daysAgoText(c.last_payment_date)}
+                          {c.payment_count > 1 && <span style={{ color: 'var(--text-light)' }}>({c.payment_count} {lang === 'ar' ? 'دفعات' : 'payments'})</span>}
+                        </div>
                       )}
                     </td>
                     {user.role === 'owner' && (

@@ -119,7 +119,10 @@ router.get('/', authenticate, async (req, res) => {
     const countResult = await db.get(`SELECT COUNT(*) as count FROM clients c ${whereClause}`, params);
 
     const clients = await db.all(`
-      SELECT c.*, u.name as assigned_to_name, u.avatar_color as assigned_to_color
+      SELECT c.*, u.name as assigned_to_name, u.avatar_color as assigned_to_color,
+        (SELECT MIN(p.payment_date) FROM payments p WHERE p.client_id = c.id) as first_payment_date,
+        (SELECT MAX(p.payment_date) FROM payments p WHERE p.client_id = c.id) as last_payment_date,
+        (SELECT COUNT(*) FROM payments p WHERE p.client_id = c.id) as payment_count
       FROM clients c
       LEFT JOIN users u ON c.assigned_to = u.id
       ${whereClause}
@@ -198,7 +201,14 @@ router.get('/:id', authenticate, async (req, res) => {
       ORDER BY al.created_at DESC LIMIT 20
     `, [clientId]);
 
-    res.json({ client, followups, activity });
+    const payments = await db.all(`
+      SELECT p.*, u.name as recorded_by_name
+      FROM payments p LEFT JOIN users u ON p.recorded_by = u.id
+      WHERE p.client_id = $1
+      ORDER BY p.payment_date DESC, p.created_at DESC
+    `, [clientId]);
+
+    res.json({ client, followups, activity, payments });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
   }

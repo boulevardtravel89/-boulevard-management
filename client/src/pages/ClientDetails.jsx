@@ -17,6 +17,7 @@ export default function ClientDetails() {
   const [activity, setActivity] = useState([]);
   const [showFollowupModal, setShowFollowupModal] = useState(false);
   const [followupForm, setFollowupForm] = useState({ follow_up_date: '', reason: '', notes: '' });
+  const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => { loadClient(); }, [id]);
@@ -27,6 +28,7 @@ export default function ClientDetails() {
       setClient(data.client);
       setFollowups(data.followups || []);
       setActivity(data.activity || []);
+      setPayments(data.payments || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -71,6 +73,24 @@ export default function ClientDetails() {
   const paymentPercent = client.total_amount > 0 ? Math.round((client.paid_amount / client.total_amount) * 100) : 0;
   const BackArrow = isRTL ? ArrowRight : ArrowLeft;
   const currency = t('egp');
+
+  function daysAgoText(dateStr) {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    const now = new Date();
+    now.setHours(0,0,0,0);
+    date.setHours(0,0,0,0);
+    const diff = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+    if (diff === 0) return lang === 'ar' ? 'النهاردة' : 'Today';
+    if (diff === 1) return lang === 'ar' ? 'امبارح' : 'Yesterday';
+    return lang === 'ar' ? `من ${diff} يوم` : `${diff} days ago`;
+  }
+
+  function formatPaymentDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
 
   return (
     <div style={{ maxWidth: 800, margin: '0 auto' }}>
@@ -182,6 +202,40 @@ export default function ClientDetails() {
               )}
             </div>
           </div>
+
+          {payments.length > 0 && (
+            <div className="card" style={{ marginBottom: 20 }}>
+              <div className="card-header">
+                <h3 style={{ fontSize: 15, fontWeight: 600 }}>{lang === 'ar' ? 'سجل الدفعات' : 'Payment History'}</h3>
+                <span style={{ fontSize: 12, color: 'var(--text-light)', background: 'var(--bg)', padding: '2px 10px', borderRadius: 10 }}>
+                  {payments.length} {lang === 'ar' ? 'دفعات' : 'payments'}
+                </span>
+              </div>
+              <div className="card-body" style={{ padding: 0 }}>
+                {payments.map((p, idx) => {
+                  const ago = daysAgoText(p.payment_date);
+                  return (
+                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: idx < payments.length - 1 ? '1px solid var(--border-light)' : 'none' }}>
+                      <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#EEF2FF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <span style={{ fontSize: 14, fontWeight: 700, color: '#6366f1' }}>#{payments.length - idx}</span>
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 700, color: '#22c55e', fontSize: 15 }}>{formatMoney(p.amount, lang)} {currency}</span>
+                          <span style={{ background: '#DBEAFE', color: '#1e40af', fontSize: 11, padding: '1px 8px', borderRadius: 8, fontWeight: 600 }}>{ago}</span>
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 2 }}>
+                          {formatPaymentDate(p.payment_date)}
+                          {p.recorded_by_name && <span> &bull; {p.recorded_by_name}</span>}
+                        </div>
+                        {p.notes && <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 2 }}>{p.notes}</div>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="card">
             <div className="card-header"><h3 style={{ fontSize: 15, fontWeight: 600 }}>{t('activity_log')}</h3></div>
