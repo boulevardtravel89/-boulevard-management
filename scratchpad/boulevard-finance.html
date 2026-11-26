@@ -940,6 +940,31 @@ select.input { -webkit-appearance: none; appearance: none; }
   font-size: 1.15rem;
 }
 
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(20px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%) translateY(-80px);
+  background: var(--fg);
+  color: var(--bg);
+  padding: 10px 24px;
+  border-radius: 100px;
+  font-family: 'Cairo', sans-serif;
+  font-weight: 600;
+  font-size: 0.82rem;
+  z-index: 999;
+  opacity: 0;
+  transition: transform 0.3s, opacity 0.3s;
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
 /* Empty state */
 .empty {
   text-align: center;
@@ -963,6 +988,7 @@ select.input { -webkit-appearance: none; appearance: none; }
 }
 </style>
 
+<div class="toast" id="toast"></div>
 <div class="app" id="app">
   <div class="header">
     <div class="logo">
@@ -998,12 +1024,12 @@ select.input { -webkit-appearance: none; appearance: none; }
 
     <div class="stats-row">
       <div class="stat-card">
-        <div class="stat-label"><span class="stat-dot" style="background:var(--expense)"></span> الديون المتبقية</div>
-        <div class="stat-value neg" id="debt-value">0</div>
+        <div class="stat-label"><span class="stat-dot" style="background:var(--expense)"></span> ديون عليّ</div>
+        <div id="home-debt-owe" class="stat-value neg" style="font-size:0.95rem">0</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label"><span class="stat-dot" style="background:var(--income)"></span> التوفير</div>
-        <div class="stat-value" id="savings-value">0</div>
+        <div class="stat-label"><span class="stat-dot" style="background:var(--income)"></span> ديون ليّ</div>
+        <div id="home-debt-owed" class="stat-value pos" style="font-size:0.95rem">0</div>
       </div>
     </div>
 
@@ -1358,6 +1384,7 @@ select.input { -webkit-appearance: none; appearance: none; }
 const CATEGORIES = {
   income: [
     { id: 'salary', icon: '💰', name: 'راتب' },
+    { id: 'wallet', icon: '👛', name: 'رصيد/كريدت' },
     { id: 'freelance', icon: '💻', name: 'عمل حر' },
     { id: 'transfer_in', icon: '📥', name: 'تحويل وارد' },
     { id: 'sales', icon: '🛒', name: 'مبيعات' },
@@ -1406,6 +1433,12 @@ let editingDebtId = null, editDebtType = 'owe', editDebtCurrency = 'EGP';
 
 function load() { try { const s = localStorage.getItem('boulevard_finance'); if (s) state = { ...state, ...JSON.parse(s) }; } catch(e) {} }
 function save() { try { localStorage.setItem('boulevard_finance', JSON.stringify(state)); } catch(e) {} }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
 
 function fmt(n, currency) {
   const abs = Math.abs(n);
@@ -1441,20 +1474,25 @@ function render() {
   const inc = monthTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
   const exp = monthTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
   const bal = inc - exp;
-  const totalDebtOwe = state.debts.filter(d => d.dtype === 'owe').reduce((s, d) => s + (d.total - d.paid), 0);
-
   document.getElementById('balance-value').textContent = fmt(bal);
   document.getElementById('income-value').textContent = fmt(inc);
   document.getElementById('expense-value').textContent = fmt(exp);
-  document.getElementById('debt-value').textContent = fmt(totalDebtOwe);
 
-  const sav = bal - state.commitments.reduce((s, c) => {
-    const paid = monthTx.filter(t => t.commitmentId === c.id).reduce((ss, t) => ss + t.amount, 0);
-    return s + Math.max(0, c.amount - paid);
-  }, 0);
-  const savEl = document.getElementById('savings-value');
-  savEl.textContent = fmt(sav);
-  savEl.className = 'stat-value ' + (sav >= 0 ? 'pos' : 'neg');
+  function debtByCurrency(dtype) {
+    const m = {};
+    state.debts.filter(d => d.dtype === dtype).forEach(d => {
+      const cur = d.currency || state.currency;
+      const rem = d.total - d.paid;
+      if (rem > 0) m[cur] = (m[cur] || 0) + rem;
+    });
+    return Object.entries(m);
+  }
+  const oweList = debtByCurrency('owe');
+  const owedList = debtByCurrency('owed');
+  const oweEl = document.getElementById('home-debt-owe');
+  const owedEl = document.getElementById('home-debt-owed');
+  oweEl.innerHTML = oweList.length ? oweList.map(([cur, amt]) => fmt(amt, cur)).join('<br>') : '0 ' + state.currency;
+  owedEl.innerHTML = owedList.length ? owedList.map(([cur, amt]) => fmt(amt, cur)).join('<br>') : '0 ' + state.currency;
 
   renderRecentTx(monthTx);
   renderAllTx(monthTx);
@@ -1661,12 +1699,12 @@ function saveWallet() {
   const desc = document.getElementById('wallet-desc').value.trim() || 'إضافة رصيد';
   state.transactions.push({
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    type: 'income', category: 'salary', amount,
+    type: 'income', category: 'wallet', amount,
     desc: desc,
     date: new Date().toISOString().split('T')[0],
     created: Date.now()
   });
-  save(); closeModal('wallet-modal'); render();
+  save(); closeModal('wallet-modal'); render(); toast('تم إضافة الرصيد');
 }
 
 function openAddModal() {
@@ -1693,7 +1731,7 @@ function saveTransaction() {
   const amount = getNumericValue(document.getElementById('tx-amount'));
   if (!amount || !selectedCat) return;
   state.transactions.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: currentTxType, category: selectedCat, amount, desc: document.getElementById('tx-desc').value.trim(), date: document.getElementById('tx-date').value || new Date().toISOString().split('T')[0], created: Date.now() });
-  save(); closeModal('add-modal'); render();
+  save(); closeModal('add-modal'); render(); toast('تم حفظ المعاملة');
 }
 
 function confirmDeleteTx(id) {
@@ -1705,7 +1743,7 @@ function confirmDeleteTx(id) {
   bar.innerHTML = `<span style="flex:1">متأكد من المسح؟</span><button class="cbtn-yes" onclick="deleteTx('${id}');this.closest('.confirm-bar').remove()">مسح</button><button class="cbtn-no" onclick="this.closest('.confirm-bar').remove()">إلغاء</button>`;
   row.after(bar);
 }
-function deleteTx(id) { state.transactions = state.transactions.filter(t => t.id !== id); save(); render(); }
+function deleteTx(id) { state.transactions = state.transactions.filter(t => t.id !== id); save(); render(); toast('تم مسح المعاملة'); }
 
 function openEditTx(id) {
   const tx = state.transactions.find(t => t.id === id);
@@ -1737,7 +1775,7 @@ function saveEditTx() {
   tx.type = editTxType; tx.category = editSelectedCat; tx.amount = amount;
   tx.desc = document.getElementById('edit-desc').value.trim();
   tx.date = document.getElementById('edit-date').value || tx.date;
-  save(); closeModal('edit-modal'); render();
+  save(); closeModal('edit-modal'); render(); toast('تم تعديل المعاملة');
 }
 
 function openDebtModal() {
@@ -1757,9 +1795,9 @@ function saveDebt() {
   const total = getNumericValue(document.getElementById('debt-total'));
   if (!name || !total) return;
   state.debts.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), dtype: currentDebtType, name, total, paid: getNumericValue(document.getElementById('debt-paid')), notes: document.getElementById('debt-notes').value.trim(), currency: currentDebtCurrency, created: Date.now() });
-  save(); closeModal('debt-modal'); render();
+  save(); closeModal('debt-modal'); render(); toast('تم حفظ الدين');
 }
-function deleteDebt(id) { state.debts = state.debts.filter(d => d.id !== id); save(); render(); }
+function deleteDebt(id) { state.debts = state.debts.filter(d => d.id !== id); save(); render(); toast('تم مسح الدين'); }
 function openPayDebt(id) { payingDebtId = id; document.getElementById('pay-amount').value = ''; openModal('debt-pay-modal'); }
 function payDebt() {
   const amount = getNumericValue(document.getElementById('pay-amount'));
@@ -1767,7 +1805,7 @@ function payDebt() {
   const debt = state.debts.find(d => d.id === payingDebtId);
   if (!debt) return;
   debt.paid = Math.min(debt.total, debt.paid + amount);
-  save(); closeModal('debt-pay-modal'); render();
+  save(); closeModal('debt-pay-modal'); render(); toast('تم تسجيل الدفعة');
 }
 
 function openCommitModal() {
@@ -1787,9 +1825,9 @@ function saveCommitment() {
   const amount = getNumericValue(document.getElementById('commit-amount'));
   if (!name || !amount || !selectedCommitCat) return;
   state.commitments.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), category: selectedCommitCat, name, amount, dueDay: parseInt(document.getElementById('commit-day').value) || 1, created: Date.now() });
-  save(); closeModal('commit-modal'); render();
+  save(); closeModal('commit-modal'); render(); toast('تم حفظ الالتزام');
 }
-function deleteCommitment(id) { state.commitments = state.commitments.filter(c => c.id !== id); save(); render(); }
+function deleteCommitment(id) { state.commitments = state.commitments.filter(c => c.id !== id); save(); render(); toast('تم مسح الالتزام'); }
 function payCommitment(id) {
   const c = state.commitments.find(cc => cc.id === id);
   if (!c) return;
@@ -1861,7 +1899,7 @@ function saveEditDebt() {
   d.paid = getNumericValue(document.getElementById('edit-debt-paid'));
   d.notes = document.getElementById('edit-debt-notes').value.trim();
   d.currency = editDebtCurrency;
-  save(); closeModal('edit-debt-modal'); render();
+  save(); closeModal('edit-debt-modal'); render(); toast('تم تعديل الدين');
 }
 
 load();
