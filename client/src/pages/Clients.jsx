@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -13,19 +13,21 @@ export default function Clients() {
   const { dataVersion } = useSocket();
   const { t, lang, isRTL } = useLanguage();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [employees, setEmployees] = useState([]);
   const [employeeFilter, setEmployeeFilter] = useState('');
+  const periodFilter = searchParams.get('filter') || '';
 
   useEffect(() => {
     loadClients();
     if (user.role === 'owner') {
       api.get('/users').then(d => setEmployees(d.users.filter(u => u.role === 'sales')));
     }
-  }, [search, statusFilter, employeeFilter, dataVersion]);
+  }, [search, statusFilter, employeeFilter, periodFilter, dataVersion]);
 
   async function loadClients() {
     setLoading(true);
@@ -34,6 +36,7 @@ export default function Clients() {
       if (search) params.set('search', search);
       if (statusFilter) params.set('status', statusFilter);
       if (employeeFilter) params.set('assigned_to', employeeFilter);
+      if (periodFilter) params.set('period', periodFilter);
       const data = await api.get(`/clients?${params.toString()}`);
       setClients(data.clients);
     } catch (err) {
@@ -75,6 +78,12 @@ export default function Clients() {
             <option value="">{t('all_employees')}</option>
             {employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
+        )}
+        {periodFilter && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#F3E8FF', color: '#7C3AED', padding: '6px 12px', borderRadius: 20, fontSize: 13, fontWeight: 600 }}>
+            {lang === 'ar' ? 'عملاء هذا الشهر' : 'This Month'}
+            <button onClick={() => setSearchParams({})} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#7C3AED', fontWeight: 700, fontSize: 16, padding: 0, lineHeight: 1 }}>✕</button>
+          </div>
         )}
       </div>
 

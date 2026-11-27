@@ -89,7 +89,7 @@ router.get('/today-followups', authenticate, async (req, res) => {
 
 router.get('/', authenticate, async (req, res) => {
   try {
-    const { status, search, assigned_to, page = 1, limit = 50 } = req.query;
+    const { status, search, assigned_to, period, page = 1, limit = 50 } = req.query;
     const offset = (parseInt(page) - 1) * parseInt(limit);
     let conditions = [];
     let params = [];
@@ -112,6 +112,10 @@ router.get('/', authenticate, async (req, res) => {
       conditions.push(`(c.name ILIKE $${paramIndex} OR c.phone ILIKE $${paramIndex} OR c.destination ILIKE $${paramIndex} OR c.governorate ILIKE $${paramIndex})`);
       params.push(`%${search}%`);
       paramIndex++;
+    }
+
+    if (period === 'this_month') {
+      conditions.push(`c.created_at >= DATE_TRUNC('month', CURRENT_DATE)`);
     }
 
     const whereClause = conditions.length > 0 ? 'WHERE ' + conditions.join(' AND ') : '';

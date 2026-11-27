@@ -96,7 +96,7 @@ export default function Dashboard() {
       )}
 
       <div className="stats-grid">
-        <div className="stat-card">
+        <div className="stat-card" onClick={() => navigate('/clients')} style={{ cursor: 'pointer' }}>
           <div className="stat-icon" style={{ background: 'var(--primary-lighter)', color: 'var(--primary)' }}><Users size={22} /></div>
           <div className="stat-value">{stats?.total || 0}</div>
           <div className="stat-label">{t('total_clients')}</div>
@@ -111,12 +111,12 @@ export default function Dashboard() {
             </div>
           )}
         </div>
-        <div className="stat-card">
+        <div className="stat-card" onClick={() => navigate('/accounts')} style={{ cursor: 'pointer' }}>
           <div className="stat-icon" style={{ background: 'var(--success-light)', color: 'var(--success)' }}><DollarSign size={22} /></div>
           <div className="stat-value">{formatMoney(stats?.revenue?.paid || 0, lang)}</div>
           <div className="stat-label">{t('payments')}</div>
         </div>
-        <div className="stat-card">
+        <div className="stat-card" onClick={() => navigate('/clients?filter=this_month')} style={{ cursor: 'pointer' }}>
           <div className="stat-icon" style={{ background: '#F3E8FF', color: '#7C3AED' }}><TrendingUp size={22} /></div>
           <div className="stat-value">{stats?.this_month || 0}</div>
           <div className="stat-label">{t('this_month_clients')}</div>
