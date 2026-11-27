@@ -5,7 +5,7 @@ import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getGreeting, getStatusLabel, formatMoney, timeAgo } from '../utils/constants';
-import { Users, CalendarClock, DollarSign, TrendingUp, Plus, CheckCircle, Clock, AlertTriangle, UserCheck, BarChart3, MapPin, PieChart, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { Users, CalendarClock, DollarSign, TrendingUp, Plus, CheckCircle, Clock, AlertTriangle, UserCheck, BarChart3, MapPin, PieChart, XCircle, ChevronDown, ChevronUp, Trophy, Star, Award, Flame } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
 
 export default function Dashboard() {
@@ -19,6 +19,7 @@ export default function Dashboard() {
   const [dashStats, setDashStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showFollowupDetails, setShowFollowupDetails] = useState(false);
+  const [topPerformers, setTopPerformers] = useState(null);
 
   useEffect(() => {
     loadData();
@@ -32,6 +33,11 @@ export default function Dashboard() {
       ]);
       setStats(statsData.stats);
       setTodayFollowups(followupsData.followups);
+
+      try {
+        const perfData = await api.get('/users/top-performers');
+        setTopPerformers(perfData);
+      } catch {}
 
       if (user.role === 'owner') {
         const [teamData, dashData] = await Promise.all([
@@ -180,6 +186,144 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      {/* Top Performers - Motivational Section */}
+      {topPerformers && (() => {
+        const MOTIVATIONAL_AR = [
+          'شغل رائع! استمر في التألق',
+          'أداء مميز يستحق التقدير',
+          'نجم الفريق! مبروك عليك',
+          'جهدك مقدر ونتائجك تتكلم',
+          'قدوة حقيقية لباقي الفريق',
+          'بتبني مستقبلك بكل تميز',
+          'أداؤك ملهم للجميع',
+          'مجتهد ومتفاني في عملك',
+        ];
+        const MOTIVATIONAL_EN = [
+          'Outstanding work! Keep shining',
+          'Exceptional performance!',
+          'Team star! Congratulations',
+          'Your effort is truly appreciated',
+          'A real role model for the team',
+          'Building excellence every day',
+          'Your performance inspires everyone',
+          'Dedicated and hard-working',
+        ];
+        const msgs = lang === 'ar' ? MOTIVATIONAL_AR : MOTIVATIONAL_EN;
+        const getMsg = (idx) => msgs[idx % msgs.length];
+        const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+
+        const todayBest = topPerformers.today?.[0];
+        const weekBest = topPerformers.week?.[0];
+        const monthBest = topPerformers.month?.[0];
+        const hasAny = (todayBest && (todayBest.new_clients > 0 || todayBest.followups_done > 0 || todayBest.actions > 0)) ||
+                       (weekBest && (weekBest.new_clients > 0 || weekBest.followups_done > 0)) ||
+                       (monthBest && (monthBest.new_clients > 0));
+
+        if (!hasAny) return null;
+
+        const PerformerCard = ({ emp, period, periodLabel, icon: Icon, gradient, shadow, stat1Label, stat1Val, stat2Label, stat2Val, msgIdx }) => {
+          if (!emp) return null;
+          const score = (emp.new_clients || 0) + (emp.followups_done || 0) + (emp.actions || 0) + (emp.revenue || 0);
+          if (score === 0) return null;
+          return (
+            <div style={{
+              background: gradient, borderRadius: 16, padding: '20px',
+              boxShadow: shadow, position: 'relative', overflow: 'hidden',
+            }}>
+              <div style={{ position: 'absolute', top: -20, [lang === 'ar' ? 'left' : 'right']: -10, opacity: 0.1, transform: 'rotate(15deg)' }}>
+                <Icon size={100} />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 14 }}>
+                <Icon size={18} color="#fff" />
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.9)' }}>{periodLabel}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <div style={{
+                  width: 56, height: 56, borderRadius: '50%', background: emp.avatar_color || '#6366f1',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: '#fff', fontSize: 20, fontWeight: 800,
+                  border: '3px solid rgba(255,255,255,0.4)', flexShrink: 0,
+                }}>
+                  {emp.name?.split(' ').map(w => w[0]).join('').slice(0, 2)}
+                </div>
+                <div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: '#fff' }}>{emp.name}</div>
+                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>{getMsg(dayOfYear + msgIdx)}</div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 12, marginTop: 14 }}>
+                {stat1Val > 0 && (
+                  <div style={{ background: 'rgba(255,255,255,0.2)', borderRadius: 10, padding: '6px 12px', textAlign: 'center' }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: '#fff' }}>{stat1Val}</div>
+                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)' }}>{stat1Label}</div>
+                  </div>
+                )}
+                {stat2Val > 0 && (
+                  <div style={{ background: 'rgba(255,255,255,0.2)', borderRadius: 10, padding: '6px 12px', textAlign: 'center' }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: '#fff' }}>{stat2Val}</div>
+                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)' }}>{stat2Label}</div>
+                  </div>
+                )}
+                {emp.revenue > 0 && (
+                  <div style={{ background: 'rgba(255,255,255,0.2)', borderRadius: 10, padding: '6px 12px', textAlign: 'center' }}>
+                    <div style={{ fontSize: 18, fontWeight: 800, color: '#fff' }}>{formatMoney(emp.revenue, lang)}</div>
+                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)' }}>{lang === 'ar' ? 'إيرادات' : 'Revenue'}</div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        };
+
+        return (
+          <div style={{ marginBottom: 20 }}>
+            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Trophy size={20} style={{ color: '#f59e0b' }} />
+              {lang === 'ar' ? 'نجوم الفريق' : 'Team Stars'}
+              <Star size={14} style={{ color: '#f59e0b' }} />
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+              <PerformerCard
+                emp={todayBest} period="today"
+                periodLabel={lang === 'ar' ? '⭐ نجم اليوم' : '⭐ Star of the Day'}
+                icon={Flame}
+                gradient="linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)"
+                shadow="0 4px 20px rgba(245,158,11,0.3)"
+                stat1Label={lang === 'ar' ? 'عملاء جدد' : 'New Clients'}
+                stat1Val={todayBest?.new_clients || 0}
+                stat2Label={lang === 'ar' ? 'متابعات' : 'Follow-ups'}
+                stat2Val={todayBest?.followups_done || 0}
+                msgIdx={0}
+              />
+              <PerformerCard
+                emp={weekBest} period="week"
+                periodLabel={lang === 'ar' ? '🏆 بطل الأسبوع' : '🏆 Champion of the Week'}
+                icon={Trophy}
+                gradient="linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)"
+                shadow="0 4px 20px rgba(99,102,241,0.3)"
+                stat1Label={lang === 'ar' ? 'عملاء جدد' : 'New Clients'}
+                stat1Val={weekBest?.new_clients || 0}
+                stat2Label={lang === 'ar' ? 'متابعات' : 'Follow-ups'}
+                stat2Val={weekBest?.followups_done || 0}
+                msgIdx={3}
+              />
+              <PerformerCard
+                emp={monthBest} period="month"
+                periodLabel={lang === 'ar' ? '👑 نجم الشهر' : '👑 Star of the Month'}
+                icon={Award}
+                gradient="linear-gradient(135deg, #059669 0%, #10b981 100%)"
+                shadow="0 4px 20px rgba(5,150,105,0.3)"
+                stat1Label={lang === 'ar' ? 'عملاء جدد' : 'New Clients'}
+                stat1Val={monthBest?.new_clients || 0}
+                stat2Label={lang === 'ar' ? 'متابعات' : 'Follow-ups'}
+                stat2Val={monthBest?.followups_done || 0}
+                msgIdx={5}
+              />
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Owner Charts Section */}
       {user.role === 'owner' && dashStats && (

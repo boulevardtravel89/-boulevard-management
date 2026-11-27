@@ -41,6 +41,50 @@ router.get('/', authenticate, async (req, res) => {
   }
 });
 
+// Top performers - visible to all
+router.get('/top-performers', authenticate, async (req, res) => {
+  try {
+    const todayTop = await db.all(`
+      SELECT u.id, u.name, u.avatar_color,
+        (SELECT COUNT(*) FROM clients c WHERE c.assigned_to = u.id AND c.created_at::date = CURRENT_DATE) as new_clients,
+        (SELECT COUNT(*) FROM follow_ups f WHERE f.user_id = u.id AND f.is_completed = TRUE AND f.completed_at::date = CURRENT_DATE) as followups_done,
+        (SELECT COUNT(*) FROM activity_log a WHERE a.user_id = u.id AND a.created_at::date = CURRENT_DATE) as actions
+      FROM users u WHERE u.role = 'sales' AND u.is_active = TRUE
+      ORDER BY (
+        (SELECT COUNT(*) FROM clients c WHERE c.assigned_to = u.id AND c.created_at::date = CURRENT_DATE) * 3 +
+        (SELECT COUNT(*) FROM follow_ups f WHERE f.user_id = u.id AND f.is_completed = TRUE AND f.completed_at::date = CURRENT_DATE) * 2 +
+        (SELECT COUNT(*) FROM activity_log a WHERE a.user_id = u.id AND a.created_at::date = CURRENT_DATE)
+      ) DESC LIMIT 3
+    `);
+    const weekTop = await db.all(`
+      SELECT u.id, u.name, u.avatar_color,
+        (SELECT COUNT(*) FROM clients c WHERE c.assigned_to = u.id AND c.created_at >= DATE_TRUNC('week', CURRENT_DATE)) as new_clients,
+        (SELECT COUNT(*) FROM follow_ups f WHERE f.user_id = u.id AND f.is_completed = TRUE AND f.completed_at >= DATE_TRUNC('week', CURRENT_DATE)) as followups_done,
+        (SELECT COALESCE(SUM(c.paid_amount), 0) FROM clients c WHERE c.assigned_to = u.id AND c.created_at >= DATE_TRUNC('week', CURRENT_DATE)) as revenue
+      FROM users u WHERE u.role = 'sales' AND u.is_active = TRUE
+      ORDER BY (
+        (SELECT COUNT(*) FROM clients c WHERE c.assigned_to = u.id AND c.created_at >= DATE_TRUNC('week', CURRENT_DATE)) * 3 +
+        (SELECT COUNT(*) FROM follow_ups f WHERE f.user_id = u.id AND f.is_completed = TRUE AND f.completed_at >= DATE_TRUNC('week', CURRENT_DATE)) * 2
+      ) DESC LIMIT 3
+    `);
+    const monthTop = await db.all(`
+      SELECT u.id, u.name, u.avatar_color,
+        (SELECT COUNT(*) FROM clients c WHERE c.assigned_to = u.id AND c.created_at >= DATE_TRUNC('month', CURRENT_DATE)) as new_clients,
+        (SELECT COUNT(*) FROM follow_ups f WHERE f.user_id = u.id AND f.is_completed = TRUE AND f.completed_at >= DATE_TRUNC('month', CURRENT_DATE)) as followups_done,
+        (SELECT COALESCE(SUM(c.paid_amount), 0) FROM clients c WHERE c.assigned_to = u.id AND c.created_at >= DATE_TRUNC('month', CURRENT_DATE)) as revenue
+      FROM users u WHERE u.role = 'sales' AND u.is_active = TRUE
+      ORDER BY (
+        (SELECT COUNT(*) FROM clients c WHERE c.assigned_to = u.id AND c.created_at >= DATE_TRUNC('month', CURRENT_DATE)) * 3 +
+        (SELECT COALESCE(SUM(c.paid_amount), 0) FROM clients c WHERE c.assigned_to = u.id AND c.created_at >= DATE_TRUNC('month', CURRENT_DATE)) / 1000
+      ) DESC LIMIT 3
+    `);
+    res.json({ today: todayTop, week: weekTop, month: monthTop });
+  } catch (err) {
+    console.error('Top performers error:', err);
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
 router.get('/:id', authenticate, async (req, res) => {
   try {
     const userId = parseInt(req.params.id);
