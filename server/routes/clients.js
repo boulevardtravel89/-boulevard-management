@@ -150,7 +150,7 @@ router.get('/', authenticate, async (req, res) => {
 
 router.post('/', authenticate, async (req, res) => {
   try {
-    const { name, phone, governorate, destination, service_type, status, total_amount, paid_amount, payment_method, notes, assigned_to } = req.body;
+    const { name, phone, governorate, destination, service_type, status, total_amount, paid_amount, payment_method, notes, assigned_to, follow_up_date, follow_up_reason } = req.body;
 
     if (!name || !phone) {
       return res.status(400).json({ error: 'الاسم ورقم التليفون مطلوبان' });
@@ -168,6 +168,14 @@ router.post('/', authenticate, async (req, res) => {
       await db.run(
         `INSERT INTO payments (client_id, amount, payment_method, payment_date, notes, recorded_by) VALUES ($1, $2, $3, CURRENT_DATE, $4, $5)`,
         [newId, parseFloat(paid_amount), payment_method || 'cash', '', req.user.id]
+      );
+    }
+
+    if (follow_up_date) {
+      const followUpUserId = req.user.role === 'sales' ? req.user.id : (assignTo || req.user.id);
+      await db.run(
+        `INSERT INTO follow_ups (client_id, user_id, follow_up_date, reason) VALUES ($1, $2, $3, $4)`,
+        [newId, followUpUserId, follow_up_date, follow_up_reason || null]
       );
     }
 

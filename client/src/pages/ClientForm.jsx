@@ -5,7 +5,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getGovernoratesList, getStatusOptions, getServiceTypes, COUNTRY_SERVICES } from '../utils/constants';
 import { getCountryList, normalizeArabic } from '../utils/countries';
-import { Save, ArrowRight, ArrowLeft, Search, ChevronDown } from 'lucide-react';
+import { Save, ArrowRight, ArrowLeft, Search, ChevronDown, CalendarClock } from 'lucide-react';
 
 export default function ClientForm() {
   const { id } = useParams();
@@ -17,7 +17,9 @@ export default function ClientForm() {
   const [form, setForm] = useState({
     name: '', phone: '', governorate: '', destination: '', service_type: '',
     status: 'new', total_amount: '', paid_amount: '', payment_method: 'cash', notes: '', assigned_to: '',
+    follow_up_date: '', follow_up_reason: '',
   });
+  const [showFollowup, setShowFollowup] = useState(false);
   const [employees, setEmployees] = useState([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -52,6 +54,8 @@ export default function ClientForm() {
         total_amount: parseFloat(form.total_amount) || 0,
         paid_amount: parseFloat(form.paid_amount) || 0,
         assigned_to: form.assigned_to ? parseInt(form.assigned_to) : undefined,
+        follow_up_date: showFollowup && form.follow_up_date ? form.follow_up_date : undefined,
+        follow_up_reason: showFollowup && form.follow_up_reason ? form.follow_up_reason : undefined,
       };
       if (isEdit) {
         await api.patch(`/clients/${id}`, payload);
@@ -291,6 +295,114 @@ export default function ClientForm() {
               <option value="">{t('choose_employee')}</option>
               {employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
+          </div>
+        )}
+
+        {/* Follow-up Section */}
+        {!isEdit && (
+          <div className="form-group">
+            <button type="button" onClick={() => setShowFollowup(!showFollowup)} style={{
+              display: 'flex', alignItems: 'center', gap: 10, width: '100%',
+              padding: '12px 16px', borderRadius: 12, border: '2px solid',
+              borderColor: showFollowup ? 'var(--primary)' : 'var(--border-light)',
+              background: showFollowup ? 'var(--primary-lighter)' : 'var(--bg)',
+              cursor: 'pointer', transition: 'all 0.2s',
+            }}>
+              <div style={{
+                width: 36, height: 36, borderRadius: '50%',
+                background: showFollowup ? 'var(--primary)' : 'var(--border-light)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.2s',
+              }}>
+                <CalendarClock size={20} color={showFollowup ? '#fff' : 'var(--text-light)'} />
+              </div>
+              <div style={{ flex: 1, textAlign: 'start' }}>
+                <div style={{ fontWeight: 600, fontSize: 14, color: showFollowup ? 'var(--primary)' : 'var(--text)' }}>
+                  {lang === 'ar' ? 'متابعة مع العميل' : 'Follow up with client'}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-light)' }}>
+                  {lang === 'ar' ? 'حدد تاريخ المتابعة' : 'Set follow-up date'}
+                </div>
+              </div>
+              <div style={{
+                width: 24, height: 24, borderRadius: '50%',
+                border: '2px solid',
+                borderColor: showFollowup ? 'var(--primary)' : 'var(--border)',
+                background: showFollowup ? 'var(--primary)' : 'transparent',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.2s',
+              }}>
+                {showFollowup && <span style={{ color: '#fff', fontSize: 14, lineHeight: 1 }}>&#10003;</span>}
+              </div>
+            </button>
+
+            {showFollowup && (
+              <div style={{
+                marginTop: 12, padding: 16, borderRadius: 12,
+                background: 'var(--bg)', border: '1px solid var(--border-light)',
+              }}>
+                <div style={{ marginBottom: 12 }}>
+                  <label className="form-label" style={{ fontSize: 13, marginBottom: 6 }}>
+                    {lang === 'ar' ? 'تاريخ المتابعة' : 'Follow-up Date'}
+                  </label>
+                  <input
+                    type="date"
+                    className="form-input"
+                    value={form.follow_up_date}
+                    onChange={e => handleChange('follow_up_date', e.target.value)}
+                    min={new Date().toISOString().split('T')[0]}
+                    style={{ fontSize: 15 }}
+                  />
+                </div>
+
+                {form.follow_up_date && (() => {
+                  const d = new Date(form.follow_up_date + 'T00:00:00');
+                  const dayName = d.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long' });
+                  const fullDate = d.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+                  const today = new Date(); today.setHours(0,0,0,0); d.setHours(0,0,0,0);
+                  const diffDays = Math.round((d - today) / (1000*60*60*24));
+                  let relativeText = '';
+                  if (diffDays === 0) relativeText = lang === 'ar' ? 'النهاردة' : 'Today';
+                  else if (diffDays === 1) relativeText = lang === 'ar' ? 'بكرة' : 'Tomorrow';
+                  else relativeText = lang === 'ar' ? `بعد ${diffDays} يوم` : `In ${diffDays} days`;
+                  return (
+                    <div style={{
+                      padding: '10px 14px', borderRadius: 10,
+                      background: 'linear-gradient(135deg, #EBF4FF, #F0F9FF)',
+                      border: '1px solid var(--primary-light)',
+                      display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12,
+                    }}>
+                      <CalendarClock size={20} color="var(--primary)" />
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--primary)' }}>{dayName}</div>
+                        <div style={{ fontSize: 13, color: 'var(--text-light)' }}>{fullDate}</div>
+                      </div>
+                      <div style={{
+                        marginInlineStart: 'auto',
+                        background: 'var(--primary)', color: '#fff',
+                        padding: '4px 10px', borderRadius: 16,
+                        fontSize: 12, fontWeight: 600,
+                      }}>
+                        {relativeText}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <div>
+                  <label className="form-label" style={{ fontSize: 13, marginBottom: 6 }}>
+                    {lang === 'ar' ? 'سبب المتابعة (اختياري)' : 'Follow-up reason (optional)'}
+                  </label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={form.follow_up_reason}
+                    onChange={e => handleChange('follow_up_reason', e.target.value)}
+                    placeholder={lang === 'ar' ? 'مثلا: متابعة الدفع، تأكيد الحجز...' : 'e.g. Payment follow-up, booking confirmation...'}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         )}
 
