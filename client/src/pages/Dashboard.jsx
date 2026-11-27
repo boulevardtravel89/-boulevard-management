@@ -124,62 +124,86 @@ export default function Dashboard() {
       </div>
 
       {/* Follow-up Details Panel - Owner */}
-      {user.role === 'owner' && showFollowupDetails && todayFollowups.length > 0 && (
-        <div className="card" style={{ marginBottom: 20 }}>
-          <div className="card-header">
+      {user.role === 'owner' && showFollowupDetails && todayFollowups.length > 0 && (() => {
+        const doneCount = todayFollowups.filter(f => f.is_completed).length;
+        const totalCount = todayFollowups.length;
+        const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+        return (
+        <div className="card" style={{ marginBottom: 20, overflow: 'hidden' }}>
+          <div className="card-header" style={{ paddingBottom: 8 }}>
             <h3 style={{ fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
               <CalendarClock size={18} style={{ color: 'var(--warning)' }} />
               {lang === 'ar' ? 'متابعات اليوم' : "Today's Follow-ups"}
-              <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-light)', marginInlineStart: 4 }}>
-                ({todayFollowups.filter(f => f.is_completed).length}/{todayFollowups.length} {lang === 'ar' ? 'تم' : 'done'})
-              </span>
             </h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: doneCount === totalCount ? '#16a34a' : 'var(--text-light)' }}>
+                {doneCount}/{totalCount}
+              </span>
+            </div>
+          </div>
+          <div style={{ padding: '0 20px 12px', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ flex: 1, height: 8, borderRadius: 4, background: '#f1f5f9' }}>
+              <div style={{ height: '100%', width: `${pct}%`, borderRadius: 4, background: doneCount === totalCount ? '#22c55e' : 'var(--primary)', transition: 'width 0.5s ease' }} />
+            </div>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-light)' }}>{pct}%</span>
           </div>
           <div style={{ padding: 0 }}>
             {todayFollowups.map(f => (
               <div key={f.id} style={{
-                display: 'flex', alignItems: 'center', gap: 12, padding: '10px 20px',
-                borderBottom: '1px solid var(--border-light)',
-                background: f.is_completed ? 'rgba(34,197,94,0.04)' : 'transparent',
+                display: 'flex', alignItems: 'center', gap: 12, padding: '14px 20px',
+                borderTop: '1px solid var(--border-light)',
+                background: f.is_completed ? 'rgba(34,197,94,0.06)' : 'rgba(239,68,68,0.03)',
               }}>
-                <div style={{
-                  width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: f.is_completed ? '#DCFCE7' : '#FEE2E2',
-                }}>
-                  {f.is_completed
-                    ? <CheckCircle size={18} color="#22c55e" />
-                    : <XCircle size={18} color="#ef4444" />
-                  }
-                </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: 14 }}>{f.client_name}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-light)', display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+                  <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 3 }}>{f.client_name}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-light)', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                     {f.assigned_to_name && (
-                      <span style={{ color: 'var(--primary)' }}>
+                      <span style={{ color: 'var(--primary)', fontWeight: 600 }}>
                         <UserCheck size={12} style={{ verticalAlign: 'middle' }} /> {f.assigned_to_name}
                       </span>
                     )}
                     {f.reason && <span>• {f.reason}</span>}
                   </div>
                 </div>
-                <div style={{
-                  fontWeight: 700, fontSize: 13, padding: '4px 12px', borderRadius: 20,
-                  background: f.is_completed ? '#DCFCE7' : '#FEE2E2',
-                  color: f.is_completed ? '#16a34a' : '#dc2626',
-                }}>
-                  {f.is_completed ? (lang === 'ar' ? 'تم' : 'Done') : (lang === 'ar' ? 'لا' : 'No')}
-                </div>
-                {!f.is_completed && (
-                  <button className="btn btn-success btn-sm" onClick={() => completeFollowup(f.id)} style={{ padding: '4px 8px' }}>
-                    <CheckCircle size={14} />
-                  </button>
+                {f.is_completed ? (
+                  <div style={{
+                    display: 'flex', alignItems: 'center', gap: 6,
+                    background: '#16a34a', color: '#fff',
+                    padding: '8px 18px', borderRadius: 24,
+                    fontWeight: 800, fontSize: 15,
+                    boxShadow: '0 2px 8px rgba(22,163,74,0.3)',
+                  }}>
+                    <CheckCircle size={18} />
+                    {lang === 'ar' ? 'تم' : 'Done'}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <div style={{
+                      display: 'flex', alignItems: 'center', gap: 6,
+                      background: '#dc2626', color: '#fff',
+                      padding: '8px 18px', borderRadius: 24,
+                      fontWeight: 800, fontSize: 15,
+                      boxShadow: '0 2px 8px rgba(220,38,38,0.3)',
+                    }}>
+                      <XCircle size={18} />
+                      {lang === 'ar' ? 'لا' : 'No'}
+                    </div>
+                    <button onClick={() => completeFollowup(f.id)} style={{
+                      width: 40, height: 40, borderRadius: '50%',
+                      background: '#22c55e', color: '#fff', border: 'none',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer', boxShadow: '0 2px 8px rgba(34,197,94,0.3)',
+                    }} title={lang === 'ar' ? 'تم المتابعة' : 'Mark as done'}>
+                      <CheckCircle size={20} />
+                    </button>
+                  </div>
                 )}
               </div>
             ))}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Owner Charts Section */}
       {user.role === 'owner' && dashStats && (
