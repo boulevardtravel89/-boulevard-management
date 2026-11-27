@@ -261,7 +261,7 @@ export default function Layout() {
         <ToastNotification toasts={toasts} onDismiss={dismissToast} onReply={sendReply} />
 
         {/* Bottom Navigation - Glass */}
-        <nav className="bottom-nav">
+        <nav className="bottom-nav" dir="ltr">
           <div className="bottom-nav-items">
             {[
               { path: '/', label: lang === 'ar' ? 'الرئيسية' : 'Home', icon: LayoutDashboard, badge: 0 },
