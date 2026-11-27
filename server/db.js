@@ -216,6 +216,8 @@ async function initDatabase() {
 
   await db.run("UPDATE users SET name = 'Ahmed' WHERE LOWER(TRIM(name)) IN ('ahmed eid salem', 'احمد عيد سالم')");
   await db.run("UPDATE users SET is_active = TRUE WHERE name = 'Doha Hani' AND role = 'sales'");
+  try { await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS photo TEXT"); } catch(e) {}
+
   try {
     const dupeUser = await db.get("SELECT id FROM users WHERE LOWER(TRIM(name)) = 'doha hani' AND role = 'sales' AND name != 'Doha Hani'");
     if (dupeUser) {

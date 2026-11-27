@@ -5,7 +5,7 @@ import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatMoney, timeAgo } from '../utils/constants';
-import { UserPlus, Copy, Check, MessageCircle, Users, TrendingUp, DollarSign, CalendarClock, Pencil } from 'lucide-react';
+import { UserPlus, Copy, Check, MessageCircle, Users, TrendingUp, DollarSign, CalendarClock, Pencil, Camera, Trash2 } from 'lucide-react';
 
 export default function Team() {
   const { user } = useAuth();
@@ -104,6 +104,45 @@ export default function Team() {
     }
   }
 
+  async function handlePhotoUpload(empId, file) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      alert(lang === 'ar' ? 'الصورة كبيرة جداً (الحد الأقصى 5 ميجا)' : 'Image too large (max 5MB)');
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    const img = new Image();
+    img.onload = async () => {
+      const size = 200;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const scale = Math.max(size / img.width, size / img.height);
+      const x = (size - img.width * scale) / 2;
+      const y = (size - img.height * scale) / 2;
+      ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+      const base64 = canvas.toDataURL('image/jpeg', 0.7);
+      try {
+        await api.post(`/users/${empId}/photo`, { photo: base64 });
+        setSelectedEmp(prev => ({ ...prev, photo: base64 }));
+        loadTeam();
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    img.src = URL.createObjectURL(file);
+  }
+
+  async function handleRemovePhoto(empId) {
+    try {
+      await api.delete(`/users/${empId}/photo`);
+      setSelectedEmp(prev => ({ ...prev, photo: null }));
+      loadTeam();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
   if (user.role !== 'owner') {
     return <div className="empty-state"><h3>{t('not_authorized')}</h3></div>;
   }
@@ -177,7 +216,23 @@ export default function Team() {
             <div className="card" style={{ marginBottom: 16 }}>
               <div className="card-header">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1 }}>
-                  <div className="avatar" style={{ background: selectedEmp.avatar_color }}>{initials(selectedEmp.name)}</div>
+                  <div style={{ position: 'relative' }}>
+                    {selectedEmp.photo ? (
+                      <img src={selectedEmp.photo} alt={selectedEmp.name} style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-light)' }} />
+                    ) : (
+                      <div className="avatar" style={{ background: selectedEmp.avatar_color }}>{initials(selectedEmp.name)}</div>
+                    )}
+                    <label style={{
+                      position: 'absolute', bottom: -4, right: -4,
+                      width: 22, height: 22, borderRadius: '50%',
+                      background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer', border: '2px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,0.2)',
+                    }}>
+                      <Camera size={11} color="#fff" />
+                      <input type="file" accept="image/*" style={{ display: 'none' }}
+                        onChange={e => handlePhotoUpload(selectedEmp.id, e.target.files[0])} />
+                    </label>
+                  </div>
                   <div style={{ flex: 1 }}>
                     {editingName ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -235,6 +290,15 @@ export default function Team() {
                         </span>
                       ))}
                     </div>
+                  </div>
+                )}
+
+                {selectedEmp.photo && (
+                  <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center' }}>
+                    <button className="btn btn-ghost btn-sm" onClick={() => handleRemovePhoto(selectedEmp.id)}
+                      style={{ color: '#dc2626', fontSize: 12, display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <Trash2 size={13} /> {lang === 'ar' ? 'حذف الصورة' : 'Remove Photo'}
+                    </button>
                   </div>
                 )}
 

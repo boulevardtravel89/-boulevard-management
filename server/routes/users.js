@@ -24,12 +24,12 @@ router.get('/', authenticate, async (req, res) => {
     let users;
     if (req.user.role === 'owner') {
       users = await db.all(`
-        SELECT id, name, email, role, phone, avatar_color, is_active, is_online, last_seen, created_at
+        SELECT id, name, email, role, phone, avatar_color, photo, is_active, is_online, last_seen, created_at
         FROM users ORDER BY role, name
       `);
     } else if (req.user.role === 'moderator') {
       users = await db.all(`
-        SELECT id, name, email, role, phone, avatar_color, is_active, is_online, last_seen, created_at
+        SELECT id, name, email, role, phone, avatar_color, photo, is_active, is_online, last_seen, created_at
         FROM users WHERE role = 'sales' AND is_active = TRUE ORDER BY name
       `);
     } else {
@@ -45,7 +45,7 @@ router.get('/', authenticate, async (req, res) => {
 router.get('/top-performers', authenticate, async (req, res) => {
   try {
     const todayTop = await db.all(`
-      SELECT u.id, u.name, u.avatar_color,
+      SELECT u.id, u.name, u.avatar_color, u.photo,
         (SELECT COUNT(*) FROM clients c WHERE c.assigned_to = u.id AND c.created_at::date = CURRENT_DATE) as new_clients,
         (SELECT COUNT(*) FROM follow_ups f WHERE f.user_id = u.id AND f.is_completed = TRUE AND f.completed_at::date = CURRENT_DATE) as followups_done,
         (SELECT COUNT(*) FROM activity_log a WHERE a.user_id = u.id AND a.created_at::date = CURRENT_DATE) as actions
@@ -57,7 +57,7 @@ router.get('/top-performers', authenticate, async (req, res) => {
       ) DESC LIMIT 3
     `);
     const weekTop = await db.all(`
-      SELECT u.id, u.name, u.avatar_color,
+      SELECT u.id, u.name, u.avatar_color, u.photo,
         (SELECT COUNT(*) FROM clients c WHERE c.assigned_to = u.id AND c.created_at >= DATE_TRUNC('week', CURRENT_DATE)) as new_clients,
         (SELECT COUNT(*) FROM follow_ups f WHERE f.user_id = u.id AND f.is_completed = TRUE AND f.completed_at >= DATE_TRUNC('week', CURRENT_DATE)) as followups_done,
         (SELECT COALESCE(SUM(c.paid_amount), 0) FROM clients c WHERE c.assigned_to = u.id AND c.created_at >= DATE_TRUNC('week', CURRENT_DATE)) as revenue
@@ -68,7 +68,7 @@ router.get('/top-performers', authenticate, async (req, res) => {
       ) DESC LIMIT 3
     `);
     const monthTop = await db.all(`
-      SELECT u.id, u.name, u.avatar_color,
+      SELECT u.id, u.name, u.avatar_color, u.photo,
         (SELECT COUNT(*) FROM clients c WHERE c.assigned_to = u.id AND c.created_at >= DATE_TRUNC('month', CURRENT_DATE)) as new_clients,
         (SELECT COUNT(*) FROM follow_ups f WHERE f.user_id = u.id AND f.is_completed = TRUE AND f.completed_at >= DATE_TRUNC('month', CURRENT_DATE)) as followups_done,
         (SELECT COALESCE(SUM(c.paid_amount), 0) FROM clients c WHERE c.assigned_to = u.id AND c.created_at >= DATE_TRUNC('month', CURRENT_DATE)) as revenue
@@ -171,6 +171,28 @@ router.patch('/:id', authenticate, requireRole('owner'), async (req, res) => {
 
     const updated = await db.get('SELECT id, name, email, role, phone, avatar_color, is_active, is_online, last_seen, created_at FROM users WHERE id = $1', [userId]);
     res.json({ user: updated });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.post('/:id/photo', authenticate, requireRole('owner'), async (req, res) => {
+  try {
+    const userId = parseInt(req.params.id);
+    const { photo } = req.body;
+    if (!photo) return res.status(400).json({ error: 'الصورة مطلوبة' });
+    await db.run('UPDATE users SET photo = $1 WHERE id = $2', [photo, userId]);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.delete('/:id/photo', authenticate, requireRole('owner'), async (req, res) => {
+  try {
+    const userId = parseInt(req.params.id);
+    await db.run('UPDATE users SET photo = NULL WHERE id = $1', [userId]);
+    res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
   }

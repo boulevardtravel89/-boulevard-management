@@ -187,139 +187,279 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Top Performers - Motivational Section */}
+      {/* Employee Appreciation - Certificate Cards */}
       {topPerformers && (() => {
-        const MOTIVATIONAL_AR = [
-          'شغل رائع! استمر في التألق',
-          'أداء مميز يستحق التقدير',
-          'نجم الفريق! مبروك عليك',
-          'جهدك مقدر ونتائجك تتكلم',
-          'قدوة حقيقية لباقي الفريق',
-          'بتبني مستقبلك بكل تميز',
-          'أداؤك ملهم للجميع',
-          'مجتهد ومتفاني في عملك',
-        ];
-        const MOTIVATIONAL_EN = [
-          'Outstanding work! Keep shining',
-          'Exceptional performance!',
-          'Team star! Congratulations',
-          'Your effort is truly appreciated',
-          'A real role model for the team',
-          'Building excellence every day',
-          'Your performance inspires everyone',
-          'Dedicated and hard-working',
-        ];
-        const msgs = lang === 'ar' ? MOTIVATIONAL_AR : MOTIVATIONAL_EN;
-        const getMsg = (idx) => msgs[idx % msgs.length];
-        const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+        const now = new Date();
+        const currentHour = now.getHours();
+        const currentDay = now.getDay();
+        const tomorrow = new Date(now);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const isLastDayOfMonth = tomorrow.getDate() === 1;
+        const isThursday = currentDay === 4;
+
+        const showDay = currentHour >= 17 || currentHour < 8;
+        const showWeek = isThursday && currentHour >= 8;
+        const showMonth = isLastDayOfMonth;
+
+        const MSGS_DAY = {
+          ar: [
+            'تميزت اليوم بأدائك الرائع! استمر في هذا الإبداع والتألق',
+            'جهدك اليوم يصنع فرقاً حقيقياً في نجاح الشركة',
+            'أداؤك اليوم يثبت أنك من أفضل الكفاءات في فريقنا',
+            'عمل متميز! أنت فخر بوليڤارد اليوم',
+            'بأدائك المميز بتبني نجاح الشركة كل يوم',
+            'نفتخر بيك وبأدائك المتميز اليوم',
+          ],
+          en: [
+            'You excelled today! Keep up the creativity and brilliance',
+            'Your effort today makes a real difference in our success',
+            'Today proves you are among our finest talents',
+            'Outstanding work! You are Boulevard\'s pride today',
+            'Your performance builds our company\'s success every day',
+            'We are proud of your exceptional performance today',
+          ],
+        };
+        const MSGS_WEEK = {
+          ar: [
+            'أسبوع مليء بالإنجازات! تفانيك يستحق كل التقدير والاحترام',
+            'أداؤك هذا الأسبوع استثنائي ومُلهم لكل الفريق',
+            'بطل الأسبوع بجدارة واستحقاق! نفتخر بيك في بوليڤارد',
+            'أسبوع حافل بالنجاحات بفضل مجهودك المتواصل',
+          ],
+          en: [
+            'A week full of achievements! Your dedication deserves all appreciation',
+            'Your performance this week is exceptional and inspiring',
+            'Champion of the week deservedly! Boulevard is proud of you',
+            'A week of successes thanks to your continuous effort',
+          ],
+        };
+        const MSGS_MONTH = {
+          ar: [
+            'شهر كامل من التميز والإبداع! أنت قدوة حقيقية للجميع في بوليڤارد',
+            'إنجازاتك هذا الشهر تتكلم عن نفسها. ألف مبروك يا بطل!',
+            'الموظف المثالي للشهر بجدارة واستحقاق! فخر بوليڤارد للرحلات',
+            'أداء استثنائي على مدار الشهر يستحق أعلى درجات التقدير والتكريم',
+          ],
+          en: [
+            'A full month of excellence! A true role model for everyone at Boulevard',
+            'Your achievements speak for themselves. Congratulations champion!',
+            'Ideal employee of the month deservedly! Boulevard Travels\' pride',
+            'Exceptional month-long performance deserving the highest appreciation',
+          ],
+        };
+
+        const dayOfYear = Math.floor((Date.now() - new Date(now.getFullYear(), 0, 0).getTime()) / 86400000);
+        const weekOfYear = Math.floor(dayOfYear / 7);
+        const monthIdx = now.getMonth();
 
         const todayBest = topPerformers.today?.[0];
         const weekBest = topPerformers.week?.[0];
         const monthBest = topPerformers.month?.[0];
-        const hasAny = (todayBest && (todayBest.new_clients > 0 || todayBest.followups_done > 0 || todayBest.actions > 0)) ||
-                       (weekBest && (weekBest.new_clients > 0 || weekBest.followups_done > 0)) ||
-                       (monthBest && (monthBest.new_clients > 0));
 
-        if (!hasAny) return null;
+        const hasDay = showDay && todayBest && (todayBest.new_clients > 0 || todayBest.followups_done > 0 || todayBest.actions > 0);
+        const hasWeek = showWeek && weekBest && (weekBest.new_clients > 0 || weekBest.followups_done > 0);
+        const hasMonth = showMonth && monthBest && (monthBest.new_clients > 0 || monthBest.followups_done > 0);
 
-        const PerformerCard = ({ emp, period, periodLabel, icon: Icon, gradient, shadow, stat1Label, stat1Val, stat2Label, stat2Val, msgIdx }) => {
+        if (!hasDay && !hasWeek && !hasMonth) return null;
+
+        const CertificateCard = ({ emp, type, title, subtitle, msg, stats }) => {
           if (!emp) return null;
-          const score = (emp.new_clients || 0) + (emp.followups_done || 0) + (emp.actions || 0) + (emp.revenue || 0);
-          if (score === 0) return null;
+          const themes = {
+            day: { border: '#D4A517', borderLight: '#F5E6A3', bg: 'linear-gradient(170deg, #FFFDF5 0%, #FFF8E1 30%, #FFF3CD 70%, #FFFDF5 100%)', accent: '#B8860B', accentBg: 'linear-gradient(135deg, #D4A517 0%, #F5C842 100%)', ribbon: 'linear-gradient(135deg, #D4A517 0%, #E8B931 50%, #F5D060 100%)', star: '#D4A517', pattern: '#FDF6E3' },
+            week: { border: '#5B21B6', borderLight: '#C4B5FD', bg: 'linear-gradient(170deg, #FEFBFF 0%, #F5F3FF 30%, #EDE9FE 70%, #FEFBFF 100%)', accent: '#5B21B6', accentBg: 'linear-gradient(135deg, #6366f1 0%, #8B5CF6 100%)', ribbon: 'linear-gradient(135deg, #5B21B6 0%, #7C3AED 50%, #A78BFA 100%)', star: '#7C3AED', pattern: '#F5F3FF' },
+            month: { border: '#065F46', borderLight: '#6EE7B7', bg: 'linear-gradient(170deg, #F0FDF9 0%, #ECFDF5 30%, #D1FAE5 70%, #F0FDF9 100%)', accent: '#065F46', accentBg: 'linear-gradient(135deg, #059669 0%, #10B981 100%)', ribbon: 'linear-gradient(135deg, #065F46 0%, #059669 50%, #34D399 100%)', star: '#059669', pattern: '#ECFDF5' },
+          };
+          const th = themes[type];
+          const initials = emp.name?.split(' ').map(w => w[0]).join('').slice(0, 2);
+
           return (
             <div style={{
-              background: gradient, borderRadius: 16, padding: '20px',
-              boxShadow: shadow, position: 'relative', overflow: 'hidden',
+              background: th.bg, borderRadius: 20, position: 'relative', overflow: 'hidden',
+              border: `2px solid ${th.border}`, boxShadow: `0 8px 32px ${th.border}33, 0 2px 8px ${th.border}22`,
             }}>
-              <div style={{ position: 'absolute', top: -20, [lang === 'ar' ? 'left' : 'right']: -10, opacity: 0.1, transform: 'rotate(15deg)' }}>
-                <Icon size={100} />
+              {/* Inner decorative border */}
+              <div style={{ position: 'absolute', inset: 6, border: `1px solid ${th.borderLight}`, borderRadius: 14, pointerEvents: 'none' }} />
+
+              {/* Corner decorations */}
+              {['top-left','top-right','bottom-left','bottom-right'].map(pos => (
+                <div key={pos} style={{
+                  position: 'absolute',
+                  top: pos.includes('top') ? 10 : 'auto',
+                  bottom: pos.includes('bottom') ? 10 : 'auto',
+                  left: pos.includes('left') ? 10 : 'auto',
+                  right: pos.includes('right') ? 10 : 'auto',
+                  width: 24, height: 24, opacity: 0.4,
+                  borderTop: pos.includes('top') ? `2px solid ${th.border}` : 'none',
+                  borderBottom: pos.includes('bottom') ? `2px solid ${th.border}` : 'none',
+                  borderLeft: pos.includes('left') ? `2px solid ${th.border}` : 'none',
+                  borderRight: pos.includes('right') ? `2px solid ${th.border}` : 'none',
+                  borderRadius: pos === 'top-left' ? '8px 0 0 0' : pos === 'top-right' ? '0 8px 0 0' : pos === 'bottom-left' ? '0 0 0 8px' : '0 0 8px 0',
+                }} />
+              ))}
+
+              {/* Ribbon header */}
+              <div style={{
+                background: th.ribbon, padding: '8px 20px', textAlign: 'center',
+                margin: '14px 14px 0', borderRadius: '12px 12px 0 0',
+              }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.85)', letterSpacing: 1, textTransform: 'uppercase' }}>
+                  {lang === 'ar' ? '✦ شهادة تقدير ✦' : '✦ Certificate of Appreciation ✦'}
+                </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 14 }}>
-                <Icon size={18} color="#fff" />
-                <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.9)' }}>{periodLabel}</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+
+              <div style={{ padding: '16px 20px 20px', textAlign: 'center' }}>
+                {/* Photo/Avatar with golden ring */}
+                <div style={{ position: 'relative', display: 'inline-block', marginBottom: 12 }}>
+                  <div style={{
+                    width: 80, height: 80, borderRadius: '50%',
+                    background: `conic-gradient(${th.border}, ${th.borderLight}, ${th.border}, ${th.borderLight}, ${th.border})`,
+                    padding: 3, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    boxShadow: `0 4px 16px ${th.border}44`,
+                  }}>
+                    {emp.photo ? (
+                      <img src={emp.photo} alt={emp.name} style={{
+                        width: 74, height: 74, borderRadius: '50%', objectFit: 'cover',
+                        border: '2px solid #fff',
+                      }} />
+                    ) : (
+                      <div style={{
+                        width: 74, height: 74, borderRadius: '50%',
+                        background: emp.avatar_color || '#6366f1',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        color: '#fff', fontSize: 24, fontWeight: 800,
+                        border: '2px solid #fff',
+                      }}>
+                        {initials}
+                      </div>
+                    )}
+                  </div>
+                  {/* Laurel/star decoration */}
+                  <div style={{ position: 'absolute', bottom: -4, left: '50%', transform: 'translateX(-50%)', fontSize: 20 }}>
+                    {type === 'day' ? '⭐' : type === 'week' ? '🏆' : '👑'}
+                  </div>
+                </div>
+
+                {/* Title */}
                 <div style={{
-                  width: 56, height: 56, borderRadius: '50%', background: emp.avatar_color || '#6366f1',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  color: '#fff', fontSize: 20, fontWeight: 800,
-                  border: '3px solid rgba(255,255,255,0.4)', flexShrink: 0,
+                  fontSize: 18, fontWeight: 800, color: th.accent,
+                  marginBottom: 2, fontFamily: 'serif',
                 }}>
-                  {emp.name?.split(' ').map(w => w[0]).join('').slice(0, 2)}
+                  {title}
                 </div>
-                <div>
-                  <div style={{ fontSize: 18, fontWeight: 800, color: '#fff' }}>{emp.name}</div>
-                  <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>{getMsg(dayOfYear + msgIdx)}</div>
+
+                {/* Decorative line */}
+                <div style={{
+                  width: 80, height: 2, margin: '6px auto 10px',
+                  background: `linear-gradient(90deg, transparent, ${th.border}, transparent)`,
+                }} />
+
+                {/* Employee name */}
+                <div style={{
+                  fontSize: 22, fontWeight: 800, color: '#1a1a2e',
+                  marginBottom: 4,
+                }}>
+                  {emp.name}
                 </div>
-              </div>
-              <div style={{ display: 'flex', gap: 12, marginTop: 14 }}>
-                {stat1Val > 0 && (
-                  <div style={{ background: 'rgba(255,255,255,0.2)', borderRadius: 10, padding: '6px 12px', textAlign: 'center' }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#fff' }}>{stat1Val}</div>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)' }}>{stat1Label}</div>
-                  </div>
-                )}
-                {stat2Val > 0 && (
-                  <div style={{ background: 'rgba(255,255,255,0.2)', borderRadius: 10, padding: '6px 12px', textAlign: 'center' }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#fff' }}>{stat2Val}</div>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)' }}>{stat2Label}</div>
-                  </div>
-                )}
-                {emp.revenue > 0 && (
-                  <div style={{ background: 'rgba(255,255,255,0.2)', borderRadius: 10, padding: '6px 12px', textAlign: 'center' }}>
-                    <div style={{ fontSize: 18, fontWeight: 800, color: '#fff' }}>{formatMoney(emp.revenue, lang)}</div>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)' }}>{lang === 'ar' ? 'إيرادات' : 'Revenue'}</div>
-                  </div>
-                )}
+
+                {/* Subtitle */}
+                <div style={{
+                  display: 'inline-block', background: th.accentBg,
+                  padding: '3px 14px', borderRadius: 20,
+                  fontSize: 12, fontWeight: 700, color: '#fff', marginBottom: 10,
+                }}>
+                  {subtitle}
+                </div>
+
+                {/* Motivational text */}
+                <div style={{
+                  fontSize: 13, color: '#555', lineHeight: 1.6,
+                  padding: '8px 12px', background: th.pattern, borderRadius: 10,
+                  fontStyle: 'italic', marginBottom: 14,
+                  border: `1px solid ${th.borderLight}`,
+                }}>
+                  "{msg}"
+                </div>
+
+                {/* Stats */}
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  {stats.filter(s => s.val > 0).map((s, i) => (
+                    <div key={i} style={{
+                      background: '#fff', borderRadius: 10, padding: '6px 14px',
+                      textAlign: 'center', border: `1px solid ${th.borderLight}`,
+                      boxShadow: `0 2px 6px ${th.border}11`, minWidth: 60,
+                    }}>
+                      <div style={{ fontSize: 20, fontWeight: 800, color: th.accent }}>{s.val}</div>
+                      <div style={{ fontSize: 10, color: '#777', fontWeight: 600 }}>{s.label}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Company footer */}
+                <div style={{
+                  marginTop: 14, paddingTop: 10,
+                  borderTop: `1px solid ${th.borderLight}`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                }}>
+                  <img src="/logo.png" alt="" style={{ width: 20, height: 20, objectFit: 'contain', borderRadius: 4 }} />
+                  <span style={{ fontSize: 11, fontWeight: 700, color: th.accent }}>
+                    {lang === 'ar' ? 'بوليڤارد للرحلات' : 'Boulevard Travels'}
+                  </span>
+                </div>
               </div>
             </div>
           );
         };
 
+        const clientsLbl = lang === 'ar' ? 'عملاء جدد' : 'New Clients';
+        const followLbl = lang === 'ar' ? 'متابعات' : 'Follow-ups';
+        const revenueLbl = lang === 'ar' ? 'إيرادات' : 'Revenue';
+
         return (
           <div style={{ marginBottom: 20 }}>
-            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Trophy size={20} style={{ color: '#f59e0b' }} />
-              {lang === 'ar' ? 'نجوم الفريق' : 'Team Stars'}
-              <Star size={14} style={{ color: '#f59e0b' }} />
+            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Award size={20} style={{ color: '#D4A517' }} />
+              {lang === 'ar' ? 'تكريم الموظفين' : 'Employee Recognition'}
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
-              <PerformerCard
-                emp={todayBest} period="today"
-                periodLabel={lang === 'ar' ? '⭐ نجم اليوم' : '⭐ Star of the Day'}
-                icon={Flame}
-                gradient="linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)"
-                shadow="0 4px 20px rgba(245,158,11,0.3)"
-                stat1Label={lang === 'ar' ? 'عملاء جدد' : 'New Clients'}
-                stat1Val={todayBest?.new_clients || 0}
-                stat2Label={lang === 'ar' ? 'متابعات' : 'Follow-ups'}
-                stat2Val={todayBest?.followups_done || 0}
-                msgIdx={0}
-              />
-              <PerformerCard
-                emp={weekBest} period="week"
-                periodLabel={lang === 'ar' ? '🏆 بطل الأسبوع' : '🏆 Champion of the Week'}
-                icon={Trophy}
-                gradient="linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)"
-                shadow="0 4px 20px rgba(99,102,241,0.3)"
-                stat1Label={lang === 'ar' ? 'عملاء جدد' : 'New Clients'}
-                stat1Val={weekBest?.new_clients || 0}
-                stat2Label={lang === 'ar' ? 'متابعات' : 'Follow-ups'}
-                stat2Val={weekBest?.followups_done || 0}
-                msgIdx={3}
-              />
-              <PerformerCard
-                emp={monthBest} period="month"
-                periodLabel={lang === 'ar' ? '👑 نجم الشهر' : '👑 Star of the Month'}
-                icon={Award}
-                gradient="linear-gradient(135deg, #059669 0%, #10b981 100%)"
-                shadow="0 4px 20px rgba(5,150,105,0.3)"
-                stat1Label={lang === 'ar' ? 'عملاء جدد' : 'New Clients'}
-                stat1Val={monthBest?.new_clients || 0}
-                stat2Label={lang === 'ar' ? 'متابعات' : 'Follow-ups'}
-                stat2Val={monthBest?.followups_done || 0}
-                msgIdx={5}
-              />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
+              {hasDay && (
+                <CertificateCard
+                  emp={todayBest} type="day"
+                  title={lang === 'ar' ? 'الموظف المثالي اليوم' : 'Ideal Employee Today'}
+                  subtitle={lang === 'ar' ? '⭐ أفضل أداء اليوم' : '⭐ Best Performance Today'}
+                  msg={(lang === 'ar' ? MSGS_DAY.ar : MSGS_DAY.en)[dayOfYear % (lang === 'ar' ? MSGS_DAY.ar : MSGS_DAY.en).length]}
+                  stats={[
+                    { val: todayBest.new_clients, label: clientsLbl },
+                    { val: todayBest.followups_done, label: followLbl },
+                    { val: todayBest.actions, label: lang === 'ar' ? 'نشاط' : 'Actions' },
+                  ]}
+                />
+              )}
+              {hasWeek && (
+                <CertificateCard
+                  emp={weekBest} type="week"
+                  title={lang === 'ar' ? 'أفضل موظف في الأسبوع' : 'Best Employee of the Week'}
+                  subtitle={lang === 'ar' ? '🏆 بطل الأسبوع' : '🏆 Champion of the Week'}
+                  msg={(lang === 'ar' ? MSGS_WEEK.ar : MSGS_WEEK.en)[weekOfYear % (lang === 'ar' ? MSGS_WEEK.ar : MSGS_WEEK.en).length]}
+                  stats={[
+                    { val: weekBest.new_clients, label: clientsLbl },
+                    { val: weekBest.followups_done, label: followLbl },
+                    { val: weekBest.revenue > 0 ? formatMoney(weekBest.revenue, lang) : 0, label: revenueLbl },
+                  ]}
+                />
+              )}
+              {hasMonth && (
+                <CertificateCard
+                  emp={monthBest} type="month"
+                  title={lang === 'ar' ? 'الموظف المثالي للشهر' : 'Ideal Employee of the Month'}
+                  subtitle={lang === 'ar' ? '👑 نجم الشهر' : '👑 Star of the Month'}
+                  msg={(lang === 'ar' ? MSGS_MONTH.ar : MSGS_MONTH.en)[monthIdx % (lang === 'ar' ? MSGS_MONTH.ar : MSGS_MONTH.en).length]}
+                  stats={[
+                    { val: monthBest.new_clients, label: clientsLbl },
+                    { val: monthBest.followups_done, label: followLbl },
+                    { val: monthBest.revenue > 0 ? formatMoney(monthBest.revenue, lang) : 0, label: revenueLbl },
+                  ]}
+                />
+              )}
             </div>
           </div>
         );
