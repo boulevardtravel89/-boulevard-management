@@ -6,10 +6,11 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings, Download, Inbox } from 'lucide-react';
 import { api } from '../utils/api';
 import PullToRefresh from './PullToRefresh';
+import ToastNotification from './ToastNotification';
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { notifications, clearAllNotifications, triggerRefresh } = useSocket();
+  const { notifications, clearAllNotifications, triggerRefresh, toasts, dismissToast, sendReply, unreadCounts } = useSocket();
   const { t, lang, toggleLang, isRTL } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
@@ -256,15 +257,18 @@ export default function Layout() {
           </PullToRefresh>
         </div>
 
+        {/* Toast Notifications */}
+        <ToastNotification toasts={toasts} onDismiss={dismissToast} onReply={sendReply} />
+
         {/* Bottom Navigation - Glass */}
         <nav className="bottom-nav">
           <div className="bottom-nav-items">
             {[
-              { path: '/', label: lang === 'ar' ? 'الرئيسية' : 'Home', icon: LayoutDashboard },
-              { path: '/clients', label: lang === 'ar' ? 'العملاء' : 'Clients', icon: Users },
-              { path: '/inbox', label: lang === 'ar' ? 'الرسائل' : 'Messages', icon: Inbox },
-              { path: '/followups', label: lang === 'ar' ? 'المتابعات' : 'Follow-ups', icon: CalendarClock },
-              ...(user?.role === 'owner' ? [{ path: '/team', label: lang === 'ar' ? 'الفريق' : 'Team', icon: UserCheck }] : []),
+              { path: '/', label: lang === 'ar' ? 'الرئيسية' : 'Home', icon: LayoutDashboard, badge: 0 },
+              { path: '/clients', label: lang === 'ar' ? 'العملاء' : 'Clients', icon: Users, badge: 0 },
+              { path: '/inbox', label: lang === 'ar' ? 'الرسائل' : 'Messages', icon: Inbox, badge: (unreadCounts?.inbox || 0) + (unreadCounts?.chat || 0) },
+              { path: '/followups', label: lang === 'ar' ? 'المتابعات' : 'Follow-ups', icon: CalendarClock, badge: unreadCounts?.followups || 0 },
+              ...(user?.role === 'owner' ? [{ path: '/team', label: lang === 'ar' ? 'الفريق' : 'Team', icon: UserCheck, badge: 0 }] : []),
             ].map(item => {
               const Icon = item.icon;
               const isActive = item.path === '/'
@@ -276,7 +280,22 @@ export default function Layout() {
                   className={`bottom-nav-item ${isActive ? 'active' : ''}`}
                   onClick={() => navigate(item.path)}
                 >
-                  <Icon size={22} strokeWidth={isActive ? 2.5 : 1.8} />
+                  <div style={{ position: 'relative' }}>
+                    <Icon size={22} strokeWidth={isActive ? 2.5 : 1.8} />
+                    {item.badge > 0 && (
+                      <span style={{
+                        position: 'absolute', top: -6, right: -10,
+                        background: '#E25B5B', color: '#fff',
+                        fontSize: 9, fontWeight: 800, lineHeight: 1,
+                        minWidth: 16, height: 16, borderRadius: 10,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        padding: '0 4px', border: '2px solid rgba(255,255,255,0.9)',
+                        boxShadow: '0 1px 4px rgba(226,91,91,0.4)',
+                      }}>
+                        {item.badge > 99 ? '99+' : item.badge}
+                      </span>
+                    )}
+                  </div>
                   <span>{item.label}</span>
                 </button>
               );

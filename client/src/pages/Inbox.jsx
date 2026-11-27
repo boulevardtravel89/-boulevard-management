@@ -14,7 +14,7 @@ const PLATFORM_INFO = {
 
 export default function Inbox() {
   const { user } = useAuth();
-  const { dataVersion } = useSocket();
+  const { dataVersion, markInboxRead } = useSocket();
   const { t, lang, isRTL } = useLanguage();
   const [conversations, setConversations] = useState([]);
   const [selectedConv, setSelectedConv] = useState(null);
@@ -35,6 +35,7 @@ export default function Inbox() {
   useEffect(() => {
     loadConversations();
     loadQuickReplies();
+    markInboxRead();
     if (user.role === 'owner' || user.role === 'moderator') {
       api.get('/users').then(d => setEmployees(d.users.filter(u => u.role === 'sales')));
     }

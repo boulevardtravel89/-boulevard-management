@@ -11,7 +11,7 @@ import PhoneActions from '../components/PhoneActions';
 export default function Chat() {
   const { userId } = useParams();
   const { user } = useAuth();
-  const { socket, onlineUsers, notifications } = useSocket();
+  const { socket, onlineUsers, notifications, markChatRead } = useSocket();
   const { t, lang, isRTL } = useLanguage();
   const navigate = useNavigate();
   const [conversations, setConversations] = useState([]);
@@ -21,7 +21,7 @@ export default function Chat() {
   const [sending, setSending] = useState(false);
   const messagesEndRef = useRef(null);
 
-  useEffect(() => { loadConversations(); }, []);
+  useEffect(() => { loadConversations(); markChatRead(); }, []);
 
   useEffect(() => {
     if (userId) loadMessages(parseInt(userId));

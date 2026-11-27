@@ -10,14 +10,14 @@ import PhoneActions from '../components/PhoneActions';
 
 export default function FollowUps() {
   const { user } = useAuth();
-  const { dataVersion } = useSocket();
+  const { dataVersion, markFollowupsRead } = useSocket();
   const { t, lang, isRTL } = useLanguage();
   const navigate = useNavigate();
   const [tab, setTab] = useState('today');
   const [followups, setFollowups] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => { loadFollowups(); }, [tab, dataVersion]);
+  useEffect(() => { loadFollowups(); markFollowupsRead(); }, [tab, dataVersion]);
 
   async function loadFollowups() {
     setLoading(true);

@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { broadcastDataChanged } = require('../socket');
+const { broadcastDataChanged, getIO } = require('../socket');
 
 const router = express.Router();
 
@@ -145,6 +145,11 @@ async function saveIncomingMessage({ platform, platformContactId, contactName, c
   );
 
   broadcastDataChanged('social_message', 'create', null);
+
+  const io = getIO();
+  if (io) {
+    io.emit('social_message', { contact_name: contactName, content, platform });
+  }
 }
 
 // Get all conversations
