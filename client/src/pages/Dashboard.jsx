@@ -489,22 +489,35 @@ export default function Dashboard() {
               </div>
 
               {/* Medal ribbon - top left */}
-              <div style={{ position: 'absolute', top: 0, left: 16, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <svg width="32" height="72" viewBox="0 0 32 72" fill="none" style={{ filter: `drop-shadow(0 3px 8px rgba(0,0,0,0.35))` }}>
-                  <path d="M6 0H14V42L10 38L6 42V0Z" fill={th.accent} opacity="0.9"/>
-                  <path d="M18 0H26V42L22 38L18 42V0Z" fill={th.accentLight} opacity="0.7"/>
-                  <path d="M6 0H14V42L10 38L6 42V0Z" fill="url(#ribbonSheen)" opacity="0.3"/>
-                  <circle cx="16" cy="54" r="13" fill={th.accent} opacity="0.95"/>
-                  <circle cx="16" cy="54" r="10.5" fill="none" stroke={th.accentLight} strokeWidth="1" opacity="0.6"/>
-                  <text x="16" y="58" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="800" fontFamily="'Tajawal', sans-serif">
+              <div style={{ position: 'absolute', top: 0, left: 36, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <svg width="34" height="74" viewBox="0 0 34 74" fill="none" style={{ filter: 'drop-shadow(0 3px 10px rgba(180,140,20,0.45))' }}>
+                  <path d="M6 0H15V44L10.5 39.5L6 44V0Z" fill="#C9951A"/>
+                  <path d="M6 0H15V44L10.5 39.5L6 44V0Z" fill="url(#ribbonGold1)"/>
+                  <path d="M19 0H28V44L23.5 39.5L19 44V0Z" fill="#E8B931"/>
+                  <path d="M19 0H28V44L23.5 39.5L19 44V0Z" fill="url(#ribbonGold2)"/>
+                  <circle cx="17" cy="56" r="14" fill="url(#medalGold)"/>
+                  <circle cx="17" cy="56" r="11.5" fill="none" stroke="#F5E6A3" strokeWidth="0.8" opacity="0.7"/>
+                  <circle cx="17" cy="56" r="13" fill="none" stroke="#C9951A" strokeWidth="0.5" opacity="0.5"/>
+                  <text x="17" y="60.5" textAnchor="middle" fill="#FFF8DC" fontSize="13" fontWeight="800" style={{ textShadow: '0 0 6px rgba(255,215,0,0.8)' }}>
                     {type === 'day' ? '★' : type === 'week' ? '♛' : '✦'}
                   </text>
                   <defs>
-                    <linearGradient id="ribbonSheen" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#fff" stopOpacity="0"/>
-                      <stop offset="50%" stopColor="#fff" stopOpacity="0.5"/>
-                      <stop offset="100%" stopColor="#fff" stopOpacity="0"/>
+                    <linearGradient id="ribbonGold1" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#8B6914" stopOpacity="0.3"/>
+                      <stop offset="40%" stopColor="#FFD700" stopOpacity="0.15"/>
+                      <stop offset="100%" stopColor="#8B6914" stopOpacity="0.2"/>
                     </linearGradient>
+                    <linearGradient id="ribbonGold2" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#FFD700" stopOpacity="0.1"/>
+                      <stop offset="50%" stopColor="#FFF8DC" stopOpacity="0.3"/>
+                      <stop offset="100%" stopColor="#DAA520" stopOpacity="0.15"/>
+                    </linearGradient>
+                    <radialGradient id="medalGold" cx="40%" cy="35%">
+                      <stop offset="0%" stopColor="#FFE066"/>
+                      <stop offset="40%" stopColor="#D4A517"/>
+                      <stop offset="80%" stopColor="#B8860B"/>
+                      <stop offset="100%" stopColor="#996515"/>
+                    </radialGradient>
                   </defs>
                 </svg>
               </div>
