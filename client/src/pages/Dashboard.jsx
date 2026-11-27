@@ -470,29 +470,42 @@ export default function Dashboard() {
                 }}>✦</div>
               ))}
 
-              {/* Logo badge with trophy - top right */}
-              <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <div style={{
-                    width: 44, height: 44, borderRadius: '50%',
-                    background: '#ffffff',
-                    border: `2px solid ${th.accent}`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    boxShadow: `0 3px 14px rgba(0,0,0,0.3), 0 0 20px ${th.glow}`,
-                  }}>
-                    <img src="/logo.png" alt="" style={{ width: 38, height: 38, objectFit: 'contain', borderRadius: '50%' }} />
-                  </div>
-                  <div style={{ display: 'flex', gap: 1, marginTop: 2 }}>
-                    <span style={{ fontSize: 9, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.6))' }}>★</span>
-                    <span style={{ fontSize: 11, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.6))', marginTop: -2 }}>★</span>
-                    <span style={{ fontSize: 9, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.6))' }}>★</span>
-                  </div>
+              {/* Logo badge - top right */}
+              <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <div style={{
+                  width: 44, height: 44, borderRadius: '50%',
+                  background: '#ffffff',
+                  border: `2px solid ${th.accent}`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  boxShadow: `0 3px 14px rgba(0,0,0,0.3), 0 0 20px ${th.glow}`,
+                }}>
+                  <img src="/logo.png" alt="" loading="eager" decoding="sync" style={{ width: 38, height: 38, objectFit: 'contain', borderRadius: '50%' }} />
                 </div>
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{ filter: `drop-shadow(0 2px 6px ${th.glow})` }}>
-                  <path d="M5 3h14c0 0 1 0 1 1v3c0 2.5-2 4.5-4 5-.3.1-.6.2-.8.2C14.4 13.3 13.3 14 12 14s-2.4-.7-3.2-1.8c-.2 0-.5-.1-.8-.2-2-.5-4-2.5-4-5V4c0-1 1-1 1-1z" fill={th.accent} opacity="0.9"/>
-                  <path d="M8.5 14.5L8 18h8l-.5-3.5" stroke={th.accent} strokeWidth="1.2" fill="none"/>
-                  <rect x="7" y="18" width="10" height="2.5" rx="1" fill={th.accent} opacity="0.85"/>
-                  <path d="M3.5 7H2c-.5 0-1-.5-1-1s.5-1 1-1h1.5M20.5 7H22c.5 0 1-.5 1-1s-.5-1-1-1h-1.5" stroke={th.accentLight} strokeWidth="0.8" fill="none" opacity="0.6"/>
+                <div style={{ display: 'flex', gap: 1, marginTop: 2 }}>
+                  <span style={{ fontSize: 9, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.6))' }}>★</span>
+                  <span style={{ fontSize: 11, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.6))', marginTop: -2 }}>★</span>
+                  <span style={{ fontSize: 9, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.6))' }}>★</span>
+                </div>
+              </div>
+
+              {/* Medal ribbon - top left */}
+              <div style={{ position: 'absolute', top: 0, left: 16, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <svg width="32" height="72" viewBox="0 0 32 72" fill="none" style={{ filter: `drop-shadow(0 3px 8px rgba(0,0,0,0.35))` }}>
+                  <path d="M6 0H14V42L10 38L6 42V0Z" fill={th.accent} opacity="0.9"/>
+                  <path d="M18 0H26V42L22 38L18 42V0Z" fill={th.accentLight} opacity="0.7"/>
+                  <path d="M6 0H14V42L10 38L6 42V0Z" fill="url(#ribbonSheen)" opacity="0.3"/>
+                  <circle cx="16" cy="54" r="13" fill={th.accent} opacity="0.95"/>
+                  <circle cx="16" cy="54" r="10.5" fill="none" stroke={th.accentLight} strokeWidth="1" opacity="0.6"/>
+                  <text x="16" y="58" textAnchor="middle" fill="#fff" fontSize="11" fontWeight="800" fontFamily="'Tajawal', sans-serif">
+                    {type === 'day' ? '★' : type === 'week' ? '♛' : '✦'}
+                  </text>
+                  <defs>
+                    <linearGradient id="ribbonSheen" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#fff" stopOpacity="0"/>
+                      <stop offset="50%" stopColor="#fff" stopOpacity="0.5"/>
+                      <stop offset="100%" stopColor="#fff" stopOpacity="0"/>
+                    </linearGradient>
+                  </defs>
                 </svg>
               </div>
 
