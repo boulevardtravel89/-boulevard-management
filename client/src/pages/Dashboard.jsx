@@ -265,9 +265,24 @@ export default function Dashboard() {
         const CertificateCard = ({ emp, type, title, subtitle, msg, stats }) => {
           if (!emp) return null;
           const themes = {
-            day: { border: '#D4A517', borderLight: '#F5E6A3', bg: 'linear-gradient(170deg, #FFFDF5 0%, #FFF8E1 30%, #FFF3CD 70%, #FFFDF5 100%)', accent: '#B8860B', accentBg: 'linear-gradient(135deg, #D4A517 0%, #F5C842 100%)', ribbon: 'linear-gradient(135deg, #D4A517 0%, #E8B931 50%, #F5D060 100%)', star: '#D4A517', pattern: '#FDF6E3' },
-            week: { border: '#5B21B6', borderLight: '#C4B5FD', bg: 'linear-gradient(170deg, #FEFBFF 0%, #F5F3FF 30%, #EDE9FE 70%, #FEFBFF 100%)', accent: '#5B21B6', accentBg: 'linear-gradient(135deg, #6366f1 0%, #8B5CF6 100%)', ribbon: 'linear-gradient(135deg, #5B21B6 0%, #7C3AED 50%, #A78BFA 100%)', star: '#7C3AED', pattern: '#F5F3FF' },
-            month: { border: '#065F46', borderLight: '#6EE7B7', bg: 'linear-gradient(170deg, #F0FDF9 0%, #ECFDF5 30%, #D1FAE5 70%, #F0FDF9 100%)', accent: '#065F46', accentBg: 'linear-gradient(135deg, #059669 0%, #10B981 100%)', ribbon: 'linear-gradient(135deg, #065F46 0%, #059669 50%, #34D399 100%)', star: '#059669', pattern: '#ECFDF5' },
+            day: {
+              bg: 'linear-gradient(160deg, #0F1724 0%, #1B2838 40%, #1E2D42 70%, #162234 100%)',
+              accent: '#D4A517', accentLight: '#F5D060', accentDim: 'rgba(212,165,23,0.15)',
+              glow: 'rgba(212,165,23,0.08)', borderAccent: 'rgba(212,165,23,0.3)',
+              statBg: 'rgba(212,165,23,0.12)', statBorder: 'rgba(212,165,23,0.25)',
+            },
+            week: {
+              bg: 'linear-gradient(160deg, #1A1035 0%, #251A45 40%, #2D1F55 70%, #1E1540 100%)',
+              accent: '#A78BFA', accentLight: '#C4B5FD', accentDim: 'rgba(167,139,250,0.15)',
+              glow: 'rgba(167,139,250,0.08)', borderAccent: 'rgba(167,139,250,0.3)',
+              statBg: 'rgba(167,139,250,0.12)', statBorder: 'rgba(167,139,250,0.25)',
+            },
+            month: {
+              bg: 'linear-gradient(160deg, #0A1A17 0%, #122A22 40%, #163830 70%, #0E2420 100%)',
+              accent: '#34D399', accentLight: '#6EE7B7', accentDim: 'rgba(52,211,153,0.15)',
+              glow: 'rgba(52,211,153,0.08)', borderAccent: 'rgba(52,211,153,0.3)',
+              statBg: 'rgba(52,211,153,0.12)', statBorder: 'rgba(52,211,153,0.25)',
+            },
           };
           const th = themes[type];
           const initials = emp.name?.split(' ').map(w => w[0]).join('').slice(0, 2);
@@ -275,134 +290,154 @@ export default function Dashboard() {
           return (
             <div style={{
               background: th.bg, borderRadius: 20, position: 'relative', overflow: 'hidden',
-              border: `2px solid ${th.border}`, boxShadow: `0 8px 32px ${th.border}33, 0 2px 8px ${th.border}22`,
+              border: `1px solid ${th.borderAccent}`,
+              boxShadow: `0 12px 40px rgba(0,0,0,0.4), inset 0 1px 0 ${th.borderAccent}`,
             }}>
-              {/* Inner decorative border */}
-              <div style={{ position: 'absolute', inset: 6, border: `1px solid ${th.borderLight}`, borderRadius: 14, pointerEvents: 'none' }} />
+              {/* Subtle glow effect at top */}
+              <div style={{
+                position: 'absolute', top: -60, left: '50%', transform: 'translateX(-50%)',
+                width: 200, height: 120, borderRadius: '50%',
+                background: `radial-gradient(ellipse, ${th.glow} 0%, transparent 70%)`,
+                pointerEvents: 'none',
+              }} />
 
-              {/* Corner decorations */}
-              {['top-left','top-right','bottom-left','bottom-right'].map(pos => (
-                <div key={pos} style={{
-                  position: 'absolute',
-                  top: pos.includes('top') ? 10 : 'auto',
-                  bottom: pos.includes('bottom') ? 10 : 'auto',
-                  left: pos.includes('left') ? 10 : 'auto',
-                  right: pos.includes('right') ? 10 : 'auto',
-                  width: 24, height: 24, opacity: 0.4,
-                  borderTop: pos.includes('top') ? `2px solid ${th.border}` : 'none',
-                  borderBottom: pos.includes('bottom') ? `2px solid ${th.border}` : 'none',
-                  borderLeft: pos.includes('left') ? `2px solid ${th.border}` : 'none',
-                  borderRight: pos.includes('right') ? `2px solid ${th.border}` : 'none',
-                  borderRadius: pos === 'top-left' ? '8px 0 0 0' : pos === 'top-right' ? '0 8px 0 0' : pos === 'bottom-left' ? '0 0 0 8px' : '0 0 8px 0',
-                }} />
+              {/* Inner decorative border */}
+              <div style={{
+                position: 'absolute', inset: 8, border: `1px solid ${th.borderAccent}`,
+                borderRadius: 12, pointerEvents: 'none', opacity: 0.5,
+              }} />
+
+              {/* Corner ornaments */}
+              {[{t:12,l:12},{t:12,r:12},{b:12,l:12},{b:12,r:12}].map((p,i) => (
+                <div key={i} style={{
+                  position:'absolute', ...Object.fromEntries(Object.entries(p).map(([k,v])=>[{t:'top',b:'bottom',l:'left',r:'right'}[k],v])),
+                  color: th.accent, fontSize: 14, opacity: 0.35, lineHeight: 1,
+                }}>✦</div>
               ))}
 
-              {/* Ribbon header */}
-              <div style={{
-                background: th.ribbon, padding: '8px 20px', textAlign: 'center',
-                margin: '14px 14px 0', borderRadius: '12px 12px 0 0',
-              }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.85)', letterSpacing: 1, textTransform: 'uppercase' }}>
-                  {lang === 'ar' ? '✦ شهادة تقدير ✦' : '✦ Certificate of Appreciation ✦'}
-                </div>
-              </div>
+              <div style={{ padding: '20px 22px 22px', textAlign: 'center', position: 'relative' }}>
 
-              <div style={{ padding: '16px 20px 20px', textAlign: 'center' }}>
-                {/* Photo/Avatar with golden ring */}
-                <div style={{ position: 'relative', display: 'inline-block', marginBottom: 12 }}>
+                {/* Certificate header */}
+                <div style={{
+                  fontSize: 10, fontWeight: 600, letterSpacing: 3, textTransform: 'uppercase',
+                  color: th.accent, opacity: 0.7, marginBottom: 4,
+                }}>
+                  {lang === 'ar' ? 'شهادة تقدير' : 'Certificate of Appreciation'}
+                </div>
+
+                {/* Decorative top line */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 16 }}>
+                  <div style={{ width: 40, height: 1, background: `linear-gradient(90deg, transparent, ${th.accent})` }} />
+                  <div style={{ color: th.accent, fontSize: 10, opacity: 0.6 }}>✦</div>
+                  <div style={{ width: 40, height: 1, background: `linear-gradient(90deg, ${th.accent}, transparent)` }} />
+                </div>
+
+                {/* Photo/Avatar with premium ring */}
+                <div style={{ position: 'relative', display: 'inline-block', marginBottom: 14 }}>
                   <div style={{
-                    width: 80, height: 80, borderRadius: '50%',
-                    background: `conic-gradient(${th.border}, ${th.borderLight}, ${th.border}, ${th.borderLight}, ${th.border})`,
+                    width: 88, height: 88, borderRadius: '50%',
+                    background: `conic-gradient(from 0deg, ${th.accent}, ${th.accentLight}, ${th.accent}, ${th.accentDim}, ${th.accent})`,
                     padding: 3, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    boxShadow: `0 4px 16px ${th.border}44`,
+                    boxShadow: `0 0 24px ${th.glow}, 0 4px 12px rgba(0,0,0,0.3)`,
                   }}>
                     {emp.photo ? (
                       <img src={emp.photo} alt={emp.name} style={{
-                        width: 74, height: 74, borderRadius: '50%', objectFit: 'cover',
-                        border: '2px solid #fff',
+                        width: 82, height: 82, borderRadius: '50%', objectFit: 'cover',
+                        border: '2px solid rgba(0,0,0,0.3)',
                       }} />
                     ) : (
                       <div style={{
-                        width: 74, height: 74, borderRadius: '50%',
-                        background: emp.avatar_color || '#6366f1',
+                        width: 82, height: 82, borderRadius: '50%',
+                        background: `linear-gradient(135deg, ${emp.avatar_color || '#6366f1'}, ${emp.avatar_color || '#6366f1'}cc)`,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        color: '#fff', fontSize: 24, fontWeight: 800,
-                        border: '2px solid #fff',
+                        color: '#fff', fontSize: 26, fontWeight: 800, letterSpacing: 1,
+                        border: '2px solid rgba(0,0,0,0.2)',
                       }}>
                         {initials}
                       </div>
                     )}
                   </div>
-                  {/* Laurel/star decoration */}
-                  <div style={{ position: 'absolute', bottom: -4, left: '50%', transform: 'translateX(-50%)', fontSize: 20 }}>
+                  <div style={{
+                    position: 'absolute', bottom: -6, left: '50%', transform: 'translateX(-50%)',
+                    fontSize: 22, filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.4))',
+                  }}>
                     {type === 'day' ? '⭐' : type === 'week' ? '🏆' : '👑'}
                   </div>
                 </div>
 
                 {/* Title */}
                 <div style={{
-                  fontSize: 18, fontWeight: 800, color: th.accent,
-                  marginBottom: 2, fontFamily: 'serif',
+                  fontSize: 20, fontWeight: 800, color: th.accent,
+                  marginBottom: 2, letterSpacing: 0.5,
+                  textShadow: `0 0 20px ${th.glow}`,
                 }}>
                   {title}
                 </div>
 
-                {/* Decorative line */}
+                {/* Decorative separator */}
                 <div style={{
-                  width: 80, height: 2, margin: '6px auto 10px',
-                  background: `linear-gradient(90deg, transparent, ${th.border}, transparent)`,
+                  width: 60, height: 1, margin: '8px auto',
+                  background: `linear-gradient(90deg, transparent, ${th.accent}88, transparent)`,
                 }} />
 
                 {/* Employee name */}
                 <div style={{
-                  fontSize: 22, fontWeight: 800, color: '#1a1a2e',
-                  marginBottom: 4,
+                  fontSize: 24, fontWeight: 800, color: '#fff',
+                  marginBottom: 6, letterSpacing: 0.5,
+                  textShadow: '0 2px 8px rgba(0,0,0,0.3)',
                 }}>
                   {emp.name}
                 </div>
 
-                {/* Subtitle */}
+                {/* Subtitle badge */}
                 <div style={{
-                  display: 'inline-block', background: th.accentBg,
-                  padding: '3px 14px', borderRadius: 20,
-                  fontSize: 12, fontWeight: 700, color: '#fff', marginBottom: 10,
+                  display: 'inline-block',
+                  background: th.accentDim,
+                  border: `1px solid ${th.borderAccent}`,
+                  padding: '4px 16px', borderRadius: 20,
+                  fontSize: 12, fontWeight: 700, color: th.accent, marginBottom: 12,
                 }}>
                   {subtitle}
                 </div>
 
                 {/* Motivational text */}
                 <div style={{
-                  fontSize: 13, color: '#555', lineHeight: 1.6,
-                  padding: '8px 12px', background: th.pattern, borderRadius: 10,
-                  fontStyle: 'italic', marginBottom: 14,
-                  border: `1px solid ${th.borderLight}`,
+                  fontSize: 13, color: 'rgba(255,255,255,0.65)', lineHeight: 1.7,
+                  padding: '10px 14px',
+                  background: 'rgba(255,255,255,0.04)',
+                  borderRadius: 10, marginBottom: 16,
+                  border: '1px solid rgba(255,255,255,0.06)',
+                  fontStyle: 'italic',
                 }}>
-                  "{msg}"
+                  &ldquo;{msg}&rdquo;
                 </div>
 
                 {/* Stats */}
-                <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
                   {stats.filter(s => s.val > 0).map((s, i) => (
                     <div key={i} style={{
-                      background: '#fff', borderRadius: 10, padding: '6px 14px',
-                      textAlign: 'center', border: `1px solid ${th.borderLight}`,
-                      boxShadow: `0 2px 6px ${th.border}11`, minWidth: 60,
+                      background: th.statBg, borderRadius: 10, padding: '8px 16px',
+                      textAlign: 'center', border: `1px solid ${th.statBorder}`,
+                      minWidth: 65,
                     }}>
                       <div style={{ fontSize: 20, fontWeight: 800, color: th.accent }}>{s.val}</div>
-                      <div style={{ fontSize: 10, color: '#777', fontWeight: 600 }}>{s.label}</div>
+                      <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.45)', fontWeight: 600 }}>{s.label}</div>
                     </div>
                   ))}
                 </div>
 
                 {/* Company footer */}
                 <div style={{
-                  marginTop: 14, paddingTop: 10,
-                  borderTop: `1px solid ${th.borderLight}`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                  paddingTop: 12,
+                  borderTop: '1px solid rgba(255,255,255,0.08)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 }}>
-                  <img src="/logo.png" alt="" style={{ width: 20, height: 20, objectFit: 'contain', borderRadius: 4 }} />
-                  <span style={{ fontSize: 11, fontWeight: 700, color: th.accent }}>
-                    {lang === 'ar' ? 'بوليڤارد للرحلات' : 'Boulevard Travels'}
+                  <img src="/logo.png" alt="" style={{ width: 22, height: 22, objectFit: 'contain', borderRadius: 4, opacity: 0.9 }} />
+                  <span style={{
+                    fontSize: 13, fontWeight: 700, color: '#4F7CAC',
+                    letterSpacing: 1.5, textTransform: 'uppercase',
+                  }}>
+                    Boulevard Travels
                   </span>
                 </div>
               </div>
