@@ -177,12 +177,11 @@ export default function ClientForm() {
                     {expandedCountry === cs.country && (
                       <div style={{ background: '#F9FAFB' }}>
                         {cs.services.map(svc => {
-                          const fullValue = `${cs.country} - ${svc}`;
-                          const isSelected = form.service_type === fullValue;
+                          const isSelected = form.service_type === svc;
                           return (
                             <div
                               key={svc}
-                              onClick={() => { handleChange('service_type', fullValue); setShowServicePicker(false); setExpandedCountry(null); }}
+                              onClick={() => { handleChange('service_type', svc); setShowServicePicker(false); setExpandedCountry(null); }}
                               style={{ padding: '11px 16px', paddingInlineStart: 52, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', background: isSelected ? '#F0FDF4' : 'transparent' }}
                             >
                               <span style={{ fontSize: 14, color: isSelected ? '#166534' : 'var(--text)', fontWeight: isSelected ? 600 : 400 }}>{svc}</span>
