@@ -39,6 +39,11 @@ export const SERVICE_TYPES_EN = [
 ];
 
 export const COUNTRY_SERVICES = [
+  { country: 'حجز طيران وفندق', flag: '✈️🏨', services: [
+    'حجز طيران',
+    'حجز فندق',
+    'حجز طيران + فندق',
+  ]},
   { country: 'الامارات', flag: '🇦🇪', services: [
     'سياحة 30 يوم سفرة واحدة',
     'سياحة 60 يوم',
