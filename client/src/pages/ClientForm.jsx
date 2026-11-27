@@ -3,9 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
-import { getGovernoratesList, getStatusOptions, getServiceTypes } from '../utils/constants';
+import { getGovernoratesList, getStatusOptions, getServiceTypes, COUNTRY_SERVICES } from '../utils/constants';
 import { getCountryList, normalizeArabic } from '../utils/countries';
-import { Save, ArrowRight, ArrowLeft, Search } from 'lucide-react';
+import { Save, ArrowRight, ArrowLeft, Search, ChevronDown } from 'lucide-react';
 
 export default function ClientForm() {
   const { id } = useParams();
@@ -70,6 +70,9 @@ export default function ClientForm() {
   const [destSearch, setDestSearch] = useState('');
   const [showDestList, setShowDestList] = useState(false);
   const destRef = useRef(null);
+  const [showServicePicker, setShowServicePicker] = useState(false);
+  const [expandedCountry, setExpandedCountry] = useState(null);
+  const serviceRef = useRef(null);
 
   useEffect(() => {
     if (form.destination) setDestSearch(form.destination);
@@ -78,6 +81,7 @@ export default function ClientForm() {
   useEffect(() => {
     function handleClick(e) {
       if (destRef.current && !destRef.current.contains(e.target)) setShowDestList(false);
+      if (serviceRef.current && !serviceRef.current.contains(e.target)) { setShowServicePicker(false); setExpandedCountry(null); }
     }
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
@@ -146,12 +150,52 @@ export default function ClientForm() {
         </div>
 
         <div className="form-row">
-          <div className="form-group">
+          <div className="form-group" ref={serviceRef} style={{ position: 'relative' }}>
             <label className="form-label">{t('service_type')}</label>
-            <select className="form-select" value={form.service_type} onChange={e => handleChange('service_type', e.target.value)}>
-              <option value="">{t('choose_service')}</option>
-              {serviceTypes.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
+            <div
+              className="form-input"
+              onClick={() => { setShowServicePicker(!showServicePicker); setExpandedCountry(null); }}
+              style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 42, color: form.service_type ? 'var(--text)' : 'var(--text-light)' }}
+            >
+              <span>{form.service_type || (lang === 'ar' ? 'اختر نوع الخدمة' : 'Choose service')}</span>
+              <ChevronDown size={16} style={{ color: 'var(--text-light)', transform: showServicePicker ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+            </div>
+            {showServicePicker && (
+              <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 50, background: 'var(--card-bg, #fff)', border: '1px solid var(--border, #e0e0e0)', borderRadius: 12, maxHeight: 350, overflowY: 'auto', boxShadow: '0 8px 24px rgba(0,0,0,0.15)', marginTop: 4 }}>
+                {COUNTRY_SERVICES.map(cs => (
+                  <div key={cs.country}>
+                    <div
+                      onClick={() => setExpandedCountry(expandedCountry === cs.country ? null : cs.country)}
+                      style={{ padding: '12px 16px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-light, #f0f0f0)', background: expandedCountry === cs.country ? 'var(--primary-lighter, #EEF2FF)' : 'transparent' }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <span style={{ fontSize: 22 }}>{cs.flag}</span>
+                        <span style={{ fontWeight: 600, fontSize: 15 }}>{cs.country}</span>
+                      </div>
+                      <ChevronDown size={16} style={{ color: 'var(--text-light)', transform: expandedCountry === cs.country ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                    </div>
+                    {expandedCountry === cs.country && (
+                      <div style={{ background: '#F9FAFB' }}>
+                        {cs.services.map(svc => {
+                          const fullValue = `${cs.country} - ${svc}`;
+                          const isSelected = form.service_type === fullValue;
+                          return (
+                            <div
+                              key={svc}
+                              onClick={() => { handleChange('service_type', fullValue); setShowServicePicker(false); setExpandedCountry(null); }}
+                              style={{ padding: '11px 16px', paddingInlineStart: 52, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', background: isSelected ? '#F0FDF4' : 'transparent' }}
+                            >
+                              <span style={{ fontSize: 14, color: isSelected ? '#166534' : 'var(--text)', fontWeight: isSelected ? 600 : 400 }}>{svc}</span>
+                              {isSelected && <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><span style={{ color: '#fff', fontSize: 12 }}>&#10003;</span></span>}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <div className="form-group">
             <label className="form-label">{t('status_label')}</label>
