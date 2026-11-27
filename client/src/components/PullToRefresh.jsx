@@ -6,33 +6,37 @@ export default function PullToRefresh({ onRefresh, children }) {
   const [refreshing, setRefreshing] = useState(false);
   const startY = useRef(0);
   const isPulling = useRef(false);
+  const pullDistRef = useRef(0);
+  const refreshingRef = useRef(false);
+  const onRefreshRef = useRef(onRefresh);
   const containerRef = useRef(null);
 
   const THRESHOLD = 70;
 
-  const getScrollParent = useCallback(() => {
+  onRefreshRef.current = onRefresh;
+
+  useEffect(() => {
+    refreshingRef.current = refreshing;
+  }, [refreshing]);
+
+  const isAtTop = useCallback(() => {
     let el = containerRef.current;
     while (el) {
-      if (el.scrollTop > 0 || el.scrollHeight > el.clientHeight) {
-        const style = window.getComputedStyle(el);
-        if (style.overflowY === 'auto' || style.overflowY === 'scroll') return el;
+      const style = window.getComputedStyle(el);
+      if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
+        return el.scrollTop <= 1;
       }
       el = el.parentElement;
     }
-    return document.documentElement;
+    return document.documentElement.scrollTop <= 1;
   }, []);
-
-  const isAtTop = useCallback(() => {
-    const scrollEl = getScrollParent();
-    return scrollEl.scrollTop <= 1;
-  }, [getScrollParent]);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
     const handleStart = (e) => {
-      if (refreshing) return;
+      if (refreshingRef.current) return;
       if (isAtTop()) {
         startY.current = e.touches[0].clientY;
         isPulling.current = true;
@@ -40,18 +44,22 @@ export default function PullToRefresh({ onRefresh, children }) {
     };
 
     const handleMove = (e) => {
-      if (!isPulling.current || refreshing) return;
+      if (!isPulling.current || refreshingRef.current) return;
       if (!isAtTop()) {
         isPulling.current = false;
+        pullDistRef.current = 0;
         setPullDistance(0);
         return;
       }
       const diff = e.touches[0].clientY - startY.current;
       if (diff > 10) {
         e.preventDefault();
-        setPullDistance(Math.min(diff * 0.4, 100));
+        const dist = Math.min(diff * 0.4, 100);
+        pullDistRef.current = dist;
+        setPullDistance(dist);
       } else if (diff < 0) {
         isPulling.current = false;
+        pullDistRef.current = 0;
         setPullDistance(0);
       }
     };
@@ -59,15 +67,20 @@ export default function PullToRefresh({ onRefresh, children }) {
     const handleEnd = async () => {
       if (!isPulling.current) return;
       isPulling.current = false;
-      if (pullDistance >= THRESHOLD && !refreshing) {
+      const dist = pullDistRef.current;
+      if (dist >= THRESHOLD && !refreshingRef.current) {
         setRefreshing(true);
+        refreshingRef.current = true;
+        pullDistRef.current = 45;
         setPullDistance(45);
         try {
-          await onRefresh();
+          await onRefreshRef.current();
         } catch {}
-        await new Promise(r => setTimeout(r, 300));
+        await new Promise(r => setTimeout(r, 500));
         setRefreshing(false);
+        refreshingRef.current = false;
       }
+      pullDistRef.current = 0;
       setPullDistance(0);
     };
 
@@ -79,7 +92,7 @@ export default function PullToRefresh({ onRefresh, children }) {
       el.removeEventListener('touchmove', handleMove);
       el.removeEventListener('touchend', handleEnd);
     };
-  }, [refreshing, pullDistance, onRefresh, isAtTop]);
+  }, [isAtTop]);
 
   return (
     <div ref={containerRef} style={{ position: 'relative', minHeight: '100%' }}>
