@@ -255,6 +255,34 @@ export default function Layout() {
           <Outlet />
           </PullToRefresh>
         </div>
+
+        {/* Bottom Navigation - Glass */}
+        <nav className="bottom-nav">
+          <div className="bottom-nav-items">
+            {[
+              { path: '/', label: lang === 'ar' ? 'الرئيسية' : 'Home', icon: LayoutDashboard },
+              { path: '/clients', label: lang === 'ar' ? 'العملاء' : 'Clients', icon: Users },
+              { path: '/inbox', label: lang === 'ar' ? 'الرسائل' : 'Messages', icon: Inbox },
+              { path: '/followups', label: lang === 'ar' ? 'المتابعات' : 'Follow-ups', icon: CalendarClock },
+              ...(user?.role === 'owner' ? [{ path: '/team', label: lang === 'ar' ? 'الفريق' : 'Team', icon: UserCheck }] : []),
+            ].map(item => {
+              const Icon = item.icon;
+              const isActive = item.path === '/'
+                ? location.pathname === '/'
+                : location.pathname.startsWith(item.path);
+              return (
+                <button
+                  key={item.path}
+                  className={`bottom-nav-item ${isActive ? 'active' : ''}`}
+                  onClick={() => navigate(item.path)}
+                >
+                  <Icon size={22} strokeWidth={isActive ? 2.5 : 1.8} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </div>
     </div>
   );
