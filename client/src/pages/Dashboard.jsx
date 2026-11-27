@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
@@ -7,6 +7,147 @@ import { api } from '../utils/api';
 import { getGreeting, getStatusLabel, formatMoney, timeAgo } from '../utils/constants';
 import { Users, CalendarClock, DollarSign, TrendingUp, Plus, CheckCircle, Clock, AlertTriangle, UserCheck, BarChart3, MapPin, PieChart, XCircle, ChevronDown, ChevronUp, Trophy, Star, Award, Flame } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
+
+function CelebrationConfetti({ onDone }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const colors = [
+      '#D4A517', '#F5D060', '#FFD700', '#FFA500',
+      '#ff3b30', '#ff6b6b', '#A78BFA', '#C4B5FD',
+      '#34D399', '#6EE7B7', '#60A5FA', '#F472B6',
+      '#FBBF24', '#E879F9', '#fff', '#38BDF8',
+    ];
+
+    const shapes = [];
+    const totalPieces = 180;
+
+    for (let i = 0; i < totalPieces; i++) {
+      const isStarShape = Math.random() < 0.25;
+      shapes.push({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.6,
+        w: isStarShape ? 0 : 4 + Math.random() * 8,
+        h: isStarShape ? 0 : 8 + Math.random() * 14,
+        r: isStarShape ? 4 + Math.random() * 5 : 0,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rotation: Math.random() * 360,
+        rotSpeed: (Math.random() - 0.5) * 12,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 2 + Math.random() * 5,
+        swing: Math.random() * Math.PI * 2,
+        swingSpeed: 0.02 + Math.random() * 0.04,
+        isStar: isStarShape,
+        opacity: 1,
+      });
+    }
+
+    for (let i = 0; i < 30; i++) {
+      shapes.push({
+        x: Math.random() * canvas.width,
+        y: -10 - Math.random() * canvas.height * 0.3,
+        w: 2 + Math.random() * 3,
+        h: 2 + Math.random() * 3,
+        r: 0,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rotation: 0,
+        rotSpeed: 0,
+        vx: (Math.random() - 0.5) * 2,
+        vy: 1 + Math.random() * 2,
+        swing: Math.random() * Math.PI * 2,
+        swingSpeed: 0.01 + Math.random() * 0.02,
+        isStar: false,
+        isDot: true,
+        opacity: 0.7 + Math.random() * 0.3,
+      });
+    }
+
+    function drawStar(cx, cy, r, rot, color, alpha) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((rot * Math.PI) / 180);
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const angle = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+        const method = i === 0 ? 'moveTo' : 'lineTo';
+        ctx[method](Math.cos(angle) * r, Math.sin(angle) * r);
+      }
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    let startTime = Date.now();
+    let animId;
+
+    function animate() {
+      const elapsed = Date.now() - startTime;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let allDone = true;
+      const fadeStart = 1600;
+
+      for (const p of shapes) {
+        p.swing += p.swingSpeed;
+        p.x += p.vx + Math.sin(p.swing) * 1.5;
+        p.y += p.vy;
+        p.rotation += p.rotSpeed;
+
+        if (elapsed > fadeStart) {
+          p.opacity = Math.max(0, 1 - (elapsed - fadeStart) / 800);
+        }
+
+        if (p.y < canvas.height + 40 && p.opacity > 0) {
+          allDone = false;
+          if (p.isStar) {
+            drawStar(p.x, p.y, p.r, p.rotation, p.color, p.opacity);
+          } else if (p.isDot) {
+            ctx.globalAlpha = p.opacity;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.w, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+          } else {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rotation * Math.PI) / 180);
+            ctx.globalAlpha = p.opacity;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          }
+        }
+      }
+
+      ctx.globalAlpha = 1;
+
+      if (allDone || elapsed > 2800) {
+        cancelAnimationFrame(animId);
+        if (onDone) onDone();
+        return;
+      }
+      animId = requestAnimationFrame(animate);
+    }
+
+    animId = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(animId);
+  }, [onDone]);
+
+  return (
+    <canvas ref={canvasRef} style={{
+      position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh',
+      zIndex: 9999, pointerEvents: 'none',
+    }} />
+  );
+}
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -20,6 +161,8 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [showFollowupDetails, setShowFollowupDetails] = useState(false);
   const [topPerformers, setTopPerformers] = useState(null);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const confettiTriggered = useRef(false);
 
   useEffect(() => {
     loadData();
@@ -261,6 +404,18 @@ export default function Dashboard() {
         const hasMonth = showMonth && monthBest && (monthBest.new_clients > 0 || monthBest.followups_done > 0);
 
         if (!hasDay && !hasWeek && !hasMonth) return null;
+
+        if (!confettiTriggered.current) {
+          const todayKey = 'boulevard_confetti_' + now.toISOString().split('T')[0];
+          try {
+            if (!localStorage.getItem(todayKey)) {
+              localStorage.setItem(todayKey, '1');
+              confettiTriggered.current = true;
+              setTimeout(() => setShowConfetti(true), 400);
+            }
+          } catch {}
+          confettiTriggered.current = true;
+        }
 
         const CertificateCard = ({ emp, type, title, subtitle, msg, stats }) => {
           if (!emp) return null;
@@ -764,6 +919,8 @@ export default function Dashboard() {
           <Plus size={24} />
         </button>
       )}
+
+      {showConfetti && <CelebrationConfetti onDone={() => setShowConfetti(false)} />}
     </div>
   );
 }
