@@ -13,6 +13,7 @@ import Chat from './pages/Chat';
 import Team from './pages/Team';
 import Accounts from './pages/Accounts';
 import Settings from './pages/Settings';
+import Inbox from './pages/Inbox';
 
 function PrivateRoute({ children }) {
   const { user, loading } = useAuth();
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="chat/:userId" element={<Chat />} />
         <Route path="team" element={<Team />} />
         <Route path="accounts" element={<Accounts />} />
+        <Route path="inbox" element={<Inbox />} />
         <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>

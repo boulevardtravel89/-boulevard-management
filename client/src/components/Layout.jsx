@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings, Download } from 'lucide-react';
+import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings, Download, Inbox } from 'lucide-react';
 import { api } from '../utils/api';
 import PullToRefresh from './PullToRefresh';
 
@@ -69,6 +69,7 @@ export default function Layout() {
     owner: [
       { path: '/', label: t('home'), icon: LayoutDashboard },
       { path: '/clients', label: t('clients'), icon: Users },
+      { path: '/inbox', label: lang === 'ar' ? 'صندوق الرسائل' : 'Inbox', icon: Inbox },
       { path: '/followups', label: t('followups'), icon: CalendarClock },
       { path: '/accounts', label: t('accounts'), icon: Calculator },
       { path: '/team', label: t('team'), icon: UserCheck },
@@ -77,12 +78,14 @@ export default function Layout() {
     ],
     moderator: [
       { path: '/', label: t('home'), icon: LayoutDashboard },
+      { path: '/inbox', label: lang === 'ar' ? 'صندوق الرسائل' : 'Inbox', icon: Inbox },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
       { path: '/settings', label: t('settings'), icon: Settings },
     ],
     sales: [
       { path: '/', label: t('home'), icon: LayoutDashboard },
       { path: '/clients', label: t('my_clients'), icon: Users },
+      { path: '/inbox', label: lang === 'ar' ? 'صندوق الرسائل' : 'Inbox', icon: Inbox },
       { path: '/followups', label: t('followups'), icon: CalendarClock },
       { path: '/accounts', label: t('accounts'), icon: Calculator },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
@@ -98,6 +101,7 @@ export default function Layout() {
     '/chat': t('chat'),
     '/team': t('team_title'),
     '/accounts': t('accounts'),
+    '/inbox': lang === 'ar' ? 'صندوق الرسائل' : 'Inbox',
     '/settings': t('settings'),
   };
 

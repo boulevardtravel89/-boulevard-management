@@ -14,6 +14,7 @@ const followupRoutes = require('./routes/followups');
 const messageRoutes = require('./routes/messages');
 const webauthnRoutes = require('./routes/webauthn');
 const accountRoutes = require('./routes/accounts');
+const socialRoutes = require('./routes/social');
 
 const app = express();
 app.set('trust proxy', true);
@@ -32,6 +33,7 @@ app.use('/api/followups', followupRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/webauthn', webauthnRoutes);
 app.use('/api/accounts', accountRoutes);
+app.use('/api/social', socialRoutes);
 
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, '../client/dist')));

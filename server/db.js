@@ -167,6 +167,53 @@ async function initDatabase() {
 
   try { await pool.query("ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT 'cash'"); } catch(e) {}
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS social_conversations (
+      id SERIAL PRIMARY KEY,
+      platform TEXT NOT NULL CHECK(platform IN ('whatsapp', 'messenger', 'instagram')),
+      platform_contact_id TEXT NOT NULL,
+      contact_name TEXT,
+      contact_phone TEXT,
+      contact_profile_pic TEXT,
+      last_message TEXT,
+      last_message_at TIMESTAMPTZ,
+      unread_count INTEGER DEFAULT 0,
+      status TEXT DEFAULT 'open' CHECK(status IN ('open', 'assigned', 'closed')),
+      assigned_to INTEGER REFERENCES users(id),
+      client_id INTEGER REFERENCES clients(id),
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      UNIQUE(platform, platform_contact_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS social_messages (
+      id SERIAL PRIMARY KEY,
+      conversation_id INTEGER REFERENCES social_conversations(id) ON DELETE CASCADE,
+      platform_message_id TEXT,
+      direction TEXT NOT NULL CHECK(direction IN ('incoming', 'outgoing')),
+      content TEXT,
+      message_type TEXT DEFAULT 'text',
+      media_url TEXT,
+      sent_by INTEGER REFERENCES users(id),
+      is_read BOOLEAN DEFAULT FALSE,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS quick_replies (
+      id SERIAL PRIMARY KEY,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      category TEXT DEFAULT 'general',
+      created_by INTEGER REFERENCES users(id),
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_social_conv_platform ON social_conversations(platform);
+    CREATE INDEX IF NOT EXISTS idx_social_conv_assigned ON social_conversations(assigned_to);
+    CREATE INDEX IF NOT EXISTS idx_social_conv_status ON social_conversations(status);
+    CREATE INDEX IF NOT EXISTS idx_social_msg_conv ON social_messages(conversation_id);
+    CREATE INDEX IF NOT EXISTS idx_social_msg_created ON social_messages(created_at);
+  `);
+
   await db.run("UPDATE users SET name = 'Ahmed' WHERE LOWER(TRIM(name)) IN ('ahmed eid salem', 'احمد عيد سالم')");
   await db.run("UPDATE users SET is_active = TRUE WHERE name = 'Doha Hani' AND role = 'sales'");
   try {
