@@ -2,133 +2,125 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { RefreshCw } from 'lucide-react';
 
 export default function PullToRefresh({ onRefresh, children }) {
-  const [pullDistance, setPullDistance] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
+  const [visual, setVisual] = useState({ dist: 0, refreshing: false });
   const startY = useRef(0);
-  const isPulling = useRef(false);
-  const pullDistRef = useRef(0);
-  const refreshingRef = useRef(false);
+  const pulling = useRef(false);
+  const dist = useRef(0);
+  const busy = useRef(false);
   const onRefreshRef = useRef(onRefresh);
   const containerRef = useRef(null);
 
-  const THRESHOLD = 70;
+  const THRESHOLD = 60;
 
   onRefreshRef.current = onRefresh;
 
-  useEffect(() => {
-    refreshingRef.current = refreshing;
-  }, [refreshing]);
-
-  const isAtTop = useCallback(() => {
-    let el = containerRef.current;
-    while (el) {
-      const style = window.getComputedStyle(el);
-      if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
-        return el.scrollTop <= 1;
-      }
-      el = el.parentElement;
+  const isScrolledToTop = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return true;
+    let parent = el.parentElement;
+    while (parent) {
+      if (parent.scrollTop > 1) return false;
+      parent = parent.parentElement;
     }
-    return document.documentElement.scrollTop <= 1;
+    return document.documentElement.scrollTop <= 1 && document.body.scrollTop <= 1;
   }, []);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    const handleStart = (e) => {
-      if (refreshingRef.current) return;
-      if (isAtTop()) {
-        startY.current = e.touches[0].clientY;
-        isPulling.current = true;
-      }
-    };
+    function onTouchStart(e) {
+      if (busy.current) return;
+      if (!isScrolledToTop()) return;
+      startY.current = e.touches[0].clientY;
+      pulling.current = true;
+      dist.current = 0;
+    }
 
-    const handleMove = (e) => {
-      if (!isPulling.current || refreshingRef.current) return;
-      if (!isAtTop()) {
-        isPulling.current = false;
-        pullDistRef.current = 0;
-        setPullDistance(0);
+    function onTouchMove(e) {
+      if (!pulling.current || busy.current) return;
+      const dy = e.touches[0].clientY - startY.current;
+      if (dy < 0) {
+        pulling.current = false;
+        dist.current = 0;
+        setVisual({ dist: 0, refreshing: false });
         return;
       }
-      const diff = e.touches[0].clientY - startY.current;
-      if (diff > 10) {
+      if (dy > 5) {
         e.preventDefault();
-        const dist = Math.min(diff * 0.4, 100);
-        pullDistRef.current = dist;
-        setPullDistance(dist);
-      } else if (diff < 0) {
-        isPulling.current = false;
-        pullDistRef.current = 0;
-        setPullDistance(0);
+        dist.current = Math.min(dy * 0.45, 110);
+        setVisual({ dist: dist.current, refreshing: false });
       }
-    };
+    }
 
-    const handleEnd = async () => {
-      if (!isPulling.current) return;
-      isPulling.current = false;
-      const dist = pullDistRef.current;
-      if (dist >= THRESHOLD && !refreshingRef.current) {
-        setRefreshing(true);
-        refreshingRef.current = true;
-        pullDistRef.current = 45;
-        setPullDistance(45);
+    async function onTouchEnd() {
+      if (!pulling.current || busy.current) {
+        return;
+      }
+      pulling.current = false;
+      const d = dist.current;
+      dist.current = 0;
+
+      if (d >= THRESHOLD) {
+        busy.current = true;
+        setVisual({ dist: 50, refreshing: true });
         try {
           await onRefreshRef.current();
         } catch {}
-        await new Promise(r => setTimeout(r, 500));
-        setRefreshing(false);
-        refreshingRef.current = false;
+        await new Promise(r => setTimeout(r, 600));
+        busy.current = false;
+        setVisual({ dist: 0, refreshing: false });
+      } else {
+        setVisual({ dist: 0, refreshing: false });
       }
-      pullDistRef.current = 0;
-      setPullDistance(0);
-    };
+    }
 
-    el.addEventListener('touchstart', handleStart, { passive: true });
-    el.addEventListener('touchmove', handleMove, { passive: false });
-    el.addEventListener('touchend', handleEnd, { passive: true });
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
     return () => {
-      el.removeEventListener('touchstart', handleStart);
-      el.removeEventListener('touchmove', handleMove);
-      el.removeEventListener('touchend', handleEnd);
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, [isAtTop]);
+  }, [isScrolledToTop]);
+
+  const { dist: d, refreshing } = visual;
+  const showDist = refreshing ? 50 : d;
+  const isActive = d > 0 || refreshing;
 
   return (
     <div ref={containerRef} style={{ position: 'relative', minHeight: '100%' }}>
-      <div style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: pullDistance > 0 || refreshing ? Math.max(pullDistance, refreshing ? 45 : 0) : 0,
-        overflow: 'hidden',
-        transition: isPulling.current ? 'none' : 'height 0.3s ease',
-        zIndex: 10,
-      }}>
+      {isActive && (
         <div style={{
-          width: 36, height: 36, borderRadius: '50%',
-          background: '#fff',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          position: 'absolute', top: 0, left: 0, right: 0,
+          display: 'flex', justifyContent: 'center', alignItems: 'center',
+          height: showDist, overflow: 'hidden',
+          transition: pulling.current ? 'none' : 'height 0.3s ease',
+          zIndex: 10,
         }}>
-          <RefreshCw
-            size={20}
-            style={{
-              color: pullDistance >= THRESHOLD || refreshing ? '#22c55e' : 'var(--primary)',
-              transform: `rotate(${refreshing ? 0 : pullDistance * 4}deg)`,
-              animation: refreshing ? 'spin 0.8s linear infinite' : 'none',
-              transition: refreshing ? 'none' : 'color 0.2s',
-            }}
-          />
+          <div style={{
+            width: 38, height: 38, borderRadius: '50%',
+            background: '#fff',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.13)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <RefreshCw
+              size={20}
+              style={{
+                color: d >= THRESHOLD || refreshing ? '#22c55e' : 'var(--primary)',
+                transform: `rotate(${refreshing ? 0 : d * 3.5}deg)`,
+                animation: refreshing ? 'spin 0.7s linear infinite' : 'none',
+              }}
+            />
+          </div>
         </div>
-      </div>
+      )}
       <div style={{
-        transform: `translateY(${pullDistance > 0 || refreshing ? Math.max(pullDistance, refreshing ? 45 : 0) : 0}px)`,
-        transition: isPulling.current ? 'none' : 'transform 0.3s ease',
+        transform: isActive ? `translateY(${showDist}px)` : 'none',
+        transition: pulling.current ? 'none' : 'transform 0.3s ease',
       }}>
         {children}
       </div>
