@@ -308,19 +308,33 @@ export default function Dashboard() {
               }} />
 
               {/* Corner ornaments */}
-              {[{t:12,l:12},{t:12,r:12},{b:12,l:12},{b:12,r:12}].map((p,i) => (
+              {[{t:12,l:12},{b:12,l:12},{b:12,r:12}].map((p,i) => (
                 <div key={i} style={{
                   position:'absolute', ...Object.fromEntries(Object.entries(p).map(([k,v])=>[{t:'top',b:'bottom',l:'left',r:'right'}[k],v])),
                   color: th.accent, fontSize: 14, opacity: 0.35, lineHeight: 1,
                 }}>✦</div>
               ))}
 
+              {/* Logo badge - top right */}
+              <div style={{
+                position: 'absolute', top: 14, right: 14, zIndex: 2,
+                width: 42, height: 42, borderRadius: '50%',
+                background: 'rgba(255,255,255,0.08)',
+                backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+                border: `1px solid ${th.borderAccent}`,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                boxShadow: `0 2px 12px rgba(0,0,0,0.2), 0 0 16px ${th.glow}`,
+              }}>
+                <img src="/logo.png" alt="" style={{ width: 28, height: 28, objectFit: 'contain', borderRadius: '50%' }} />
+              </div>
+
               <div style={{ padding: '20px 22px 22px', textAlign: 'center', position: 'relative' }}>
 
                 {/* Certificate header */}
                 <div style={{
-                  fontSize: 10, fontWeight: 600, letterSpacing: 3, textTransform: 'uppercase',
+                  fontSize: 11, fontWeight: 700, letterSpacing: 3, textTransform: 'uppercase',
                   color: th.accent, opacity: 0.7, marginBottom: 4,
+                  fontFamily: "'Tajawal', 'Cairo', sans-serif",
                 }}>
                   {lang === 'ar' ? 'شهادة تقدير' : 'Certificate of Appreciation'}
                 </div>
@@ -367,8 +381,9 @@ export default function Dashboard() {
 
                 {/* Title */}
                 <div style={{
-                  fontSize: 20, fontWeight: 800, color: th.accent,
-                  marginBottom: 2, letterSpacing: 0.5,
+                  fontSize: 21, fontWeight: 900, color: th.accent,
+                  marginBottom: 2, letterSpacing: 0.3,
+                  fontFamily: "'Tajawal', 'Cairo', sans-serif",
                   textShadow: `0 0 20px ${th.glow}`,
                 }}>
                   {title}
@@ -383,7 +398,8 @@ export default function Dashboard() {
                 {/* Employee name */}
                 <div style={{
                   fontSize: 24, fontWeight: 800, color: '#fff',
-                  marginBottom: 6, letterSpacing: 0.5,
+                  marginBottom: 6, letterSpacing: 0.3,
+                  fontFamily: "'Tajawal', 'Cairo', sans-serif",
                   textShadow: '0 2px 8px rgba(0,0,0,0.3)',
                 }}>
                   {emp.name}
@@ -430,12 +446,12 @@ export default function Dashboard() {
                 <div style={{
                   paddingTop: 12,
                   borderTop: '1px solid rgba(255,255,255,0.08)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                  textAlign: 'center',
                 }}>
-                  <img src="/logo.png" alt="" style={{ width: 22, height: 22, objectFit: 'contain', borderRadius: 4, opacity: 0.9 }} />
                   <span style={{
-                    fontSize: 13, fontWeight: 700, color: '#4F7CAC',
-                    letterSpacing: 1.5, textTransform: 'uppercase',
+                    fontSize: 12, fontWeight: 700, color: '#4F7CAC',
+                    letterSpacing: 2, textTransform: 'uppercase',
+                    fontFamily: "'Tajawal', sans-serif",
                   }}>
                     Boulevard Travels
                   </span>
