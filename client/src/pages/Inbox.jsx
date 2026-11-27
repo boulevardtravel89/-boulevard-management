@@ -6,10 +6,55 @@ import { api } from '../utils/api';
 import { formatDate, timeAgo } from '../utils/constants';
 import { Send, UserPlus, MessageCircle, Zap, X, ChevronRight, ChevronLeft, Users, Phone } from 'lucide-react';
 
+const WhatsAppIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none">
+    <circle cx="16" cy="16" r="14" fill="#25D366"/>
+    <path d="M23.3 19.7c-.4-.2-2.3-1.1-2.7-1.3-.3-.1-.6-.2-.8.2s-1 1.2-1.2 1.5c-.2.3-.4.3-.8.1-.4-.2-1.6-.6-3.1-1.9-1.1-1-1.9-2.3-2.1-2.7-.2-.4 0-.6.2-.8.2-.2.4-.4.6-.7.2-.2.2-.4.4-.6.1-.3.1-.5 0-.7-.1-.2-.8-2.1-1.2-2.9-.3-.7-.6-.6-.9-.6h-.7c-.2 0-.7.1-1 .4-.4.4-1.4 1.3-1.4 3.2s1.4 3.7 1.6 4c.2.3 2.7 4.2 6.6 5.8.9.4 1.6.6 2.2.8.9.3 1.8.3 2.4.2.7-.1 2.3-.9 2.6-1.8.3-.9.3-1.7.2-1.8-.1-.2-.3-.3-.7-.4z" fill="#fff"/>
+  </svg>
+);
+
+const MessengerIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none">
+    <circle cx="16" cy="16" r="14" fill="#0084FF"/>
+    <path d="M16 8c-4.97 0-9 3.69-9 8.24 0 2.55 1.05 4.78 2.76 6.3.14.12.23.3.24.5l.05 1.56c.01.52.55.85 1.02.65l1.74-.77c.15-.07.31-.08.47-.04.83.23 1.7.35 2.62.35 4.97 0 9-3.69 9-8.24S20.97 8 16 8z" fill="#0084FF"/>
+    <path d="M11.4 20l2.36-3.74c.37-.6 1.17-.75 1.72-.32l1.88 1.4c.17.13.41.13.58 0l2.53-1.92c.34-.26.78.14.55.5l-2.36 3.74c-.37.6-1.17.75-1.72.32l-1.88-1.4c-.17-.13-.41-.13-.58 0l-2.53 1.92c-.34.26-.78-.14-.55-.5z" fill="#fff"/>
+  </svg>
+);
+
+const InstagramIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" fill="none">
+    <defs>
+      <linearGradient id="ig-bg" x1="0%" y1="100%" x2="100%" y2="0%">
+        <stop offset="0%" stopColor="#FFDC80"/>
+        <stop offset="20%" stopColor="#F77737"/>
+        <stop offset="45%" stopColor="#E4405F"/>
+        <stop offset="70%" stopColor="#C13584"/>
+        <stop offset="100%" stopColor="#833AB4"/>
+      </linearGradient>
+    </defs>
+    <rect x="2" y="2" width="28" height="28" rx="8" fill="url(#ig-bg)"/>
+    <circle cx="16" cy="16" r="5.5" stroke="#fff" strokeWidth="2.2" fill="none"/>
+    <circle cx="22.5" cy="9.5" r="1.5" fill="#fff"/>
+  </svg>
+);
+
+const PlatformIcon = ({ platform, size = 18 }) => {
+  if (platform === 'whatsapp') return <WhatsAppIcon size={size} />;
+  if (platform === 'messenger') return <MessengerIcon size={size} />;
+  if (platform === 'instagram') return <InstagramIcon size={size} />;
+  return null;
+};
+
+function formatBadge(count) {
+  if (!count || count <= 0) return null;
+  if (count > 999) return '999+';
+  return String(count);
+}
+
 const PLATFORM_INFO = {
-  whatsapp: { label: 'واتساب', labelEn: 'WhatsApp', color: '#25D366', icon: '💬' },
-  messenger: { label: 'ماسنجر', labelEn: 'Messenger', color: '#0084FF', icon: '💬' },
-  instagram: { label: 'إنستجرام', labelEn: 'Instagram', color: '#E4405F', icon: '📸' },
+  whatsapp: { label: 'واتساب', labelEn: 'WhatsApp', color: '#25D366' },
+  messenger: { label: 'ماسنجر', labelEn: 'Messenger', color: '#0084FF' },
+  instagram: { label: 'إنستجرام', labelEn: 'Instagram', color: '#E4405F' },
 };
 
 export default function Inbox() {
@@ -83,7 +128,7 @@ export default function Inbox() {
       setMessages(prev => [...prev, data.message]);
       setReplyText('');
       setConversations(prev => prev.map(c =>
-        c.id === selectedConv.id ? { ...c, last_message: replyText, last_message_at: new Date().toISOString() } : c
+        c.id === selectedConv.id ? { ...c, last_message: replyText, last_message_at: new Date().toISOString(), unread_count: 0 } : c
       ));
       setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
     } catch (err) {
@@ -123,6 +168,13 @@ export default function Inbox() {
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unread_count || 0), 0);
   const Arrow = isRTL ? ChevronLeft : ChevronRight;
 
+  const platformUnread = {};
+  Object.keys(PLATFORM_INFO).forEach(p => {
+    platformUnread[p] = conversations
+      .filter(c => c.platform === p)
+      .reduce((sum, c) => sum + (c.unread_count || 0), 0);
+  });
+
   return (
     <div style={{ display: 'flex', height: 'calc(100vh - 120px)', margin: '-20px', background: 'var(--bg)' }}>
       {/* Conversations List */}
@@ -145,20 +197,28 @@ export default function Inbox() {
                 color: !platformFilter ? '#fff' : 'var(--text)',
               }}>
               {lang === 'ar' ? 'الكل' : 'All'}
-              {totalUnread > 0 && <span style={{ marginInlineStart: 4, background: '#fff3', padding: '0 6px', borderRadius: 10, fontSize: 11 }}>{totalUnread}</span>}
+              {totalUnread > 0 && <span style={{ marginInlineStart: 4, background: 'rgba(255,255,255,0.25)', padding: '0 6px', borderRadius: 10, fontSize: 11 }}>{formatBadge(totalUnread)}</span>}
             </button>
             {Object.entries(PLATFORM_INFO).map(([key, info]) => {
-              const count = conversations.filter(c => c.platform === key && c.unread_count > 0).length;
+              const count = platformUnread[key] || 0;
               return (
                 <button key={key} onClick={() => setPlatformFilter(key === platformFilter ? '' : key)}
                   style={{
                     padding: '6px 12px', borderRadius: 20, border: 'none', fontSize: 13, fontWeight: 600,
-                    cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4,
+                    cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5,
                     background: platformFilter === key ? info.color : 'var(--bg)',
                     color: platformFilter === key ? '#fff' : 'var(--text)',
                   }}>
-                  {info.icon} {lang === 'ar' ? info.label : info.labelEn}
-                  {count > 0 && <span style={{ background: '#ff3b30', color: '#fff', padding: '0 6px', borderRadius: 10, fontSize: 11, marginInlineStart: 2 }}>{count}</span>}
+                  <PlatformIcon platform={key} size={16} />
+                  {lang === 'ar' ? info.label : info.labelEn}
+                  {count > 0 && (
+                    <span style={{
+                      background: '#ff3b30', color: '#fff', padding: '0 6px', borderRadius: 10,
+                      fontSize: 11, fontWeight: 700, marginInlineStart: 2, minWidth: 18, textAlign: 'center',
+                    }}>
+                      {formatBadge(count)}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -183,6 +243,7 @@ export default function Inbox() {
             conversations.filter(c => !platformFilter || c.platform === platformFilter).map(conv => {
               const pInfo = PLATFORM_INFO[conv.platform] || {};
               const isSelected = selectedConv?.id === conv.id;
+              const badge = formatBadge(conv.unread_count);
               return (
                 <div key={conv.id} onClick={() => selectConversation(conv)}
                   style={{
@@ -199,11 +260,13 @@ export default function Inbox() {
                       {conv.contact_name?.[0]?.toUpperCase() || '?'}
                     </div>
                     <div style={{
-                      position: 'absolute', bottom: -2, right: -2, width: 18, height: 18,
-                      borderRadius: '50%', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 10, border: '1.5px solid #fff',
+                      position: 'absolute', bottom: -3, right: -3,
+                      width: 20, height: 20, borderRadius: '50%',
+                      background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      border: '2px solid #fff',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
                     }}>
-                      {conv.platform === 'whatsapp' ? '📱' : conv.platform === 'messenger' ? '💬' : '📸'}
+                      <PlatformIcon platform={conv.platform} size={16} />
                     </div>
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -231,9 +294,15 @@ export default function Inbox() {
                       )}
                     </div>
                   </div>
-                  {conv.unread_count > 0 && (
-                    <div style={{ background: '#ff3b30', color: '#fff', borderRadius: '50%', width: 22, height: 22, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
-                      {conv.unread_count}
+                  {badge && (
+                    <div style={{
+                      background: '#ff3b30', color: '#fff',
+                      borderRadius: badge.length > 2 ? 12 : '50%',
+                      minWidth: 22, height: 22, padding: badge.length > 2 ? '0 7px' : 0,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: badge.length > 2 ? 10 : 12, fontWeight: 700, flexShrink: 0,
+                    }}>
+                      {badge}
                     </div>
                   )}
                 </div>
@@ -259,17 +328,28 @@ export default function Inbox() {
               <button onClick={() => setShowMobileList(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: window.innerWidth <= 768 ? 'block' : 'none' }}>
                 {isRTL ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
               </button>
-              <div style={{
-                width: 38, height: 38, borderRadius: '50%',
-                background: PLATFORM_INFO[selectedConv.platform]?.color || '#ccc',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#fff', fontSize: 16, fontWeight: 700, flexShrink: 0,
-              }}>
-                {selectedConv.contact_name?.[0]?.toUpperCase() || '?'}
+              <div style={{ position: 'relative', flexShrink: 0 }}>
+                <div style={{
+                  width: 38, height: 38, borderRadius: '50%',
+                  background: PLATFORM_INFO[selectedConv.platform]?.color || '#ccc',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: '#fff', fontSize: 16, fontWeight: 700,
+                }}>
+                  {selectedConv.contact_name?.[0]?.toUpperCase() || '?'}
+                </div>
+                <div style={{
+                  position: 'absolute', bottom: -2, right: -2,
+                  width: 18, height: 18, borderRadius: '50%',
+                  background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  border: '1.5px solid #fff', boxShadow: '0 1px 2px rgba(0,0,0,0.1)',
+                }}>
+                  <PlatformIcon platform={selectedConv.platform} size={14} />
+                </div>
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 700, fontSize: 15 }}>{selectedConv.contact_name}</div>
-                <div style={{ fontSize: 12, color: PLATFORM_INFO[selectedConv.platform]?.color, fontWeight: 600 }}>
+                <div style={{ fontSize: 12, color: PLATFORM_INFO[selectedConv.platform]?.color, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <PlatformIcon platform={selectedConv.platform} size={12} />
                   {lang === 'ar' ? PLATFORM_INFO[selectedConv.platform]?.label : PLATFORM_INFO[selectedConv.platform]?.labelEn}
                   {selectedConv.contact_phone && <span style={{ color: 'var(--text-light)', marginInlineStart: 8 }} dir="ltr">{selectedConv.contact_phone}</span>}
                 </div>

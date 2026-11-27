@@ -315,22 +315,30 @@ export default function Dashboard() {
                 }}>✦</div>
               ))}
 
-              {/* Logo badge - top right */}
-              <div style={{ position: 'absolute', top: 14, right: 14, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div style={{
-                  width: 42, height: 42, borderRadius: '50%',
-                  background: '#fff',
-                  border: `1.5px solid ${th.borderAccent}`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  boxShadow: `0 2px 12px rgba(0,0,0,0.25), 0 0 16px ${th.glow}`,
-                }}>
-                  <img src="/logo.png" alt="" style={{ width: 36, height: 36, objectFit: 'contain', borderRadius: '50%' }} />
+              {/* Logo badge with trophy - top right */}
+              <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <div style={{
+                    width: 44, height: 44, borderRadius: '50%',
+                    background: '#ffffff',
+                    border: `2px solid ${th.accent}`,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    boxShadow: `0 3px 14px rgba(0,0,0,0.3), 0 0 20px ${th.glow}`,
+                  }}>
+                    <img src="/logo.png" alt="" style={{ width: 38, height: 38, objectFit: 'contain', borderRadius: '50%' }} />
+                  </div>
+                  <div style={{ display: 'flex', gap: 1, marginTop: 2 }}>
+                    <span style={{ fontSize: 9, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.6))' }}>★</span>
+                    <span style={{ fontSize: 11, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.6))', marginTop: -2 }}>★</span>
+                    <span style={{ fontSize: 9, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.6))' }}>★</span>
+                  </div>
                 </div>
-                <div style={{ display: 'flex', gap: 2, marginTop: 3 }}>
-                  <span style={{ fontSize: 10, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.5))' }}>★</span>
-                  <span style={{ fontSize: 12, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.5))', marginTop: -1 }}>★</span>
-                  <span style={{ fontSize: 10, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.5))' }}>★</span>
-                </div>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{ filter: `drop-shadow(0 2px 6px ${th.glow})` }}>
+                  <path d="M5 3h14c0 0 1 0 1 1v3c0 2.5-2 4.5-4 5-.3.1-.6.2-.8.2C14.4 13.3 13.3 14 12 14s-2.4-.7-3.2-1.8c-.2 0-.5-.1-.8-.2-2-.5-4-2.5-4-5V4c0-1 1-1 1-1z" fill={th.accent} opacity="0.9"/>
+                  <path d="M8.5 14.5L8 18h8l-.5-3.5" stroke={th.accent} strokeWidth="1.2" fill="none"/>
+                  <rect x="7" y="18" width="10" height="2.5" rx="1" fill={th.accent} opacity="0.85"/>
+                  <path d="M3.5 7H2c-.5 0-1-.5-1-1s.5-1 1-1h1.5M20.5 7H22c.5 0 1-.5 1-1s-.5-1-1-1h-1.5" stroke={th.accentLight} strokeWidth="0.8" fill="none" opacity="0.6"/>
+                </svg>
               </div>
 
               <div style={{ padding: '20px 22px 22px', textAlign: 'center', position: 'relative' }}>
