@@ -69,8 +69,8 @@ router.get('/today-followups', authenticate, async (req, res) => {
         FROM follow_ups f
         JOIN clients c ON f.client_id = c.id
         JOIN users u ON f.user_id = u.id
-        WHERE f.follow_up_date = CURRENT_DATE AND f.is_completed = FALSE
-        ORDER BY u.name, c.name
+        WHERE f.follow_up_date = CURRENT_DATE
+        ORDER BY f.is_completed ASC, u.name, c.name
       `);
     } else {
       followups = await db.all(`

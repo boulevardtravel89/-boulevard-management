@@ -5,7 +5,7 @@ import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getGreeting, getStatusLabel, formatMoney, timeAgo } from '../utils/constants';
-import { Users, CalendarClock, DollarSign, TrendingUp, Plus, CheckCircle, Clock, AlertTriangle, UserCheck, BarChart3, MapPin, PieChart } from 'lucide-react';
+import { Users, CalendarClock, DollarSign, TrendingUp, Plus, CheckCircle, Clock, AlertTriangle, UserCheck, BarChart3, MapPin, PieChart, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
 
 export default function Dashboard() {
@@ -18,6 +18,7 @@ export default function Dashboard() {
   const [teamStatus, setTeamStatus] = useState([]);
   const [dashStats, setDashStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showFollowupDetails, setShowFollowupDetails] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -55,7 +56,11 @@ export default function Dashboard() {
   async function completeFollowup(id) {
     try {
       await api.patch(`/followups/${id}`, { is_completed: true });
-      setTodayFollowups(prev => prev.filter(f => f.id !== id));
+      if (user.role === 'owner') {
+        setTodayFollowups(prev => prev.map(f => f.id === id ? { ...f, is_completed: true } : f));
+      } else {
+        setTodayFollowups(prev => prev.filter(f => f.id !== id));
+      }
     } catch (err) {
       console.error(err);
     }
@@ -80,12 +85,12 @@ export default function Dashboard() {
         </p>
       </div>
 
-      {todayFollowups.length > 0 && (
+      {todayFollowups.filter(f => !f.is_completed).length > 0 && (
         <div className="alarm-banner">
           <AlertTriangle size={22} color="var(--warning)" />
           <div>
             <strong>{t('today_followups_alert')}</strong>
-            <span style={{ marginInlineStart: 8 }}>{t('you_have')} {todayFollowups.length} {t('followups_required')}</span>
+            <span style={{ marginInlineStart: 8 }}>{t('you_have')} {todayFollowups.filter(f => !f.is_completed).length} {t('followups_required')}</span>
           </div>
         </div>
       )}
@@ -96,10 +101,15 @@ export default function Dashboard() {
           <div className="stat-value">{stats?.total || 0}</div>
           <div className="stat-label">{t('total_clients')}</div>
         </div>
-        <div className="stat-card">
+        <div className="stat-card" onClick={() => setShowFollowupDetails(!showFollowupDetails)} style={{ cursor: 'pointer', position: 'relative' }}>
           <div className="stat-icon" style={{ background: 'var(--warning-light)', color: 'var(--warning)' }}><CalendarClock size={22} /></div>
-          <div className="stat-value">{stats?.today_followups || todayFollowups.length}</div>
+          <div className="stat-value">{todayFollowups.length}</div>
           <div className="stat-label">{t('today_followups')}</div>
+          {user.role === 'owner' && todayFollowups.length > 0 && (
+            <div style={{ position: 'absolute', top: 8, left: 8 }}>
+              {showFollowupDetails ? <ChevronUp size={16} color="var(--text-light)" /> : <ChevronDown size={16} color="var(--text-light)" />}
+            </div>
+          )}
         </div>
         <div className="stat-card">
           <div className="stat-icon" style={{ background: 'var(--success-light)', color: 'var(--success)' }}><DollarSign size={22} /></div>
@@ -112,6 +122,64 @@ export default function Dashboard() {
           <div className="stat-label">{t('this_month_clients')}</div>
         </div>
       </div>
+
+      {/* Follow-up Details Panel - Owner */}
+      {user.role === 'owner' && showFollowupDetails && todayFollowups.length > 0 && (
+        <div className="card" style={{ marginBottom: 20 }}>
+          <div className="card-header">
+            <h3 style={{ fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <CalendarClock size={18} style={{ color: 'var(--warning)' }} />
+              {lang === 'ar' ? 'متابعات اليوم' : "Today's Follow-ups"}
+              <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-light)', marginInlineStart: 4 }}>
+                ({todayFollowups.filter(f => f.is_completed).length}/{todayFollowups.length} {lang === 'ar' ? 'تم' : 'done'})
+              </span>
+            </h3>
+          </div>
+          <div style={{ padding: 0 }}>
+            {todayFollowups.map(f => (
+              <div key={f.id} style={{
+                display: 'flex', alignItems: 'center', gap: 12, padding: '10px 20px',
+                borderBottom: '1px solid var(--border-light)',
+                background: f.is_completed ? 'rgba(34,197,94,0.04)' : 'transparent',
+              }}>
+                <div style={{
+                  width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: f.is_completed ? '#DCFCE7' : '#FEE2E2',
+                }}>
+                  {f.is_completed
+                    ? <CheckCircle size={18} color="#22c55e" />
+                    : <XCircle size={18} color="#ef4444" />
+                  }
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, fontSize: 14 }}>{f.client_name}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-light)', display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+                    {f.assigned_to_name && (
+                      <span style={{ color: 'var(--primary)' }}>
+                        <UserCheck size={12} style={{ verticalAlign: 'middle' }} /> {f.assigned_to_name}
+                      </span>
+                    )}
+                    {f.reason && <span>• {f.reason}</span>}
+                  </div>
+                </div>
+                <div style={{
+                  fontWeight: 700, fontSize: 13, padding: '4px 12px', borderRadius: 20,
+                  background: f.is_completed ? '#DCFCE7' : '#FEE2E2',
+                  color: f.is_completed ? '#16a34a' : '#dc2626',
+                }}>
+                  {f.is_completed ? (lang === 'ar' ? 'تم' : 'Done') : (lang === 'ar' ? 'لا' : 'No')}
+                </div>
+                {!f.is_completed && (
+                  <button className="btn btn-success btn-sm" onClick={() => completeFollowup(f.id)} style={{ padding: '4px 8px' }}>
+                    <CheckCircle size={14} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Owner Charts Section */}
       {user.role === 'owner' && dashStats && (
@@ -263,14 +331,14 @@ export default function Dashboard() {
             <button className="btn btn-outline btn-sm" onClick={() => navigate('/followups')}>{t('view_all')}</button>
           </div>
           <div className="card-body" style={{ padding: 0 }}>
-            {todayFollowups.length === 0 ? (
+            {todayFollowups.filter(f => !f.is_completed).length === 0 ? (
               <div className="empty-state" style={{ padding: 32 }}>
                 <CheckCircle size={36} color="var(--success)" />
                 <h3>{t('no_followups_today')}</h3>
                 <p>{t('well_done')}</p>
               </div>
             ) : (
-              todayFollowups.slice(0, 8).map(f => (
+              todayFollowups.filter(f => !f.is_completed).slice(0, 8).map(f => (
                 <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 20px', borderBottom: '1px solid var(--border-light)' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{f.client_name}</div>
