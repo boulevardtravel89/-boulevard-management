@@ -316,16 +316,21 @@ export default function Dashboard() {
               ))}
 
               {/* Logo badge - top right */}
-              <div style={{
-                position: 'absolute', top: 14, right: 14, zIndex: 2,
-                width: 42, height: 42, borderRadius: '50%',
-                background: 'rgba(255,255,255,0.08)',
-                backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-                border: `1px solid ${th.borderAccent}`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                boxShadow: `0 2px 12px rgba(0,0,0,0.2), 0 0 16px ${th.glow}`,
-              }}>
-                <img src="/logo.png" alt="" style={{ width: 28, height: 28, objectFit: 'contain', borderRadius: '50%' }} />
+              <div style={{ position: 'absolute', top: 14, right: 14, zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                <div style={{
+                  width: 42, height: 42, borderRadius: '50%',
+                  background: '#fff',
+                  border: `1.5px solid ${th.borderAccent}`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  boxShadow: `0 2px 12px rgba(0,0,0,0.25), 0 0 16px ${th.glow}`,
+                }}>
+                  <img src="/logo.png" alt="" style={{ width: 36, height: 36, objectFit: 'contain', borderRadius: '50%' }} />
+                </div>
+                <div style={{ display: 'flex', gap: 2, marginTop: 3 }}>
+                  <span style={{ fontSize: 10, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.5))' }}>★</span>
+                  <span style={{ fontSize: 12, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.5))', marginTop: -1 }}>★</span>
+                  <span style={{ fontSize: 10, color: '#D4A517', filter: 'drop-shadow(0 1px 2px rgba(212,165,23,0.5))' }}>★</span>
+                </div>
               </div>
 
               <div style={{ padding: '20px 22px 22px', textAlign: 'center', position: 'relative' }}>
