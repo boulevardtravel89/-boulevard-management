@@ -21,7 +21,8 @@
   <meta name="msapplication-TileImage" content="/logo.png" />
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root"><div style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f8fafc"><img src="/logo.png" alt="" width="64" height="64" style="border-radius:16px;animation:pulse 1s ease-in-out infinite alternate"></div></div>
+  <style>@keyframes pulse{from{opacity:.6;transform:scale(.95)}to{opacity:1;transform:scale(1)}}</style>
   <script type="module" src="/src/main.jsx"></script>
   <script>
     if ('serviceWorker' in navigator) {

@@ -4,17 +4,32 @@ import { api } from '../utils/api';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(() => {
+    try {
+      const cached = localStorage.getItem('boulevard_user');
+      return cached ? JSON.parse(cached) : null;
+    } catch { return null; }
+  });
+  const [loading, setLoading] = useState(() => {
+    return !localStorage.getItem('boulevard_user') && !!localStorage.getItem('boulevard_token');
+  });
 
   useEffect(() => {
     const token = localStorage.getItem('boulevard_token');
     if (token) {
       api.get('/auth/me')
-        .then(data => setUser(data.user))
-        .catch(() => localStorage.removeItem('boulevard_token'))
+        .then(data => {
+          setUser(data.user);
+          try { localStorage.setItem('boulevard_user', JSON.stringify(data.user)); } catch {}
+        })
+        .catch(() => {
+          localStorage.removeItem('boulevard_token');
+          localStorage.removeItem('boulevard_user');
+          setUser(null);
+        })
         .finally(() => setLoading(false));
     } else {
+      localStorage.removeItem('boulevard_user');
       setLoading(false);
     }
   }, []);
@@ -22,6 +37,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => {
     const data = await api.post('/auth/login', { email, password });
     localStorage.setItem('boulevard_token', data.token);
+    try { localStorage.setItem('boulevard_user', JSON.stringify(data.user)); } catch {}
     setUser(data.user);
     return data.user;
   }, []);
@@ -37,6 +53,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     localStorage.removeItem('boulevard_token');
+    localStorage.removeItem('boulevard_user');
     setUser(null);
   }, []);
 
