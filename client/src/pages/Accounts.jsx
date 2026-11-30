@@ -4,7 +4,8 @@ import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatMoney, formatDate } from '../utils/constants';
-import { Calculator, Plus, ChevronDown, ChevronUp, Trash2, X, Wallet, TrendingUp, Clock, Lock, DollarSign, ArrowUpDown, Users } from 'lucide-react';
+import { Calculator, Plus, ChevronDown, ChevronUp, Trash2, X, Wallet, TrendingUp, Clock, Lock, DollarSign, ArrowUpDown, Users, Tag, Check } from 'lucide-react';
+import { COUNTRY_SERVICES } from '../utils/constants';
 
 export default function Accounts() {
   const { user } = useAuth();
@@ -24,6 +25,8 @@ export default function Accounts() {
   const [payForm, setPayForm] = useState({ amount: '', payment_method: 'cash', payment_date: '', notes: '' });
   const [costForm, setCostForm] = useState({ amount: '', description: '', payment_date: '', notes: '' });
   const [saving, setSaving] = useState(false);
+  const [servicePrices, setServicePrices] = useState({});
+  const [savingPrice, setSavingPrice] = useState(null);
 
   useEffect(() => { loadAccounts(); }, [dataVersion]);
 
@@ -45,6 +48,27 @@ export default function Accounts() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function loadServicePrices() {
+    try {
+      const data = await api.get('/accounts/service-prices');
+      const map = {};
+      for (const p of data.prices) {
+        map[`${p.country}|||${p.service_name}`] = p.cost_price;
+      }
+      setServicePrices(map);
+    } catch (err) { console.error(err); }
+  }
+
+  async function saveServicePrice(country, serviceName, price) {
+    const key = `${country}|||${serviceName}`;
+    setSavingPrice(key);
+    try {
+      await api.post('/accounts/service-prices', { country, service_name: serviceName, cost_price: parseFloat(price) || 0 });
+      setServicePrices(prev => ({ ...prev, [key]: parseFloat(price) || 0 }));
+    } catch (err) { console.error(err); }
+    finally { setSavingPrice(null); }
   }
 
   async function openPaymentHistory(clientId) {
@@ -106,6 +130,9 @@ export default function Accounts() {
           </button>
           <button onClick={() => setTab('owner')} style={{ flex: 1, padding: '10px 16px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600, background: tab === 'owner' ? '#fff' : 'transparent', color: tab === 'owner' ? 'var(--primary)' : 'var(--text-light)', boxShadow: tab === 'owner' ? 'var(--shadow-sm)' : 'none', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <Lock size={16} /> {t('owner_accounts')}
+          </button>
+          <button onClick={() => { setTab('pricing'); loadServicePrices(); }} style={{ flex: 1, padding: '10px 16px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600, background: tab === 'pricing' ? '#fff' : 'transparent', color: tab === 'pricing' ? '#D97706' : 'var(--text-light)', boxShadow: tab === 'pricing' ? 'var(--shadow-sm)' : 'none', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <Tag size={16} /> {lang === 'ar' ? 'تسعير الخدمات' : 'Service Pricing'}
           </button>
         </div>
       )}
@@ -299,11 +326,11 @@ export default function Accounts() {
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
                         <thead><tr style={{ background: 'var(--bg)' }}>
                           <th style={thStyle}>{t('client_name')}</th>
-                          <th style={thStyle}>{t('destination')}</th>
-                          <th style={thStyle}>{t('total_service_cost')}</th>
+                          <th style={thStyle}>{lang === 'ar' ? 'الخدمة' : 'Service'}</th>
+                          <th style={thStyle}>{lang === 'ar' ? 'سعر البيع' : 'Sell Price'}</th>
                           <th style={thStyle}>{t('client_paid')}</th>
-                          <th style={thStyle}>{t('client_remaining_label')}</th>
-                          <th style={thStyle}>{t('my_costs')}</th>
+                          <th style={thStyle}>{lang === 'ar' ? 'تكلفة الخدمة' : 'Service Cost'}</th>
+                          <th style={thStyle}>{lang === 'ar' ? 'مصاريف اضافية' : 'Extra Costs'}</th>
                           <th style={thStyle}>{t('profit')}</th>
                           <th style={thStyle}>%</th>
                           <th style={thStyle}></th>
@@ -314,11 +341,16 @@ export default function Accounts() {
                             return (
                             <tr key={c.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
                               <td style={tdStyle}><div style={{ fontWeight: 600 }}>{c.name}</div><div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.phone}</div></td>
-                              <td style={tdStyle}>{c.destination || '-'}</td>
+                              <td style={tdStyle}>
+                                <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.destination || '-'}</div>
+                                <div style={{ fontSize: 12, fontWeight: 600 }}>{c.service_type || '-'}</div>
+                              </td>
                               <td style={tdStyle}>{formatMoney(c.total_amount, lang)}</td>
                               <td style={{ ...tdStyle, color: '#22c55e', fontWeight: 600 }}>{formatMoney(c.client_paid, lang)}</td>
-                              <td style={{ ...tdStyle, color: c.client_remaining > 0 ? '#e25b5b' : '#22c55e', fontWeight: 600 }}>{formatMoney(c.client_remaining, lang)}</td>
-                              <td style={{ ...tdStyle, color: '#f59e0b', fontWeight: 600 }}>{formatMoney(c.owner_cost, lang)}</td>
+                              <td style={{ ...tdStyle, color: c.service_cost > 0 ? '#D97706' : 'var(--text-lighter)', fontWeight: 600 }}>
+                                {c.service_cost > 0 ? formatMoney(c.service_cost, lang) : <span style={{ fontSize: 11 }}>{lang === 'ar' ? 'غير مسعّر' : 'Not priced'}</span>}
+                              </td>
+                              <td style={{ ...tdStyle, color: '#f59e0b', fontWeight: 600 }}>{c.extra_costs > 0 ? formatMoney(c.extra_costs, lang) : '0'}</td>
                               <td style={{ ...tdStyle, fontWeight: 700, color: c.profit >= 0 ? '#22c55e' : '#e25b5b' }}>{formatMoney(c.profit, lang)}</td>
                               <td style={tdStyle}><span style={{ background: profitPct >= 0 ? '#dcfce7' : '#fef2f2', color: profitPct >= 0 ? '#166534' : '#991b1b', padding: '2px 8px', borderRadius: 10, fontWeight: 700, fontSize: 12 }}>{profitPct}%</span></td>
                               <td style={tdStyle}>
@@ -338,6 +370,53 @@ export default function Accounts() {
               </div>
             );
           })}
+        </>
+      )}
+
+      {/* ========== PRICING TAB ========== */}
+      {tab === 'pricing' && (
+        <>
+          <div style={{ marginBottom: 16, padding: '12px 16px', background: '#FEF3C7', borderRadius: 10, fontSize: 13, color: '#92400E', lineHeight: 1.6 }}>
+            {lang === 'ar'
+              ? 'سعّر كل خدمة بالتكلفة اللي عليك انت. لما الموظف يسجل عميل بخدمة معينة، النظام هيحسب صافي الربح تلقائي = اللي العميل دفعه - تكلفة الخدمة عليك. الموظفين مش هيشوفوا الأسعار دي.'
+              : 'Set your cost for each service. When an employee registers a client with a service, the system auto-calculates profit = client paid - your cost. Employees cannot see these prices.'}
+          </div>
+          {COUNTRY_SERVICES.map(cs => (
+            <div key={cs.country} className="card" style={{ marginBottom: 16, overflow: 'hidden' }}>
+              <div style={{ padding: '12px 16px', background: 'var(--bg)', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 20 }}>{cs.flag}</span>
+                <span style={{ fontWeight: 700, fontSize: 15 }}>{cs.country}</span>
+              </div>
+              <div style={{ padding: 0 }}>
+                {cs.services.map(svc => {
+                  const key = `${cs.country}|||${svc}`;
+                  const currentPrice = servicePrices[key] || 0;
+                  return (
+                    <div key={svc} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid var(--border-light)' }}>
+                      <div style={{ flex: 1, fontSize: 14, fontWeight: 500 }}>{svc}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <input
+                          type="number"
+                          defaultValue={currentPrice || ''}
+                          placeholder="0"
+                          dir="ltr"
+                          style={{ width: 100, padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 14, textAlign: 'center', fontWeight: 600 }}
+                          onBlur={e => {
+                            const val = parseFloat(e.target.value) || 0;
+                            if (val !== currentPrice) saveServicePrice(cs.country, svc, val);
+                          }}
+                          onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); }}
+                        />
+                        <span style={{ fontSize: 12, color: 'var(--text-light)', minWidth: 30 }}>{lang === 'ar' ? 'ج.م' : 'EGP'}</span>
+                        {savingPrice === key && <span style={{ fontSize: 11, color: 'var(--primary)' }}>...</span>}
+                        {currentPrice > 0 && savingPrice !== key && <Check size={14} color="#22c55e" />}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </>
       )}
 

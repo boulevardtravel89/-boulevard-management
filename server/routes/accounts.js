@@ -166,12 +166,18 @@ router.get('/owner-summary', authenticate, async (req, res) => {
       `SELECT id, name, avatar_color, role FROM users WHERE is_active = true ORDER BY CASE WHEN role='owner' THEN 0 ELSE 1 END, name`
     );
 
+    const servicePrices = await db.all('SELECT country, service_name, cost_price FROM service_prices');
+    const priceMap = {};
+    for (const sp of servicePrices) {
+      priceMap[`${sp.country}|||${sp.service_name}`] = sp.cost_price;
+    }
+
     const byEmployee = [];
     for (const emp of employees) {
       const clients = await db.all(`
         SELECT c.id, c.name, c.phone, c.destination, c.service_type, c.total_amount,
           COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.client_id = c.id), 0) as client_paid,
-          COALESCE((SELECT SUM(oc.amount) FROM owner_costs oc WHERE oc.client_id = c.id), 0) as owner_cost
+          COALESCE((SELECT SUM(oc.amount) FROM owner_costs oc WHERE oc.client_id = c.id), 0) as extra_costs
         FROM clients c
         WHERE c.assigned_to = $1 OR c.created_by = $1
         ORDER BY c.created_at DESC
@@ -180,11 +186,17 @@ router.get('/owner-summary', authenticate, async (req, res) => {
       const seen = new Set();
       const unique = clients.filter(c => { if (seen.has(c.id)) return false; seen.add(c.id); return true; });
 
-      const data = unique.map(c => ({
-        ...c,
-        client_remaining: (c.total_amount || 0) - c.client_paid,
-        profit: c.client_paid - c.owner_cost,
-      }));
+      const data = unique.map(c => {
+        const servicePrice = priceMap[`${c.destination}|||${c.service_type}`] || 0;
+        const totalCost = servicePrice + c.extra_costs;
+        return {
+          ...c,
+          service_cost: servicePrice,
+          owner_cost: totalCost,
+          client_remaining: (c.total_amount || 0) - c.client_paid,
+          profit: c.client_paid - totalCost,
+        };
+      });
 
       if (data.length === 0) continue;
 
@@ -308,28 +320,73 @@ router.get('/dashboard-stats', authenticate, async (req, res) => {
 router.get('/monthly-profit', authenticate, async (req, res) => {
   if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
   try {
-    const months = await db.all(`
+    const servicePrices = await db.all('SELECT country, service_name, cost_price FROM service_prices');
+    const priceMap = {};
+    for (const sp of servicePrices) {
+      priceMap[`${sp.country}|||${sp.service_name}`] = sp.cost_price;
+    }
+
+    const monthClients = await db.all(`
       SELECT TO_CHAR(DATE_TRUNC('month', c.created_at), 'YYYY-MM') as month,
-        COUNT(DISTINCT c.id) as clients,
-        COALESCE(SUM(c.total_amount), 0) as total_service,
-        COALESCE(SUM(c.paid_amount), 0) as client_paid,
-        COALESCE((
-          SELECT SUM(oc.amount) FROM owner_costs oc
-          WHERE oc.client_id = ANY(ARRAY_AGG(c.id))
-        ), 0) as owner_cost
+        c.id, c.destination, c.service_type, c.paid_amount,
+        COALESCE((SELECT SUM(oc.amount) FROM owner_costs oc WHERE oc.client_id = c.id), 0) as extra_costs
       FROM clients c
       WHERE c.created_at >= NOW() - INTERVAL '12 months'
-      GROUP BY DATE_TRUNC('month', c.created_at)
       ORDER BY month DESC
     `);
 
-    const result = months.map(m => ({
-      ...m,
-      profit: m.client_paid - m.owner_cost,
-      margin: m.client_paid > 0 ? Math.round(((m.client_paid - m.owner_cost) / m.client_paid) * 100) : 0,
-    }));
+    const monthMap = {};
+    for (const c of monthClients) {
+      if (!monthMap[c.month]) monthMap[c.month] = { clients: new Set(), client_paid: 0, owner_cost: 0 };
+      if (monthMap[c.month].clients.has(c.id)) continue;
+      monthMap[c.month].clients.add(c.id);
+      const servicePrice = priceMap[`${c.destination}|||${c.service_type}`] || 0;
+      monthMap[c.month].client_paid += (c.paid_amount || 0);
+      monthMap[c.month].owner_cost += servicePrice + c.extra_costs;
+    }
+
+    const result = Object.entries(monthMap)
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([month, data]) => ({
+        month,
+        clients: data.clients.size,
+        client_paid: data.client_paid,
+        owner_cost: data.owner_cost,
+        profit: data.client_paid - data.owner_cost,
+        margin: data.client_paid > 0 ? Math.round(((data.client_paid - data.owner_cost) / data.client_paid) * 100) : 0,
+      }));
 
     res.json({ months: result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// === Service Pricing (owner only) ===
+
+router.get('/service-prices', authenticate, async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
+  try {
+    const prices = await db.all('SELECT * FROM service_prices ORDER BY country, service_name');
+    res.json({ prices });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/service-prices', authenticate, async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
+  try {
+    const { country, service_name, cost_price } = req.body;
+    if (!country || !service_name) return res.status(400).json({ error: 'Missing fields' });
+    const price = await db.get(
+      `INSERT INTO service_prices (country, service_name, cost_price, updated_at)
+       VALUES ($1, $2, $3, NOW())
+       ON CONFLICT (country, service_name) DO UPDATE SET cost_price = $3, updated_at = NOW()
+       RETURNING *`,
+      [country, service_name, parseFloat(cost_price) || 0]
+    );
+    res.json({ price });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

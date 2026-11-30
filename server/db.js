@@ -245,6 +245,20 @@ async function initDatabase() {
   } catch(e) { console.error('Auto-reply/WA numbers migration:', e.message); }
 
   try { await pool.query("ALTER TABLE clients ADD COLUMN IF NOT EXISTS submission_date DATE"); } catch(e) {}
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS service_prices (
+        id SERIAL PRIMARY KEY,
+        country TEXT NOT NULL,
+        service_name TEXT NOT NULL,
+        cost_price NUMERIC NOT NULL DEFAULT 0,
+        updated_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE(country, service_name)
+      );
+      CREATE INDEX IF NOT EXISTS idx_service_prices_lookup ON service_prices(country, service_name);
+    `);
+  } catch(e) { console.error('service_prices migration:', e.message); }
   try {
     await pool.query(`
       UPDATE clients SET submission_date = (SELECT MIN(p.payment_date) FROM payments p WHERE p.client_id = clients.id)
