@@ -224,50 +224,59 @@ export default function Inbox() {
           display: showMobileList ? 'flex' : 'none',
         } : {}),
       }}>
-        {/* Filter Header */}
-        <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-light)' }}>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-            {(user.role === 'owner' || user.role === 'moderator') && (
-              <button onClick={() => { setShowSettings(!showSettings); if (!showSettings) { loadAutoReplies(); loadWaNumbers(); } }}
-                style={{ padding: 6, borderRadius: 8, border: 'none', cursor: 'pointer', background: showSettings ? 'var(--primary)' : 'var(--bg)', color: showSettings ? '#fff' : 'var(--text-light)', display: 'flex', alignItems: 'center' }}
-                title={lang === 'ar' ? 'إعدادات' : 'Settings'}>
-                <Settings size={16} />
-              </button>
+        {/* Filter Header - App Style Icons */}
+        <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+          <button onClick={() => setPlatformFilter('')}
+            style={{
+              width: 46, height: 46, borderRadius: 14, border: '2px solid', cursor: 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative',
+              borderColor: !platformFilter ? 'var(--primary)' : 'transparent',
+              background: !platformFilter ? 'var(--primary)' : '#F0F2F5',
+              boxShadow: !platformFilter ? '0 2px 8px rgba(99,102,241,0.3)' : 'none',
+              transition: 'all 0.2s',
+            }}>
+            <MessageCircle size={22} color={!platformFilter ? '#fff' : '#666'} />
+            {totalUnread > 0 && (
+              <span style={{ position: 'absolute', top: -5, right: -5, background: '#ff3b30', color: '#fff', fontSize: 10, fontWeight: 700, padding: '1px 5px', borderRadius: 10, minWidth: 18, textAlign: 'center', border: '2px solid #fff' }}>
+                {formatBadge(totalUnread)}
+              </span>
             )}
-            <button onClick={() => setPlatformFilter('')}
+          </button>
+          {Object.entries(PLATFORM_INFO).map(([key, info]) => {
+            const count = platformUnread[key] || 0;
+            const active = platformFilter === key;
+            return (
+              <button key={key} onClick={() => setPlatformFilter(key === platformFilter ? '' : key)}
+                style={{
+                  width: 46, height: 46, borderRadius: 14, border: '2px solid', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative',
+                  borderColor: active ? info.color : 'transparent',
+                  background: active ? `${info.color}15` : '#F0F2F5',
+                  boxShadow: active ? `0 2px 8px ${info.color}40` : 'none',
+                  transition: 'all 0.2s', padding: 0,
+                }}>
+                <PlatformIcon platform={key} size={28} />
+                {count > 0 && (
+                  <span style={{ position: 'absolute', top: -5, right: -5, background: '#ff3b30', color: '#fff', fontSize: 10, fontWeight: 700, padding: '1px 5px', borderRadius: 10, minWidth: 18, textAlign: 'center', border: '2px solid #fff' }}>
+                    {formatBadge(count)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          {(user.role === 'owner' || user.role === 'moderator') && (
+            <button onClick={() => { setShowSettings(!showSettings); if (!showSettings) { loadAutoReplies(); loadWaNumbers(); } }}
               style={{
-                padding: '6px 14px', borderRadius: 20, border: 'none', fontSize: 13, fontWeight: 600,
-                cursor: 'pointer',
-                background: !platformFilter ? 'var(--primary)' : 'var(--bg)',
-                color: !platformFilter ? '#fff' : 'var(--text)',
-              }}>
-              {lang === 'ar' ? 'الكل' : 'All'}
-              {totalUnread > 0 && <span style={{ marginInlineStart: 4, background: 'rgba(255,255,255,0.25)', padding: '0 6px', borderRadius: 10, fontSize: 11 }}>{formatBadge(totalUnread)}</span>}
+                width: 46, height: 46, borderRadius: 14, border: '2px solid', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                borderColor: showSettings ? 'var(--primary)' : 'transparent',
+                background: showSettings ? 'var(--primary)' : '#F0F2F5',
+                transition: 'all 0.2s',
+              }}
+              title={lang === 'ar' ? 'إعدادات' : 'Settings'}>
+              <Settings size={20} color={showSettings ? '#fff' : '#666'} />
             </button>
-            {Object.entries(PLATFORM_INFO).map(([key, info]) => {
-              const count = platformUnread[key] || 0;
-              return (
-                <button key={key} onClick={() => setPlatformFilter(key === platformFilter ? '' : key)}
-                  style={{
-                    padding: '6px 12px', borderRadius: 20, border: 'none', fontSize: 13, fontWeight: 600,
-                    cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5,
-                    background: platformFilter === key ? info.color : 'var(--bg)',
-                    color: platformFilter === key ? '#fff' : 'var(--text)',
-                  }}>
-                  <PlatformIcon platform={key} size={16} />
-                  {lang === 'ar' ? info.label : info.labelEn}
-                  {count > 0 && (
-                    <span style={{
-                      background: '#ff3b30', color: '#fff', padding: '0 6px', borderRadius: 10,
-                      fontSize: 11, fontWeight: 700, marginInlineStart: 2, minWidth: 18, textAlign: 'center',
-                    }}>
-                      {formatBadge(count)}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          )}
         </div>
 
         {/* Settings Panel */}
