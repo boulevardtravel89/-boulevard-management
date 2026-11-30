@@ -58,8 +58,12 @@ export default function Accounts() {
       const settings = {};
       for (const p of data.prices) {
         map[`${p.country}|||${p.service_name}`] = p.cost_price;
-        if (!settings[p.country] && p.currency && p.currency !== 'EGP') {
-          settings[p.country] = { currency: p.currency, rate: p.exchange_rate || 1 };
+        if (!settings[p.country]) {
+          if (p.currency && p.currency !== 'EGP') {
+            settings[p.country] = { currency: p.currency, rate: p.exchange_rate || 1 };
+          } else if (p.exchange_rate > 1) {
+            settings[p.country] = { currency: 'EGP', rate: p.exchange_rate };
+          }
         }
       }
       setServicePrices(map);
@@ -85,9 +89,16 @@ export default function Accounts() {
   }
 
   async function updateCountryRate(country, currency, rate) {
+    const prevCurrency = countrySettings[country]?.currency;
     setCountrySettings(prev => ({ ...prev, [country]: { currency, rate } }));
     try {
       await api.post('/accounts/service-prices/bulk-rate', { country, currency, exchange_rate: rate });
+      if (prevCurrency && prevCurrency !== currency) {
+        const data = await api.get('/accounts/service-prices');
+        const map = {};
+        for (const p of data.prices) map[`${p.country}|||${p.service_name}`] = p.cost_price;
+        setServicePrices(map);
+      }
     } catch (err) { console.error(err); }
   }
 
@@ -419,7 +430,7 @@ export default function Accounts() {
                   {foreignCur && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <button
-                        onClick={() => updateCountryRate(cs.country, 'EGP', 1)}
+                        onClick={() => updateCountryRate(cs.country, 'EGP', activeRate > 1 ? activeRate : 1)}
                         style={{ padding: '4px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700, border: !isForeign ? '2px solid var(--primary)' : '1px solid var(--border)', background: !isForeign ? 'var(--primary-lighter, #EEF2FF)' : '#fff', color: !isForeign ? 'var(--primary)' : 'var(--text-light)', cursor: 'pointer' }}>
                         {lang === 'ar' ? 'ج.م' : 'EGP'}
                       </button>
@@ -431,19 +442,19 @@ export default function Accounts() {
                     </div>
                   )}
                 </div>
-                {isForeign && (
+                {foreignCur && activeRate > 1 && (
                   <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, background: '#FEF3C7', padding: '8px 12px', borderRadius: 8, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: '#92400E' }}>1 {cSettings.currency} =</span>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: '#92400E' }}>1 {foreignCur.code} =</span>
                     <input
                       type="number"
                       step="0.01"
-                      key={`rate-${cs.country}-${cSettings.currency}`}
+                      key={`rate-${cs.country}-${foreignCur.code}`}
                       defaultValue={activeRate}
                       dir="ltr"
                       style={{ width: 90, padding: '4px 8px', borderRadius: 6, border: '1px solid #FCD34D', fontSize: 14, textAlign: 'center', fontWeight: 700, background: '#fff' }}
                       onBlur={e => {
                         const r = parseFloat(e.target.value) || 1;
-                        if (r !== activeRate) updateCountryRate(cs.country, cSettings.currency, r);
+                        if (r !== activeRate) updateCountryRate(cs.country, cSettings?.currency || 'EGP', r);
                       }}
                       onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); }}
                     />
@@ -456,6 +467,7 @@ export default function Accounts() {
                   const key = `${cs.country}|||${svc}`;
                   const storedPrice = servicePrices[key] || 0;
                   const egpEquiv = isForeign && storedPrice > 0 && activeRate > 1 ? Math.round(storedPrice * activeRate) : null;
+                  const foreignEquiv = !isForeign && foreignCur && activeRate > 1 && storedPrice > 0 ? Math.round(storedPrice / activeRate) : null;
 
                   return (
                     <div key={svc} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid var(--border-light)' }}>
@@ -485,8 +497,13 @@ export default function Accounts() {
                             = {formatMoney(egpEquiv)} {lang === 'ar' ? 'ج.م' : 'EGP'}
                           </span>
                         )}
+                        {foreignEquiv && (
+                          <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 6px', borderRadius: 6, background: '#FEF3C7', color: '#92400E' }}>
+                            = {formatMoney(foreignEquiv)} {foreignLabel}
+                          </span>
+                        )}
                         {savingPrice === key && <span style={{ fontSize: 11, color: 'var(--primary)' }}>...</span>}
-                        {storedPrice > 0 && savingPrice !== key && !egpEquiv && <Check size={14} color="#22c55e" />}
+                        {storedPrice > 0 && savingPrice !== key && !egpEquiv && !foreignEquiv && <Check size={14} color="#22c55e" />}
                       </div>
                     </div>
                   );

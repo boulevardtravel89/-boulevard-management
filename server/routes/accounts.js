@@ -170,7 +170,7 @@ router.get('/owner-summary', authenticate, async (req, res) => {
     const priceMap = {};
     const serviceOnlyMap = {};
     for (const sp of servicePrices) {
-      const egpCost = sp.cost_price * (sp.exchange_rate || 1);
+      const egpCost = sp.currency === 'EGP' ? sp.cost_price : sp.cost_price * (sp.exchange_rate || 1);
       priceMap[`${sp.country}|||${sp.service_name}`] = egpCost;
       if (!serviceOnlyMap[sp.service_name]) serviceOnlyMap[sp.service_name] = egpCost;
     }
@@ -328,7 +328,7 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
     const priceMap = {};
     const serviceOnlyMap = {};
     for (const sp of servicePrices) {
-      const egpCost = sp.cost_price * (sp.exchange_rate || 1);
+      const egpCost = sp.currency === 'EGP' ? sp.cost_price : sp.cost_price * (sp.exchange_rate || 1);
       priceMap[`${sp.country}|||${sp.service_name}`] = egpCost;
       if (!serviceOnlyMap[sp.service_name]) serviceOnlyMap[sp.service_name] = egpCost;
     }
@@ -407,6 +407,18 @@ router.post('/service-prices/bulk-rate', authenticate, async (req, res) => {
     const { country, currency, exchange_rate } = req.body;
     if (!country || !currency) return res.status(400).json({ error: 'Missing fields' });
     const rate = parseFloat(exchange_rate) || 1;
+
+    const current = await db.get('SELECT currency, exchange_rate FROM service_prices WHERE country = $1 LIMIT 1', [country]);
+    const oldCurrency = current?.currency || 'EGP';
+
+    if (oldCurrency !== currency && current) {
+      if (oldCurrency !== 'EGP' && currency === 'EGP') {
+        await db.run('UPDATE service_prices SET cost_price = ROUND(cost_price * exchange_rate) WHERE country = $1 AND cost_price > 0', [country]);
+      } else if (oldCurrency === 'EGP' && currency !== 'EGP' && rate > 1) {
+        await db.run('UPDATE service_prices SET cost_price = ROUND(cost_price / $1::numeric, 2) WHERE country = $2 AND cost_price > 0', [rate, country]);
+      }
+    }
+
     await db.run(
       'UPDATE service_prices SET currency = $1, exchange_rate = $2, updated_at = NOW() WHERE country = $3',
       [currency, rate, country]
