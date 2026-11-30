@@ -27,7 +27,6 @@ export default function Accounts() {
   const [saving, setSaving] = useState(false);
   const [servicePrices, setServicePrices] = useState({});
   const [countrySettings, setCountrySettings] = useState({});
-  const [viewMode, setViewMode] = useState({});
   const [savingPrice, setSavingPrice] = useState(null);
 
   useEffect(() => { loadAccounts(); }, [dataVersion]);
@@ -405,9 +404,8 @@ export default function Accounts() {
           {COUNTRY_SERVICES.map(cs => {
             const foreignCur = COUNTRY_CURRENCIES[cs.country];
             const cSettings = countrySettings[cs.country];
-            const isConfiguredForeign = cSettings && cSettings.currency && cSettings.currency !== 'EGP';
+            const isForeign = cSettings && cSettings.currency && cSettings.currency !== 'EGP';
             const activeRate = cSettings?.rate || 1;
-            const currentView = viewMode[cs.country] || (isConfiguredForeign ? 'foreign' : 'egp');
             const foreignLabel = foreignCur ? (lang === 'ar' ? foreignCur.nameAr : foreignCur.code) : '';
 
             return (
@@ -421,22 +419,19 @@ export default function Accounts() {
                   {foreignCur && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <button
-                        onClick={() => setViewMode(prev => ({ ...prev, [cs.country]: 'egp' }))}
-                        style={{ padding: '4px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700, border: currentView === 'egp' ? '2px solid var(--primary)' : '1px solid var(--border)', background: currentView === 'egp' ? 'var(--primary-lighter, #EEF2FF)' : '#fff', color: currentView === 'egp' ? 'var(--primary)' : 'var(--text-light)', cursor: 'pointer' }}>
+                        onClick={() => updateCountryRate(cs.country, 'EGP', 1)}
+                        style={{ padding: '4px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700, border: !isForeign ? '2px solid var(--primary)' : '1px solid var(--border)', background: !isForeign ? 'var(--primary-lighter, #EEF2FF)' : '#fff', color: !isForeign ? 'var(--primary)' : 'var(--text-light)', cursor: 'pointer' }}>
                         {lang === 'ar' ? 'ج.م' : 'EGP'}
                       </button>
                       <button
-                        onClick={() => {
-                          if (!isConfiguredForeign) updateCountryRate(cs.country, foreignCur.code, activeRate > 1 ? activeRate : 1);
-                          setViewMode(prev => ({ ...prev, [cs.country]: 'foreign' }));
-                        }}
-                        style={{ padding: '4px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700, border: currentView === 'foreign' ? '2px solid #D97706' : '1px solid var(--border)', background: currentView === 'foreign' ? '#FEF3C7' : '#fff', color: currentView === 'foreign' ? '#92400E' : 'var(--text-light)', cursor: 'pointer' }}>
+                        onClick={() => updateCountryRate(cs.country, foreignCur.code, activeRate > 1 ? activeRate : 1)}
+                        style={{ padding: '4px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700, border: isForeign ? '2px solid #D97706' : '1px solid var(--border)', background: isForeign ? '#FEF3C7' : '#fff', color: isForeign ? '#92400E' : 'var(--text-light)', cursor: 'pointer' }}>
                         {foreignCur.symbol} {lang === 'ar' ? foreignCur.nameAr : foreignCur.code}
                       </button>
                     </div>
                   )}
                 </div>
-                {isConfiguredForeign && currentView === 'foreign' && (
+                {isForeign && (
                   <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, background: '#FEF3C7', padding: '8px 12px', borderRadius: 8, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 13, fontWeight: 600, color: '#92400E' }}>1 {cSettings.currency} =</span>
                     <input
@@ -460,26 +455,7 @@ export default function Accounts() {
                 {cs.services.map(svc => {
                   const key = `${cs.country}|||${svc}`;
                   const storedPrice = servicePrices[key] || 0;
-
-                  let displayValue, displayCurLabel, equivValue, equivLabel;
-                  if (isConfiguredForeign) {
-                    if (currentView === 'foreign') {
-                      displayValue = storedPrice;
-                      displayCurLabel = foreignLabel;
-                      equivValue = storedPrice > 0 ? Math.round(storedPrice * activeRate) : null;
-                      equivLabel = lang === 'ar' ? 'ج.م' : 'EGP';
-                    } else {
-                      displayValue = storedPrice > 0 ? Math.round(storedPrice * activeRate) : 0;
-                      displayCurLabel = lang === 'ar' ? 'ج.م' : 'EGP';
-                      equivValue = storedPrice > 0 ? storedPrice : null;
-                      equivLabel = foreignLabel;
-                    }
-                  } else {
-                    displayValue = storedPrice;
-                    displayCurLabel = lang === 'ar' ? 'ج.م' : 'EGP';
-                    equivValue = null;
-                    equivLabel = null;
-                  }
+                  const egpEquiv = isForeign && storedPrice > 0 && activeRate > 1 ? Math.round(storedPrice * activeRate) : null;
 
                   return (
                     <div key={svc} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid var(--border-light)' }}>
@@ -488,8 +464,8 @@ export default function Accounts() {
                         <input
                           type="text"
                           inputMode="decimal"
-                          key={`${key}-${currentView}-${activeRate}`}
-                          defaultValue={displayValue > 0 ? formatMoney(displayValue) : ''}
+                          key={`${key}-${isForeign}-${activeRate}`}
+                          defaultValue={storedPrice > 0 ? formatMoney(storedPrice) : ''}
                           placeholder="0"
                           dir="ltr"
                           style={{ width: 110, padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 14, textAlign: 'center', fontWeight: 600 }}
@@ -497,24 +473,20 @@ export default function Accounts() {
                           onBlur={e => {
                             const val = parseFloat(e.target.value.replace(/,/g, '')) || 0;
                             if (val > 0) e.target.value = formatMoney(val);
-                            let saveVal = val;
-                            if (isConfiguredForeign && currentView === 'egp' && activeRate > 0) {
-                              saveVal = Math.round((val / activeRate) * 100) / 100;
-                            }
-                            if (saveVal !== storedPrice) saveServicePrice(cs.country, svc, saveVal);
+                            if (val !== storedPrice) saveServicePrice(cs.country, svc, val);
                           }}
                           onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); }}
                         />
-                        <span style={{ fontSize: 12, color: currentView === 'foreign' && isConfiguredForeign ? '#D97706' : 'var(--text-light)', minWidth: 30, fontWeight: isConfiguredForeign ? 600 : 400 }}>
-                          {displayCurLabel}
+                        <span style={{ fontSize: 12, color: isForeign ? '#D97706' : 'var(--text-light)', minWidth: 30, fontWeight: isForeign ? 600 : 400 }}>
+                          {isForeign ? foreignLabel : (lang === 'ar' ? 'ج.م' : 'EGP')}
                         </span>
-                        {equivValue != null && currentView === 'foreign' && (
+                        {egpEquiv && (
                           <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 6px', borderRadius: 6, background: '#DCFCE7', color: '#059669' }}>
-                            = {formatMoney(equivValue)} {equivLabel}
+                            = {formatMoney(egpEquiv)} {lang === 'ar' ? 'ج.م' : 'EGP'}
                           </span>
                         )}
                         {savingPrice === key && <span style={{ fontSize: 11, color: 'var(--primary)' }}>...</span>}
-                        {storedPrice > 0 && savingPrice !== key && <Check size={14} color="#22c55e" />}
+                        {storedPrice > 0 && savingPrice !== key && !egpEquiv && <Check size={14} color="#22c55e" />}
                       </div>
                     </div>
                   );
