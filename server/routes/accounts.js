@@ -168,8 +168,11 @@ router.get('/owner-summary', authenticate, async (req, res) => {
 
     const servicePrices = await db.all('SELECT country, service_name, cost_price, currency, exchange_rate FROM service_prices');
     const priceMap = {};
+    const serviceOnlyMap = {};
     for (const sp of servicePrices) {
-      priceMap[`${sp.country}|||${sp.service_name}`] = { cost: sp.cost_price, rate: sp.exchange_rate || 1, currency: sp.currency || 'EGP' };
+      const egpCost = sp.cost_price * (sp.exchange_rate || 1);
+      priceMap[`${sp.country}|||${sp.service_name}`] = egpCost;
+      if (!serviceOnlyMap[sp.service_name]) serviceOnlyMap[sp.service_name] = egpCost;
     }
 
     const byEmployee = [];
@@ -187,15 +190,15 @@ router.get('/owner-summary', authenticate, async (req, res) => {
       const unique = clients.filter(c => { if (seen.has(c.id)) return false; seen.add(c.id); return true; });
 
       const data = unique.map(c => {
-        const sp = priceMap[`${c.destination}|||${c.service_type}`];
-        const serviceCostEgp = sp ? sp.cost * sp.rate : 0;
+        const serviceCostEgp = priceMap[`${c.destination}|||${c.service_type}`] || serviceOnlyMap[c.service_type] || 0;
         const totalCost = serviceCostEgp + c.extra_costs;
+        const sellPrice = c.total_amount || 0;
         return {
           ...c,
           service_cost: serviceCostEgp,
           owner_cost: totalCost,
-          client_remaining: (c.total_amount || 0) - c.client_paid,
-          profit: c.client_paid - totalCost,
+          client_remaining: sellPrice - c.client_paid,
+          profit: sellPrice - totalCost,
         };
       });
 
@@ -323,13 +326,16 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
   try {
     const servicePrices = await db.all('SELECT country, service_name, cost_price, currency, exchange_rate FROM service_prices');
     const priceMap = {};
+    const serviceOnlyMap = {};
     for (const sp of servicePrices) {
-      priceMap[`${sp.country}|||${sp.service_name}`] = { cost: sp.cost_price, rate: sp.exchange_rate || 1 };
+      const egpCost = sp.cost_price * (sp.exchange_rate || 1);
+      priceMap[`${sp.country}|||${sp.service_name}`] = egpCost;
+      if (!serviceOnlyMap[sp.service_name]) serviceOnlyMap[sp.service_name] = egpCost;
     }
 
     const monthClients = await db.all(`
       SELECT TO_CHAR(DATE_TRUNC('month', c.created_at), 'YYYY-MM') as month,
-        c.id, c.destination, c.service_type, c.paid_amount,
+        c.id, c.destination, c.service_type, c.total_amount,
         COALESCE((SELECT SUM(oc.amount) FROM owner_costs oc WHERE oc.client_id = c.id), 0) as extra_costs
       FROM clients c
       WHERE c.created_at >= NOW() - INTERVAL '12 months'
@@ -338,12 +344,11 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
 
     const monthMap = {};
     for (const c of monthClients) {
-      if (!monthMap[c.month]) monthMap[c.month] = { clients: new Set(), client_paid: 0, owner_cost: 0 };
+      if (!monthMap[c.month]) monthMap[c.month] = { clients: new Set(), revenue: 0, owner_cost: 0 };
       if (monthMap[c.month].clients.has(c.id)) continue;
       monthMap[c.month].clients.add(c.id);
-      const sp = priceMap[`${c.destination}|||${c.service_type}`];
-      const serviceCostEgp = sp ? sp.cost * sp.rate : 0;
-      monthMap[c.month].client_paid += (c.paid_amount || 0);
+      const serviceCostEgp = priceMap[`${c.destination}|||${c.service_type}`] || serviceOnlyMap[c.service_type] || 0;
+      monthMap[c.month].revenue += (c.total_amount || 0);
       monthMap[c.month].owner_cost += serviceCostEgp + c.extra_costs;
     }
 
@@ -352,10 +357,10 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
       .map(([month, data]) => ({
         month,
         clients: data.clients.size,
-        client_paid: data.client_paid,
+        revenue: data.revenue,
         owner_cost: data.owner_cost,
-        profit: data.client_paid - data.owner_cost,
-        margin: data.client_paid > 0 ? Math.round(((data.client_paid - data.owner_cost) / data.client_paid) * 100) : 0,
+        profit: data.revenue - data.owner_cost,
+        margin: data.revenue > 0 ? Math.round(((data.revenue - data.owner_cost) / data.revenue) * 100) : 0,
       }));
 
     res.json({ months: result });

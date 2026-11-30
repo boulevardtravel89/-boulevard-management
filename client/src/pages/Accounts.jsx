@@ -259,11 +259,11 @@ export default function Accounts() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16 }}>
                 <StatBox label={t('total_clients')} value={ownerData.grandTotals.totalClients} />
-                <StatBox label={t('client_payments_total')} value={formatMoney(ownerData.grandTotals.totalClientPaid, lang)} color="#6ee7b7" />
-                <StatBox label={t('client_remaining_total')} value={formatMoney(ownerData.grandTotals.totalClientRemaining, lang)} color="#fcd34d" />
+                <StatBox label={lang === 'ar' ? 'إجمالي سعر البيع' : 'Total Sell Price'} value={formatMoney(ownerData.grandTotals.totalServiceCost, lang)} color="#6ee7b7" />
+                <StatBox label={lang === 'ar' ? 'متبقي على العملاء' : 'Client Remaining'} value={formatMoney(ownerData.grandTotals.totalClientRemaining, lang)} color="#fcd34d" />
                 <StatBox label={t('owner_costs_total')} value={formatMoney(ownerData.grandTotals.totalOwnerCost, lang)} color="#fca5a5" />
                 <StatBox label={t('profit_margin')} value={formatMoney(ownerData.grandTotals.totalProfit, lang)} color={ownerData.grandTotals.totalProfit >= 0 ? '#6ee7b7' : '#fca5a5'} />
-                <StatBox label={lang === 'ar' ? 'نسبة الربح' : 'Profit %'} value={ownerData.grandTotals.totalClientPaid > 0 ? Math.round(((ownerData.grandTotals.totalProfit) / ownerData.grandTotals.totalClientPaid) * 100) + '%' : '0%'} color={ownerData.grandTotals.totalProfit >= 0 ? '#6ee7b7' : '#fca5a5'} />
+                <StatBox label={lang === 'ar' ? 'نسبة الربح' : 'Profit %'} value={ownerData.grandTotals.totalServiceCost > 0 ? Math.round(((ownerData.grandTotals.totalProfit) / ownerData.grandTotals.totalServiceCost) * 100) + '%' : '0%'} color={ownerData.grandTotals.totalProfit >= 0 ? '#6ee7b7' : '#fca5a5'} />
               </div>
             </div>
           </div>
@@ -282,7 +282,7 @@ export default function Accounts() {
                   <thead><tr style={{ background: 'var(--bg)' }}>
                     <th style={thStyle}>{lang === 'ar' ? 'الشهر' : 'Month'}</th>
                     <th style={thStyle}>{lang === 'ar' ? 'عملاء' : 'Clients'}</th>
-                    <th style={thStyle}>{lang === 'ar' ? 'مدفوعات العملاء' : 'Client Paid'}</th>
+                    <th style={thStyle}>{lang === 'ar' ? 'سعر البيع' : 'Sell Price'}</th>
                     <th style={thStyle}>{lang === 'ar' ? 'تكلفتي' : 'My Costs'}</th>
                     <th style={thStyle}>{lang === 'ar' ? 'صافي الربح' : 'Net Profit'}</th>
                     <th style={thStyle}>{lang === 'ar' ? 'نسبة الربح' : 'Margin'}</th>
@@ -294,7 +294,7 @@ export default function Accounts() {
                         <tr key={m.month} style={{ borderBottom: '1px solid var(--border-light)' }}>
                           <td style={{ ...tdStyle, fontWeight: 600 }}>{monthLabel}</td>
                           <td style={tdStyle}>{m.clients}</td>
-                          <td style={{ ...tdStyle, color: '#22c55e', fontWeight: 600 }}>{formatMoney(m.client_paid, lang)}</td>
+                          <td style={{ ...tdStyle, color: '#22c55e', fontWeight: 600 }}>{formatMoney(m.revenue, lang)}</td>
                           <td style={{ ...tdStyle, color: '#f59e0b', fontWeight: 600 }}>{formatMoney(m.owner_cost, lang)}</td>
                           <td style={{ ...tdStyle, fontWeight: 700, color: m.profit >= 0 ? '#22c55e' : '#e25b5b' }}>{formatMoney(m.profit, lang)}</td>
                           <td style={tdStyle}>
@@ -333,8 +333,8 @@ export default function Accounts() {
                   </div>
                   {/* Mini summary always visible */}
                   <div style={{ display: 'flex', gap: 16, marginTop: 10, flexWrap: 'wrap' }}>
-                    <MiniStat label={t('client_payments_total')} value={formatMoney(totals.totalClientPaid, lang)} color="#22c55e" />
-                    <MiniStat label={t('client_remaining_total')} value={formatMoney(totals.totalClientRemaining, lang)} color="#e25b5b" />
+                    <MiniStat label={lang === 'ar' ? 'سعر البيع' : 'Sell Price'} value={formatMoney(totals.totalServiceCost, lang)} color="#22c55e" />
+                    <MiniStat label={lang === 'ar' ? 'متبقي' : 'Remaining'} value={formatMoney(totals.totalClientRemaining, lang)} color="#e25b5b" />
                     <MiniStat label={t('owner_costs_total')} value={formatMoney(totals.totalOwnerCost, lang)} color="#f59e0b" />
                     <MiniStat label={t('profit_margin')} value={formatMoney(totals.totalProfit, lang)} color={totals.totalProfit >= 0 ? '#22c55e' : '#e25b5b'} />
                   </div>
@@ -357,7 +357,7 @@ export default function Accounts() {
                         </tr></thead>
                         <tbody>
                           {empGroup.clients.map(c => {
-                            const profitPct = c.client_paid > 0 ? Math.round((c.profit / c.client_paid) * 100) : 0;
+                            const profitPct = c.total_amount > 0 ? Math.round((c.profit / c.total_amount) * 100) : 0;
                             return (
                             <tr key={c.id} style={{ borderBottom: '1px solid var(--border-light)' }}>
                               <td style={tdStyle}><div style={{ fontWeight: 600 }}>{c.name}</div><div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.phone}</div></td>
