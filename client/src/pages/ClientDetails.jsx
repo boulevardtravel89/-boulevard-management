@@ -202,7 +202,7 @@ export default function ClientDetails() {
               <div style={{ textAlign: 'center', fontSize: 13, color: 'var(--text-light)', marginTop: 6 }}>
                 {paymentPercent}% {t('paid_percent')}
               </div>
-              {client.submission_date && (() => {
+              {client.submission_date && client.paid_amount > 0 && client.paid_amount < client.total_amount && (() => {
                 const sd = new Date(client.submission_date);
                 const now = new Date(); now.setHours(0,0,0,0); sd.setHours(0,0,0,0);
                 const days = Math.floor((now - sd) / (1000*60*60*24));

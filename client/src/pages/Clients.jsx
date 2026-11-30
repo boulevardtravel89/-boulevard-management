@@ -164,6 +164,8 @@ export default function Clients() {
                     </td>
                     <td>
                       {(() => {
+                        const hasPartialPayment = c.paid_amount > 0 && c.paid_amount < c.total_amount;
+                        if (!hasPartialPayment || !c.submission_date) return <span style={{ color: 'var(--text-lighter)', fontSize: 12 }}>-</span>;
                         const badge = submissionDaysBadge(c.submission_date);
                         if (!badge) return <span style={{ color: 'var(--text-lighter)', fontSize: 12 }}>-</span>;
                         const dateStr = new Date(c.submission_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
