@@ -219,6 +219,32 @@ async function initDatabase() {
   try { await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS photo TEXT"); } catch(e) {}
 
   try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS auto_replies (
+        id SERIAL PRIMARY KEY,
+        keywords TEXT NOT NULL,
+        response TEXT NOT NULL,
+        destination TEXT,
+        is_active BOOLEAN DEFAULT TRUE,
+        platforms TEXT DEFAULT 'whatsapp,messenger,instagram',
+        created_by INTEGER REFERENCES users(id),
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS whatsapp_numbers (
+        id SERIAL PRIMARY KEY,
+        phone_number TEXT NOT NULL UNIQUE,
+        label TEXT NOT NULL,
+        employee_id INTEGER REFERENCES users(id),
+        phone_number_id TEXT,
+        access_token TEXT,
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      ALTER TABLE social_conversations ADD COLUMN IF NOT EXISTS whatsapp_number_id INTEGER REFERENCES whatsapp_numbers(id);
+    `);
+  } catch(e) { console.error('Auto-reply/WA numbers migration:', e.message); }
+
+  try {
     const dupeUser = await db.get("SELECT id FROM users WHERE LOWER(TRIM(name)) = 'doha hani' AND role = 'sales' AND name != 'Doha Hani'");
     if (dupeUser) {
       const dupeId = dupeUser.id;

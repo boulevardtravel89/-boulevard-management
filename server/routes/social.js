@@ -150,6 +150,34 @@ async function saveIncomingMessage({ platform, platformContactId, contactName, c
   if (io) {
     io.emit('social_message', { contact_name: contactName, content, platform });
   }
+
+  if (messageType === 'text' && content) {
+    try {
+      const autoReplies = await db.all("SELECT * FROM auto_replies WHERE is_active = TRUE");
+      const lowerContent = content.toLowerCase();
+      for (const rule of autoReplies) {
+        if (!rule.platforms.includes(platform)) continue;
+        const keywords = rule.keywords.split(',').map(k => k.trim().toLowerCase());
+        const matched = keywords.some(kw => lowerContent.includes(kw));
+        if (matched) {
+          let sent = false;
+          if (platform === 'whatsapp') sent = await sendWhatsApp(platformContactId, rule.response);
+          else if (platform === 'messenger') sent = await sendMessenger(platformContactId, rule.response);
+          else if (platform === 'instagram') sent = await sendInstagram(platformContactId, rule.response);
+          if (sent) {
+            await db.run(
+              `INSERT INTO social_messages (conversation_id, direction, content, message_type)
+               VALUES ($1, 'outgoing', $2, 'text')`,
+              [conv.id, rule.response]
+            );
+            await db.run('UPDATE social_conversations SET last_message = $1, last_message_at = NOW() WHERE id = $2',
+              [rule.response, conv.id]);
+          }
+          break;
+        }
+      }
+    } catch (autoErr) { console.error('Auto-reply error:', autoErr); }
+  }
 }
 
 // Get all conversations
@@ -398,5 +426,97 @@ async function sendInstagram(recipientId, text) {
   });
   return resp.ok;
 }
+
+// Auto-replies CRUD
+router.get('/auto-replies', authenticate, async (req, res) => {
+  try {
+    const replies = await db.all('SELECT * FROM auto_replies ORDER BY created_at DESC');
+    res.json({ replies });
+  } catch (err) { res.status(500).json({ error: 'خطأ في الخادم' }); }
+});
+
+router.post('/auto-replies', authenticate, requireRole('owner', 'moderator'), async (req, res) => {
+  try {
+    const { keywords, response, destination, platforms } = req.body;
+    if (!keywords || !response) return res.status(400).json({ error: 'الكلمات المفتاحية والرد مطلوبين' });
+    const result = await db.run(
+      'INSERT INTO auto_replies (keywords, response, destination, platforms, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+      [keywords, response, destination || null, platforms || 'whatsapp,messenger,instagram', req.user.id]
+    );
+    res.status(201).json({ reply: result.rows[0] });
+  } catch (err) { res.status(500).json({ error: 'خطأ في الخادم' }); }
+});
+
+router.patch('/auto-replies/:id', authenticate, requireRole('owner', 'moderator'), async (req, res) => {
+  try {
+    const { keywords, response, destination, platforms, is_active } = req.body;
+    const fields = []; const vals = []; let idx = 1;
+    if (keywords !== undefined) { fields.push(`keywords = $${idx++}`); vals.push(keywords); }
+    if (response !== undefined) { fields.push(`response = $${idx++}`); vals.push(response); }
+    if (destination !== undefined) { fields.push(`destination = $${idx++}`); vals.push(destination); }
+    if (platforms !== undefined) { fields.push(`platforms = $${idx++}`); vals.push(platforms); }
+    if (is_active !== undefined) { fields.push(`is_active = $${idx++}`); vals.push(is_active); }
+    vals.push(parseInt(req.params.id));
+    await db.run(`UPDATE auto_replies SET ${fields.join(', ')} WHERE id = $${idx}`, vals);
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: 'خطأ في الخادم' }); }
+});
+
+router.delete('/auto-replies/:id', authenticate, requireRole('owner', 'moderator'), async (req, res) => {
+  try {
+    await db.run('DELETE FROM auto_replies WHERE id = $1', [parseInt(req.params.id)]);
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: 'خطأ في الخادم' }); }
+});
+
+// WhatsApp numbers management
+router.get('/whatsapp-numbers', authenticate, async (req, res) => {
+  try {
+    const numbers = await db.all(`
+      SELECT wn.*, u.name as employee_name
+      FROM whatsapp_numbers wn
+      LEFT JOIN users u ON wn.employee_id = u.id
+      ORDER BY wn.created_at DESC
+    `);
+    res.json({ numbers });
+  } catch (err) { res.status(500).json({ error: 'خطأ في الخادم' }); }
+});
+
+router.post('/whatsapp-numbers', authenticate, requireRole('owner'), async (req, res) => {
+  try {
+    const { phone_number, label, employee_id, phone_number_id, access_token } = req.body;
+    if (!phone_number || !label) return res.status(400).json({ error: 'الرقم والاسم مطلوبين' });
+    const result = await db.run(
+      'INSERT INTO whatsapp_numbers (phone_number, label, employee_id, phone_number_id, access_token) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+      [phone_number, label, employee_id || null, phone_number_id || null, access_token || null]
+    );
+    res.status(201).json({ number: result.rows[0] });
+  } catch (err) {
+    if (err.code === '23505') return res.status(400).json({ error: 'الرقم مسجل بالفعل' });
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.patch('/whatsapp-numbers/:id', authenticate, requireRole('owner'), async (req, res) => {
+  try {
+    const { label, employee_id, phone_number_id, access_token, is_active } = req.body;
+    const fields = []; const vals = []; let idx = 1;
+    if (label !== undefined) { fields.push(`label = $${idx++}`); vals.push(label); }
+    if (employee_id !== undefined) { fields.push(`employee_id = $${idx++}`); vals.push(employee_id || null); }
+    if (phone_number_id !== undefined) { fields.push(`phone_number_id = $${idx++}`); vals.push(phone_number_id); }
+    if (access_token !== undefined) { fields.push(`access_token = $${idx++}`); vals.push(access_token); }
+    if (is_active !== undefined) { fields.push(`is_active = $${idx++}`); vals.push(is_active); }
+    vals.push(parseInt(req.params.id));
+    await db.run(`UPDATE whatsapp_numbers SET ${fields.join(', ')} WHERE id = $${idx}`, vals);
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: 'خطأ في الخادم' }); }
+});
+
+router.delete('/whatsapp-numbers/:id', authenticate, requireRole('owner'), async (req, res) => {
+  try {
+    await db.run('DELETE FROM whatsapp_numbers WHERE id = $1', [parseInt(req.params.id)]);
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: 'خطأ في الخادم' }); }
+});
 
 module.exports = router;

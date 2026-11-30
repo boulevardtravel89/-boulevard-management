@@ -4,7 +4,7 @@ import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatDate, timeAgo } from '../utils/constants';
-import { Send, UserPlus, MessageCircle, Zap, X, ChevronRight, ChevronLeft, Users, Phone } from 'lucide-react';
+import { Send, UserPlus, MessageCircle, Zap, X, ChevronRight, ChevronLeft, Users, Phone, Settings, Plus, Trash2, Bot, ToggleLeft, ToggleRight } from 'lucide-react';
 
 const WhatsAppIcon = ({ size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" fill="none">
@@ -74,6 +74,12 @@ export default function Inbox() {
   const [convertForm, setConvertForm] = useState({ name: '', phone: '', governorate: '', destination: '', notes: '' });
   const [loading, setLoading] = useState(true);
   const [showMobileList, setShowMobileList] = useState(true);
+  const [showSettings, setShowSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState('auto');
+  const [autoReplies, setAutoReplies] = useState([]);
+  const [waNumbers, setWaNumbers] = useState([]);
+  const [newAutoReply, setNewAutoReply] = useState({ keywords: '', response: '', destination: '' });
+  const [newWaNumber, setNewWaNumber] = useState({ phone_number: '', label: '', employee_id: '' });
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -85,6 +91,38 @@ export default function Inbox() {
       api.get('/users').then(d => setEmployees(d.users.filter(u => u.role === 'sales')));
     }
   }, [dataVersion]);
+
+  async function loadAutoReplies() {
+    try { const d = await api.get('/social/auto-replies'); setAutoReplies(d.replies); } catch {}
+  }
+  async function loadWaNumbers() {
+    try { const d = await api.get('/social/whatsapp-numbers'); setWaNumbers(d.numbers); } catch {}
+  }
+  async function addAutoReply() {
+    if (!newAutoReply.keywords || !newAutoReply.response) return;
+    try {
+      await api.post('/social/auto-replies', newAutoReply);
+      setNewAutoReply({ keywords: '', response: '', destination: '' });
+      loadAutoReplies();
+    } catch {}
+  }
+  async function toggleAutoReply(id, is_active) {
+    try { await api.patch(`/social/auto-replies/${id}`, { is_active: !is_active }); loadAutoReplies(); } catch {}
+  }
+  async function deleteAutoReply(id) {
+    try { await api.delete(`/social/auto-replies/${id}`); loadAutoReplies(); } catch {}
+  }
+  async function addWaNumber() {
+    if (!newWaNumber.phone_number || !newWaNumber.label) return;
+    try {
+      await api.post('/social/whatsapp-numbers', newWaNumber);
+      setNewWaNumber({ phone_number: '', label: '', employee_id: '' });
+      loadWaNumbers();
+    } catch {}
+  }
+  async function deleteWaNumber(id) {
+    try { await api.delete(`/social/whatsapp-numbers/${id}`); loadWaNumbers(); } catch {}
+  }
 
   async function loadConversations() {
     try {
@@ -188,7 +226,14 @@ export default function Inbox() {
       }}>
         {/* Filter Header */}
         <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-light)' }}>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            {(user.role === 'owner' || user.role === 'moderator') && (
+              <button onClick={() => { setShowSettings(!showSettings); if (!showSettings) { loadAutoReplies(); loadWaNumbers(); } }}
+                style={{ padding: 6, borderRadius: 8, border: 'none', cursor: 'pointer', background: showSettings ? 'var(--primary)' : 'var(--bg)', color: showSettings ? '#fff' : 'var(--text-light)', display: 'flex', alignItems: 'center' }}
+                title={lang === 'ar' ? 'إعدادات' : 'Settings'}>
+                <Settings size={16} />
+              </button>
+            )}
             <button onClick={() => setPlatformFilter('')}
               style={{
                 padding: '6px 14px', borderRadius: 20, border: 'none', fontSize: 13, fontWeight: 600,
@@ -224,6 +269,101 @@ export default function Inbox() {
             })}
           </div>
         </div>
+
+        {/* Settings Panel */}
+        {showSettings && (user.role === 'owner' || user.role === 'moderator') && (
+          <div style={{ borderBottom: '1px solid var(--border-light)', background: '#FAFBFC', maxHeight: 400, overflow: 'auto' }}>
+            <div style={{ display: 'flex', borderBottom: '1px solid var(--border-light)' }}>
+              <button onClick={() => setSettingsTab('auto')} style={{ flex: 1, padding: '8px 12px', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, background: settingsTab === 'auto' ? '#fff' : 'transparent', color: settingsTab === 'auto' ? 'var(--primary)' : 'var(--text-light)', borderBottom: settingsTab === 'auto' ? '2px solid var(--primary)' : '2px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <Bot size={14} /> {lang === 'ar' ? 'الرد التلقائي' : 'Auto-Reply'}
+              </button>
+              <button onClick={() => setSettingsTab('wa')} style={{ flex: 1, padding: '8px 12px', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, background: settingsTab === 'wa' ? '#fff' : 'transparent', color: settingsTab === 'wa' ? '#25D366' : 'var(--text-light)', borderBottom: settingsTab === 'wa' ? '2px solid #25D366' : '2px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                <WhatsAppIcon size={14} /> {lang === 'ar' ? 'أرقام واتساب' : 'WhatsApp Numbers'}
+              </button>
+            </div>
+
+            {settingsTab === 'auto' && (
+              <div style={{ padding: 12 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10 }}>
+                  <input className="form-input" value={newAutoReply.keywords} onChange={e => setNewAutoReply(p => ({ ...p, keywords: e.target.value }))}
+                    placeholder={lang === 'ar' ? 'كلمات مفتاحية (مفصولة بفاصلة): ارمينيا, أرمينيا' : 'Keywords (comma-separated): armenia'}
+                    style={{ fontSize: 12, padding: '6px 10px' }} />
+                  <input className="form-input" value={newAutoReply.destination} onChange={e => setNewAutoReply(p => ({ ...p, destination: e.target.value }))}
+                    placeholder={lang === 'ar' ? 'اسم الوجهة (اختياري)' : 'Destination name (optional)'}
+                    style={{ fontSize: 12, padding: '6px 10px' }} />
+                  <textarea className="form-input" value={newAutoReply.response} onChange={e => setNewAutoReply(p => ({ ...p, response: e.target.value }))}
+                    placeholder={lang === 'ar' ? 'الرد التلقائي: مرحباً! تفاصيل رحلة ارمينيا...' : 'Auto-reply message...'}
+                    style={{ fontSize: 12, padding: '6px 10px', minHeight: 50, resize: 'vertical' }} />
+                  <button onClick={addAutoReply} className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start', fontSize: 12 }}>
+                    <Plus size={14} /> {lang === 'ar' ? 'إضافة رد تلقائي' : 'Add Auto-Reply'}
+                  </button>
+                </div>
+                {autoReplies.map(ar => (
+                  <div key={ar.id} style={{ padding: '8px 10px', border: '1px solid var(--border-light)', borderRadius: 8, marginBottom: 6, background: '#fff', fontSize: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                        {ar.keywords.split(',').map((kw, i) => (
+                          <span key={i} style={{ background: 'var(--primary-lighter)', color: 'var(--primary)', padding: '1px 6px', borderRadius: 8, fontSize: 11, fontWeight: 600 }}>{kw.trim()}</span>
+                        ))}
+                      </div>
+                      <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                        <button onClick={() => toggleAutoReply(ar.id, ar.is_active)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, color: ar.is_active ? '#22c55e' : '#94a3b8' }}>
+                          {ar.is_active ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
+                        </button>
+                        <button onClick={() => deleteAutoReply(ar.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, color: '#ef4444' }}>
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                    <div style={{ color: 'var(--text-light)', whiteSpace: 'pre-wrap', lineHeight: 1.4 }}>{ar.response.slice(0, 100)}{ar.response.length > 100 ? '...' : ''}</div>
+                  </div>
+                ))}
+                {autoReplies.length === 0 && <div style={{ textAlign: 'center', padding: 12, color: 'var(--text-lighter)', fontSize: 12 }}>{lang === 'ar' ? 'لا توجد ردود تلقائية' : 'No auto-replies yet'}</div>}
+              </div>
+            )}
+
+            {settingsTab === 'wa' && (
+              <div style={{ padding: 12 }}>
+                <div style={{ display: 'flex', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
+                  <input className="form-input" value={newWaNumber.phone_number} onChange={e => setNewWaNumber(p => ({ ...p, phone_number: e.target.value }))}
+                    placeholder={lang === 'ar' ? 'رقم الواتساب' : 'WhatsApp number'} dir="ltr"
+                    style={{ fontSize: 12, padding: '6px 10px', flex: 1, minWidth: 120 }} />
+                  <input className="form-input" value={newWaNumber.label} onChange={e => setNewWaNumber(p => ({ ...p, label: e.target.value }))}
+                    placeholder={lang === 'ar' ? 'اسم الموظف/الرقم' : 'Label'}
+                    style={{ fontSize: 12, padding: '6px 10px', flex: 1, minWidth: 100 }} />
+                  <select className="form-input" value={newWaNumber.employee_id} onChange={e => setNewWaNumber(p => ({ ...p, employee_id: e.target.value }))}
+                    style={{ fontSize: 12, padding: '6px 10px', minWidth: 100 }}>
+                    <option value="">{lang === 'ar' ? 'الموظف' : 'Employee'}</option>
+                    {employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+                  </select>
+                  <button onClick={addWaNumber} className="btn btn-sm" style={{ background: '#25D366', color: '#fff', border: 'none', fontSize: 12 }}>
+                    <Plus size={14} />
+                  </button>
+                </div>
+                {waNumbers.map(wn => (
+                  <div key={wn.id} style={{ padding: '8px 10px', border: '1px solid var(--border-light)', borderRadius: 8, marginBottom: 6, background: '#fff', display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+                    <WhatsAppIcon size={20} />
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 600 }}>{wn.label}</div>
+                      <div style={{ color: 'var(--text-light)' }} dir="ltr">{wn.phone_number}</div>
+                    </div>
+                    {wn.employee_name && <span style={{ fontSize: 11, background: 'var(--primary-lighter)', color: 'var(--primary)', padding: '1px 8px', borderRadius: 10, fontWeight: 600 }}>{wn.employee_name}</span>}
+                    <span style={{ fontSize: 10, color: wn.phone_number_id ? '#22c55e' : '#f59e0b', fontWeight: 600 }}>{wn.phone_number_id ? (lang === 'ar' ? 'متصل' : 'Connected') : (lang === 'ar' ? 'غير متصل' : 'Not connected')}</span>
+                    <button onClick={() => deleteWaNumber(wn.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, color: '#ef4444' }}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                ))}
+                {waNumbers.length === 0 && <div style={{ textAlign: 'center', padding: 12, color: 'var(--text-lighter)', fontSize: 12 }}>{lang === 'ar' ? 'لا توجد أرقام واتساب' : 'No WhatsApp numbers'}</div>}
+                <div style={{ marginTop: 8, padding: 8, background: '#FFF8E1', borderRadius: 8, fontSize: 11, color: '#8B6914', lineHeight: 1.5 }}>
+                  {lang === 'ar'
+                    ? '💡 لربط الأرقام فعلياً، محتاج تسجل في Meta Business Suite وتربط كل رقم بـ WhatsApp Business API. تواصل معنا للمساعدة.'
+                    : '💡 To actually connect numbers, register at Meta Business Suite and link each number via WhatsApp Business API.'}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Conversations */}
         <div style={{ flex: 1, overflow: 'auto' }}>

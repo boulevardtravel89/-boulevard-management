@@ -910,9 +910,13 @@ export default function Dashboard() {
                 teamStatus.map(emp => (
                   <div key={emp.id} className="employee-card">
                     <div style={{ position: 'relative' }}>
-                      <div className="avatar" style={{ background: emp.avatar_color }}>
-                        {emp.name?.split(' ').map(w => w[0]).join('').slice(0, 2)}
-                      </div>
+                      {emp.photo ? (
+                        <img src={emp.photo} alt={emp.name} style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-light)' }} />
+                      ) : (
+                        <div className="avatar" style={{ background: emp.avatar_color }}>
+                          {emp.name?.split(' ').map(w => w[0]).join('').slice(0, 2)}
+                        </div>
+                      )}
                       <span className={`online-dot ${onlineUsers[emp.id] || emp.is_online ? 'online' : 'offline'}`} style={{ position: 'absolute', bottom: 0, right: 0, border: '2px solid #fff' }} />
                     </div>
                     <div style={{ flex: 1 }}>
