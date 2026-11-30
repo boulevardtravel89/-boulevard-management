@@ -436,7 +436,7 @@ export default function Accounts() {
                     </div>
                   )}
                 </div>
-                {isConfiguredForeign && (
+                {isConfiguredForeign && currentView === 'foreign' && (
                   <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, background: '#FEF3C7', padding: '8px 12px', borderRadius: 8, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 13, fontWeight: 600, color: '#92400E' }}>1 {cSettings.currency} =</span>
                     <input
@@ -508,8 +508,8 @@ export default function Accounts() {
                         <span style={{ fontSize: 12, color: currentView === 'foreign' && isConfiguredForeign ? '#D97706' : 'var(--text-light)', minWidth: 30, fontWeight: isConfiguredForeign ? 600 : 400 }}>
                           {displayCurLabel}
                         </span>
-                        {equivValue != null && (
-                          <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 6px', borderRadius: 6, background: currentView === 'foreign' ? '#DCFCE7' : '#FEF3C7', color: currentView === 'foreign' ? '#059669' : '#D97706' }}>
+                        {equivValue != null && currentView === 'foreign' && (
+                          <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 6px', borderRadius: 6, background: '#DCFCE7', color: '#059669' }}>
                             = {formatMoney(equivValue)} {equivLabel}
                           </span>
                         )}
