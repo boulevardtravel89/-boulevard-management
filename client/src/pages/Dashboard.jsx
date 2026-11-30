@@ -417,7 +417,7 @@ export default function Dashboard() {
           confettiTriggered.current = true;
         }
 
-        const CertificateCard = ({ emp, type, title, subtitle, msg, stats }) => {
+        const CertificateCard = ({ emp, type, title, subtitle, msg, stats, onCelebrate }) => {
           if (!emp) return null;
           const themes = {
             day: {
@@ -443,11 +443,12 @@ export default function Dashboard() {
           const initials = emp.name?.split(' ').map(w => w[0]).join('').slice(0, 2);
 
           return (
-            <div style={{
+            <div onClick={onCelebrate} style={{
               background: th.bg, borderRadius: 20, position: 'relative', overflow: 'hidden',
-              border: `1px solid ${th.borderAccent}`,
+              border: `1px solid ${th.borderAccent}`, cursor: 'pointer', userSelect: 'none',
               boxShadow: `0 12px 40px rgba(0,0,0,0.4), inset 0 1px 0 ${th.borderAccent}`,
-            }}>
+              transition: 'transform 0.15s',
+            }} onMouseDown={e => e.currentTarget.style.transform = 'scale(0.98)'} onMouseUp={e => e.currentTarget.style.transform = ''}>
               {/* Subtle glow effect at top */}
               <div style={{
                 position: 'absolute', top: -60, left: '50%', transform: 'translateX(-50%)',
@@ -667,7 +668,7 @@ export default function Dashboard() {
             </h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
               {hasDay && (
-                <CertificateCard
+                <CertificateCard onCelebrate={() => setShowConfetti(true)}
                   emp={todayBest} type="day"
                   title={lang === 'ar' ? 'الموظف المثالي اليوم' : 'Ideal Employee Today'}
                   subtitle={lang === 'ar' ? '⭐ أفضل أداء اليوم' : '⭐ Best Performance Today'}
@@ -680,7 +681,7 @@ export default function Dashboard() {
                 />
               )}
               {hasWeek && (
-                <CertificateCard
+                <CertificateCard onCelebrate={() => setShowConfetti(true)}
                   emp={weekBest} type="week"
                   title={lang === 'ar' ? 'أفضل موظف في الأسبوع' : 'Best Employee of the Week'}
                   subtitle={lang === 'ar' ? '🏆 بطل الأسبوع' : '🏆 Champion of the Week'}
@@ -693,7 +694,7 @@ export default function Dashboard() {
                 />
               )}
               {hasMonth && (
-                <CertificateCard
+                <CertificateCard onCelebrate={() => setShowConfetti(true)}
                   emp={monthBest} type="month"
                   title={lang === 'ar' ? 'الموظف المثالي للشهر' : 'Ideal Employee of the Month'}
                   subtitle={lang === 'ar' ? '👑 نجم الشهر' : '👑 Star of the Month'}
