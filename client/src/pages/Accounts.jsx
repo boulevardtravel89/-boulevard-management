@@ -486,14 +486,17 @@ export default function Accounts() {
                       <div style={{ flex: 1, fontSize: 14, fontWeight: 500 }}>{svc}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                         <input
-                          type="number"
+                          type="text"
+                          inputMode="decimal"
                           key={`${key}-${currentView}-${activeRate}`}
-                          defaultValue={displayValue || ''}
+                          defaultValue={displayValue > 0 ? formatMoney(displayValue) : ''}
                           placeholder="0"
                           dir="ltr"
                           style={{ width: 110, padding: '6px 10px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 14, textAlign: 'center', fontWeight: 600 }}
+                          onFocus={e => { e.target.value = e.target.value.replace(/,/g, ''); }}
                           onBlur={e => {
-                            const val = parseFloat(e.target.value) || 0;
+                            const val = parseFloat(e.target.value.replace(/,/g, '')) || 0;
+                            if (val > 0) e.target.value = formatMoney(val);
                             let saveVal = val;
                             if (isConfiguredForeign && currentView === 'egp' && activeRate > 0) {
                               saveVal = Math.round((val / activeRate) * 100) / 100;
