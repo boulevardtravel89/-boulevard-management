@@ -150,18 +150,20 @@ export function getGreeting(lang = 'ar') {
 export function formatDate(dateStr, lang = 'ar') {
   if (!dateStr) return '';
   const d = new Date(dateStr);
-  return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+  const locale = lang === 'en' ? 'en-US' : 'ar-u-nu-latn';
+  return d.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export function formatTime(dateStr, lang = 'ar') {
   if (!dateStr) return '';
   const d = new Date(dateStr);
-  return d.toLocaleTimeString(lang === 'en' ? 'en-US' : 'ar-EG', { hour: '2-digit', minute: '2-digit' });
+  const locale = lang === 'en' ? 'en-US' : 'ar-u-nu-latn';
+  return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 }
 
-export function formatMoney(amount, lang = 'ar') {
-  if (!amount && amount !== 0) return lang === 'en' ? '0' : '٠';
-  return new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'ar-EG').format(amount);
+export function formatMoney(amount) {
+  if (!amount && amount !== 0) return '0';
+  return new Intl.NumberFormat('en-US').format(amount);
 }
 
 export function timeAgo(dateStr, lang = 'ar') {

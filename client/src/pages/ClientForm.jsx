@@ -228,8 +228,8 @@ export default function ClientForm() {
             <div style={{ background: remaining > 0 ? '#FFF8F0' : '#F0FFF4', borderRadius: 12, padding: '14px 18px', marginBottom: 8, border: `1px solid ${remaining > 0 ? '#FED7AA' : '#BBF7D0'}` }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <div style={{ display: 'flex', gap: 24, fontSize: 14 }}>
-                  <span>{t('total_amount')}: <strong dir="ltr">{total.toLocaleString()}</strong></span>
-                  <span>{t('paid_amount')}: <strong style={{ color: 'var(--success)' }} dir="ltr">{paid.toLocaleString()}</strong></span>
+                  <span>{t('total_amount')}: <strong dir="ltr">{total.toLocaleString('en-US')}</strong></span>
+                  <span>{t('paid_amount')}: <strong style={{ color: 'var(--success)' }} dir="ltr">{paid.toLocaleString('en-US')}</strong></span>
                 </div>
                 <span style={{ fontSize: 13, color: 'var(--text-light)' }}>{pct}%</span>
               </div>
@@ -238,7 +238,7 @@ export default function ClientForm() {
               </div>
               <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 16, color: remaining > 0 ? '#C2410C' : 'var(--success)' }}>
                 {remaining > 0
-                  ? `${lang === 'ar' ? 'المتبقي' : 'Remaining'}: ${remaining.toLocaleString()} ${t('egp')}`
+                  ? `${lang === 'ar' ? 'المتبقي' : 'Remaining'}: ${remaining.toLocaleString('en-US')} ${t('egp')}`
                   : (lang === 'ar' ? 'تم الدفع بالكامل' : 'Fully Paid')}
               </div>
             </div>
