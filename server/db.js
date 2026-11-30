@@ -244,6 +244,14 @@ async function initDatabase() {
     `);
   } catch(e) { console.error('Auto-reply/WA numbers migration:', e.message); }
 
+  try { await pool.query("ALTER TABLE clients ADD COLUMN IF NOT EXISTS submission_date DATE"); } catch(e) {}
+  try {
+    await pool.query(`
+      UPDATE clients SET submission_date = (SELECT MIN(p.payment_date) FROM payments p WHERE p.client_id = clients.id)
+      WHERE submission_date IS NULL AND paid_amount > 0
+    `);
+  } catch(e) {}
+
   try {
     const dupeUser = await db.get("SELECT id FROM users WHERE LOWER(TRIM(name)) = 'doha hani' AND role = 'sales' AND name != 'Doha Hani'");
     if (dupeUser) {

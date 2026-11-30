@@ -158,10 +158,12 @@ router.post('/', authenticate, async (req, res) => {
 
     const assignTo = req.user.role === 'sales' ? req.user.id : (assigned_to || req.user.id);
 
+    const submissionDate = (paid_amount && parseFloat(paid_amount) > 0) ? new Date().toISOString().split('T')[0] : null;
+
     const result = await db.run(`
-      INSERT INTO clients (name, phone, governorate, destination, service_type, status, total_amount, paid_amount, notes, assigned_to, created_by)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id
-    `, [name, phone, governorate || null, destination || null, service_type || null, status || 'new', total_amount || 0, paid_amount || 0, notes || null, assignTo, req.user.id]);
+      INSERT INTO clients (name, phone, governorate, destination, service_type, status, total_amount, paid_amount, notes, assigned_to, created_by, submission_date)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id
+    `, [name, phone, governorate || null, destination || null, service_type || null, status || 'new', total_amount || 0, paid_amount || 0, notes || null, assignTo, req.user.id, submissionDate]);
     const newId = result.rows[0].id;
 
     if (paid_amount && parseFloat(paid_amount) > 0) {
@@ -265,6 +267,9 @@ router.patch('/:id', authenticate, async (req, res) => {
     if (paid_amount !== undefined) {
       updates.push(`paid_amount = $${paramIndex++}`); values.push(paid_amount);
       changes.push(`تحديث المبلغ المدفوع: ${paid_amount}`);
+      if (parseFloat(paid_amount) > 0 && (!client.paid_amount || parseFloat(client.paid_amount) === 0) && !client.submission_date) {
+        updates.push(`submission_date = $${paramIndex++}`); values.push(new Date().toISOString().split('T')[0]);
+      }
     }
     if (notes !== undefined) { updates.push(`notes = $${paramIndex++}`); values.push(notes); }
     if (assigned_to !== undefined && req.user.role === 'owner') {

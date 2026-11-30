@@ -62,6 +62,26 @@ export default function Clients() {
     return lang === 'ar' ? `من ${diff} يوم` : `${diff} days ago`;
   }
 
+  function submissionDaysBadge(dateStr) {
+    if (!dateStr) return null;
+    const date = new Date(dateStr);
+    const now = new Date();
+    now.setHours(0,0,0,0);
+    date.setHours(0,0,0,0);
+    const days = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+    let bg, color;
+    if (days <= 1) { bg = '#DCFCE7'; color = '#16a34a'; }
+    else if (days <= 3) { bg = '#D1FAE5'; color = '#059669'; }
+    else if (days <= 7) { bg = '#DBEAFE'; color = '#2563EB'; }
+    else if (days <= 14) { bg = '#FEF3C7'; color = '#D97706'; }
+    else if (days <= 30) { bg = '#FFEDD5'; color = '#EA580C'; }
+    else { bg = '#FEE2E2'; color = '#DC2626'; }
+    const label = days === 0
+      ? (lang === 'ar' ? 'النهاردة' : 'Today')
+      : (lang === 'ar' ? `${days} يوم` : `${days}d`);
+    return { days, bg, color, label };
+  }
+
   return (
     <div>
       <div className="filters-row">
@@ -97,15 +117,16 @@ export default function Clients() {
                 <th>{t('destination')}</th>
                 <th>{t('status')}</th>
                 <th>{t('amount')}</th>
+                <th>{lang === 'ar' ? 'يوم التقديم' : 'Submitted'}</th>
                 {user.role === 'owner' && <th>{t('employee')}</th>}
                 <th></th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={user.role === 'owner' ? 7 : 6} style={{ textAlign: 'center', padding: 32, color: 'var(--text-light)' }}>{t('loading')}</td></tr>
+                <tr><td colSpan={user.role === 'owner' ? 8 : 7} style={{ textAlign: 'center', padding: 32, color: 'var(--text-light)' }}>{t('loading')}</td></tr>
               ) : clients.length === 0 ? (
-                <tr><td colSpan={user.role === 'owner' ? 7 : 6} style={{ textAlign: 'center', padding: 32, color: 'var(--text-light)' }}>{t('no_clients')}</td></tr>
+                <tr><td colSpan={user.role === 'owner' ? 8 : 7} style={{ textAlign: 'center', padding: 32, color: 'var(--text-light)' }}>{t('no_clients')}</td></tr>
               ) : (
                 clients.map(c => (
                   <tr key={c.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/clients/${c.id}`)}>
@@ -140,6 +161,21 @@ export default function Clients() {
                           {c.payment_count > 1 && <span style={{ color: 'var(--text-light)' }}>({c.payment_count} {lang === 'ar' ? 'دفعات' : 'payments'})</span>}
                         </div>
                       )}
+                    </td>
+                    <td>
+                      {(() => {
+                        const badge = submissionDaysBadge(c.submission_date);
+                        if (!badge) return <span style={{ color: 'var(--text-lighter)', fontSize: 12 }}>-</span>;
+                        const dateStr = new Date(c.submission_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                        return (
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
+                            <span style={{ background: badge.bg, color: badge.color, padding: '2px 10px', borderRadius: 12, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                              {badge.label}
+                            </span>
+                            <span style={{ fontSize: 11, color: 'var(--text-light)' }}>{dateStr}</span>
+                          </div>
+                        );
+                      })()}
                     </td>
                     {user.role === 'owner' && (
                       <td>

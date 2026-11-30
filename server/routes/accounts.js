@@ -116,8 +116,8 @@ router.post('/payments', authenticate, async (req, res) => {
       [client_id]
     );
     await db.run(
-      'UPDATE clients SET paid_amount = $1, updated_at = NOW() WHERE id = $2',
-      [totalPaid.total, client_id]
+      'UPDATE clients SET paid_amount = $1, updated_at = NOW(), submission_date = COALESCE(submission_date, $2) WHERE id = $3',
+      [totalPaid.total, payment.payment_date, client_id]
     );
 
     broadcastDataChanged('accounts', 'create', req.user.id);

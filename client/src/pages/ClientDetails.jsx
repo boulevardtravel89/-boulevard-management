@@ -202,6 +202,28 @@ export default function ClientDetails() {
               <div style={{ textAlign: 'center', fontSize: 13, color: 'var(--text-light)', marginTop: 6 }}>
                 {paymentPercent}% {t('paid_percent')}
               </div>
+              {client.submission_date && (() => {
+                const sd = new Date(client.submission_date);
+                const now = new Date(); now.setHours(0,0,0,0); sd.setHours(0,0,0,0);
+                const days = Math.floor((now - sd) / (1000*60*60*24));
+                let bg, color;
+                if (days <= 1) { bg = '#DCFCE7'; color = '#16a34a'; }
+                else if (days <= 3) { bg = '#D1FAE5'; color = '#059669'; }
+                else if (days <= 7) { bg = '#DBEAFE'; color = '#2563EB'; }
+                else if (days <= 14) { bg = '#FEF3C7'; color = '#D97706'; }
+                else if (days <= 30) { bg = '#FFEDD5'; color = '#EA580C'; }
+                else { bg = '#FEE2E2'; color = '#DC2626'; }
+                const dateStr = sd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                return (
+                  <div style={{ textAlign: 'center', marginTop: 10, padding: '8px 12px', background: bg, borderRadius: 8 }}>
+                    <div style={{ fontSize: 11, color, fontWeight: 600 }}>{lang === 'ar' ? 'يوم التقديم' : 'Submission Date'}</div>
+                    <div style={{ fontSize: 15, fontWeight: 700, color }}>{dateStr}</div>
+                    <div style={{ fontSize: 12, color, opacity: 0.8 }}>
+                      {days === 0 ? (lang === 'ar' ? 'النهاردة' : 'Today') : (lang === 'ar' ? `من ${days} يوم` : `${days} days ago`)}
+                    </div>
+                  </div>
+                );
+              })()}
               {client.total_amount > client.paid_amount && (
                 <div style={{ textAlign: 'center', fontSize: 14, color: 'var(--danger)', fontWeight: 600, marginTop: 8 }}>
                   {t('remaining')}: {formatMoney(client.total_amount - client.paid_amount, lang)} {currency}
