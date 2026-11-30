@@ -7,55 +7,59 @@ import { formatDate, timeAgo } from '../utils/constants';
 import { Send, UserPlus, MessageCircle, Zap, X, ChevronRight, ChevronLeft, Users, Phone, Settings, Plus, Trash2, Bot, ToggleLeft, ToggleRight } from 'lucide-react';
 
 const WhatsAppIcon = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+  <svg width={size} height={size} viewBox="0 0 120 120" fill="none">
     <defs>
-      <linearGradient id="wa-bg" x1="24" y1="2" x2="24" y2="46" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#5BD466"/>
-        <stop offset="1" stopColor="#27B43E"/>
+      <linearGradient id="wa-g" x1="60" y1="0" x2="60" y2="120" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#57d163"/>
+        <stop offset="1" stopColor="#23b33a"/>
       </linearGradient>
     </defs>
-    <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#wa-bg)"/>
-    <path d="M24 10.5c-7.18 0-13 5.6-13 12.5a12.3 12.3 0 002.07 6.87L11.5 36.5l6.93-1.82A13.1 13.1 0 0024 35.5c7.18 0 13-5.6 13-12.5S31.18 10.5 24 10.5z" fill="rgba(255,255,255,0.15)"/>
-    <path d="M33.6 29.1c-.55-.27-3.23-1.59-3.73-1.77-.5-.18-.87-.27-1.23.27-.36.54-1.4 1.77-1.72 2.13-.32.36-.63.4-1.17.13-.55-.27-2.3-.85-4.38-2.7-1.62-1.44-2.71-3.22-3.03-3.76-.32-.54-.03-.83.24-1.1.24-.24.54-.63.81-94.27-.36.36-.45.54-.72.9-.27.36-.14.67.04.94.18.27 1.59 2.56 1.59 2.56.18.36.63 1.17.5 1.76-.14.58-1.4 3.49-.5 4.07l.63.04c.36.04.86-.14 1.4-.58.54-.45 2.12-1.76 2.3-2.03.18-.27.36-.22.63-.13.27.09 1.72.81 2.03.95.27.14.49.22.54.31.09.14.09.81-.18 1.58-.27.77-1.58 1.49-2.21 1.58-.58.09-1.31.14-4.25-1.35-3.44-1.76-5.6-5.78-5.78-6.05-.18-.27-.01-.42.14-.56.13-.13.27-.31.4-.5.14-.18.18-.27.27-.49.09-.22.05-.4-.04-.58-.09-.18-1.17-2.88-1.63-3.94-.4-.99-.86-.86-1.17-.86l-1 .04c-.36 0-.94.14-1.44.67-.5.54-1.9 1.85-1.9 4.52s1.94 5.24 2.21 5.6c.27.36 3.82 5.83 9.25 8.17 1.3.56 2.3.9 3.09 1.15 1.3.41 2.48.35 3.41.22.59-.09 3.23-1.31 3.68-2.59.45-1.27.45-2.37.32-2.59-.14-.22-.5-.36-1.04-.63z" fill="#fff"/>
+    <rect width="120" height="120" rx="26" fill="url(#wa-g)"/>
+    <path d="M60.4 23.8C40.2 23.8 23.8 40 23.8 60c0 6.4 1.7 12.6 5 18.1L23 97l19.5-5.6c5.3 3 11.3 4.6 17.5 4.6h0C80.4 96 96.6 79.8 96.6 60S80.6 23.8 60.4 23.8zm0 65.3c-5.4 0-10.7-1.5-15.3-4.3l-1.1-.7-11.4 3.3 3.3-11-.7-1.1c-3.1-5-4.8-10.7-4.8-16.5 0-16 13.5-29.1 30.2-29.1 8.1 0 15.6 3.1 21.3 8.8 5.7 5.7 8.8 13.3 8.8 21.4-.2 16.2-13.7 29.2-30.3 29.2z" fill="rgba(255,255,255,0.5)"/>
+    <path d="M82.8 71.8c-1.2-.6-7.2-3.6-8.3-4-1.1-.4-2-.6-2.8.6s-3.2 4-3.9 4.9c-.7.8-1.5.9-2.7.3-1.2-.6-5.1-1.9-9.8-6-3.6-3.2-6.1-7.2-6.8-8.4-.7-1.2-.1-1.8.5-2.4.6-.5 1.2-1.4 1.8-2 .6-.7.8-1.2 1.2-2 .4-.8.2-1.5-.1-2-.3-.6-2.8-6.8-3.8-9.3-.9-2.2-1.9-2-2.8-2l-2.3-.1c-.8 0-2.1.3-3.2 1.5-1.1 1.2-4.3 4.2-4.3 10.2s4.4 11.8 5 12.6c.6.8 8.6 13.1 20.8 18.4 2.9 1.3 5.2 2 7 2.6 2.9.9 5.6.8 7.7.5 2.3-.4 7.2-2.9 8.2-5.8 1-2.8 1-5.3.7-5.8-.3-.5-1.1-.8-2.3-1.4z" fill="#fff"/>
   </svg>
 );
 
 const MessengerIcon = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+  <svg width={size} height={size} viewBox="0 0 120 120" fill="none">
     <defs>
-      <linearGradient id="msg-bg" x1="24" y1="2" x2="24" y2="46" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#00C6FF"/>
-        <stop offset="0.5" stopColor="#0078FF"/>
-        <stop offset="1" stopColor="#A033FF"/>
+      <linearGradient id="ms-g" x1="22" y1="110" x2="98" y2="10" gradientUnits="userSpaceOnUse">
+        <stop stopColor="#FF6968"/>
+        <stop offset="0.25" stopColor="#A334FA"/>
+        <stop offset="0.55" stopColor="#0695FF"/>
+        <stop offset="1" stopColor="#00E0FD"/>
       </linearGradient>
     </defs>
-    <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#msg-bg)"/>
-    <path d="M24 11c-7.18 0-13 5.37-13 12 0 3.77 1.85 7.14 4.75 9.34v4.16l3.96-2.17c1.06.29 2.18.45 3.29.45 7.18 0 13-5.37 13-12S31.18 11 24 11z" fill="rgba(255,255,255,0.15)"/>
-    <path fillRule="evenodd" d="M15.3 27.4l4.07-6.47c.65-1.03 2.03-1.3 3-.56l3.24 2.43c.3.22.7.22 1 0l4.37-3.32c.58-.44 1.34.24.95.85l-4.07 6.47c-.65 1.03-2.03 1.3-3 .56l-3.24-2.43c-.3-.22-.7-.22-1 0l-4.37 3.32c-.58.44-1.34-.24-.95-.85z" fill="#fff"/>
+    <rect width="120" height="120" rx="26" fill="url(#ms-g)"/>
+    <path d="M60 25C38.5 25 21 40.8 21 60.3c0 10.4 4.3 19.3 11.3 25.4.6.5.9 1.2 1 1.9l.2 6c.1 2 2.1 3.3 4 2.5l6.7-3c.6-.2 1.2-.3 1.8-.1 3.2.9 6.6 1.3 10.2 1.3 21.5 0 39-15.8 39-35.3S81.5 25 60 25z" fill="rgba(255,255,255,0.25)"/>
+    <path d="M39.2 72.8l9.6-15.2c1.5-2.4 4.7-3 7-1.3l7.6 5.7c.7.5 1.6.5 2.3 0l10.3-7.8c1.4-1 3.1.5 2.2 2l-9.6 15.2c-1.5 2.4-4.7 3-7 1.3l-7.6-5.7c-.7-.5-1.6-.5-2.3 0L41.4 74.8c-1.4 1-3.1-.5-2.2-2z" fill="#fff"/>
   </svg>
 );
 
 const InstagramIcon = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+  <svg width={size} height={size} viewBox="0 0 120 120" fill="none">
     <defs>
-      <radialGradient id="ig-bg1" cx="20%" cy="100%" r="1.2" fx="20%" fy="100%">
-        <stop offset="0%" stopColor="#FFDD55"/>
-        <stop offset="10%" stopColor="#FFBB33"/>
-        <stop offset="30%" stopColor="#FF5533"/>
-        <stop offset="50%" stopColor="#E4405F"/>
-        <stop offset="70%" stopColor="#C13584"/>
-        <stop offset="100%" stopColor="#833AB4"/>
+      <radialGradient id="ig-r1" cx="30%" cy="107%" r="1.5" fx="30%" fy="107%">
+        <stop offset="0%" stopColor="#FED576"/>
+        <stop offset="5%" stopColor="#F6D365"/>
+        <stop offset="10%" stopColor="#F5C13D"/>
+        <stop offset="22%" stopColor="#F47A37"/>
+        <stop offset="35%" stopColor="#EE5A35"/>
+        <stop offset="45%" stopColor="#E1326C"/>
+        <stop offset="58%" stopColor="#D22EA1"/>
+        <stop offset="72%" stopColor="#B731A9"/>
+        <stop offset="100%" stopColor="#6228D7"/>
       </radialGradient>
-      <radialGradient id="ig-bg2" cx="110%" cy="-10%" r="1.2" fx="110%" fy="-10%">
-        <stop offset="0%" stopColor="#833AB4" stopOpacity="0"/>
-        <stop offset="100%" stopColor="#4968D9" stopOpacity="0.7"/>
+      <radialGradient id="ig-r2" cx="107%" cy="2%" r="1.4" fx="107%" fy="2%">
+        <stop offset="0%" stopColor="#406ADC" stopOpacity="0.8"/>
+        <stop offset="50%" stopColor="#6A45BE" stopOpacity="0"/>
       </radialGradient>
     </defs>
-    <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#ig-bg1)"/>
-    <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#ig-bg2)"/>
-    <rect x="10" y="10" width="28" height="28" rx="8" stroke="#fff" strokeWidth="2.8" fill="none"/>
-    <circle cx="24" cy="24" r="7" stroke="#fff" strokeWidth="2.8" fill="none"/>
-    <circle cx="33" cy="15" r="2.2" fill="#fff"/>
+    <rect width="120" height="120" rx="26" fill="url(#ig-r1)"/>
+    <rect width="120" height="120" rx="26" fill="url(#ig-r2)"/>
+    <rect x="22" y="22" width="76" height="76" rx="18" stroke="#fff" strokeWidth="6.5" fill="none"/>
+    <circle cx="60" cy="60" r="17" stroke="#fff" strokeWidth="6" fill="none"/>
+    <circle cx="83" cy="37" r="5" fill="#fff"/>
   </svg>
 );
 
