@@ -166,10 +166,10 @@ router.get('/owner-summary', authenticate, async (req, res) => {
       `SELECT id, name, avatar_color, role FROM users WHERE is_active = true ORDER BY CASE WHEN role='owner' THEN 0 ELSE 1 END, name`
     );
 
-    const servicePrices = await db.all('SELECT country, service_name, cost_price FROM service_prices');
+    const servicePrices = await db.all('SELECT country, service_name, cost_price, currency, exchange_rate FROM service_prices');
     const priceMap = {};
     for (const sp of servicePrices) {
-      priceMap[`${sp.country}|||${sp.service_name}`] = sp.cost_price;
+      priceMap[`${sp.country}|||${sp.service_name}`] = { cost: sp.cost_price, rate: sp.exchange_rate || 1, currency: sp.currency || 'EGP' };
     }
 
     const byEmployee = [];
@@ -187,11 +187,12 @@ router.get('/owner-summary', authenticate, async (req, res) => {
       const unique = clients.filter(c => { if (seen.has(c.id)) return false; seen.add(c.id); return true; });
 
       const data = unique.map(c => {
-        const servicePrice = priceMap[`${c.destination}|||${c.service_type}`] || 0;
-        const totalCost = servicePrice + c.extra_costs;
+        const sp = priceMap[`${c.destination}|||${c.service_type}`];
+        const serviceCostEgp = sp ? sp.cost * sp.rate : 0;
+        const totalCost = serviceCostEgp + c.extra_costs;
         return {
           ...c,
-          service_cost: servicePrice,
+          service_cost: serviceCostEgp,
           owner_cost: totalCost,
           client_remaining: (c.total_amount || 0) - c.client_paid,
           profit: c.client_paid - totalCost,
@@ -320,10 +321,10 @@ router.get('/dashboard-stats', authenticate, async (req, res) => {
 router.get('/monthly-profit', authenticate, async (req, res) => {
   if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
   try {
-    const servicePrices = await db.all('SELECT country, service_name, cost_price FROM service_prices');
+    const servicePrices = await db.all('SELECT country, service_name, cost_price, currency, exchange_rate FROM service_prices');
     const priceMap = {};
     for (const sp of servicePrices) {
-      priceMap[`${sp.country}|||${sp.service_name}`] = sp.cost_price;
+      priceMap[`${sp.country}|||${sp.service_name}`] = { cost: sp.cost_price, rate: sp.exchange_rate || 1 };
     }
 
     const monthClients = await db.all(`
@@ -340,9 +341,10 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
       if (!monthMap[c.month]) monthMap[c.month] = { clients: new Set(), client_paid: 0, owner_cost: 0 };
       if (monthMap[c.month].clients.has(c.id)) continue;
       monthMap[c.month].clients.add(c.id);
-      const servicePrice = priceMap[`${c.destination}|||${c.service_type}`] || 0;
+      const sp = priceMap[`${c.destination}|||${c.service_type}`];
+      const serviceCostEgp = sp ? sp.cost * sp.rate : 0;
       monthMap[c.month].client_paid += (c.paid_amount || 0);
-      monthMap[c.month].owner_cost += servicePrice + c.extra_costs;
+      monthMap[c.month].owner_cost += serviceCostEgp + c.extra_costs;
     }
 
     const result = Object.entries(monthMap)
@@ -377,16 +379,34 @@ router.get('/service-prices', authenticate, async (req, res) => {
 router.post('/service-prices', authenticate, async (req, res) => {
   if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
   try {
-    const { country, service_name, cost_price } = req.body;
+    const { country, service_name, cost_price, currency, exchange_rate } = req.body;
     if (!country || !service_name) return res.status(400).json({ error: 'Missing fields' });
+    const cur = currency || 'EGP';
+    const rate = parseFloat(exchange_rate) || 1;
     const price = await db.get(
-      `INSERT INTO service_prices (country, service_name, cost_price, updated_at)
-       VALUES ($1, $2, $3, NOW())
-       ON CONFLICT (country, service_name) DO UPDATE SET cost_price = $3, updated_at = NOW()
+      `INSERT INTO service_prices (country, service_name, cost_price, currency, exchange_rate, updated_at)
+       VALUES ($1, $2, $3, $4, $5, NOW())
+       ON CONFLICT (country, service_name) DO UPDATE SET cost_price = $3, currency = $4, exchange_rate = $5, updated_at = NOW()
        RETURNING *`,
-      [country, service_name, parseFloat(cost_price) || 0]
+      [country, service_name, parseFloat(cost_price) || 0, cur, rate]
     );
     res.json({ price });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/service-prices/bulk-rate', authenticate, async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
+  try {
+    const { country, currency, exchange_rate } = req.body;
+    if (!country || !currency) return res.status(400).json({ error: 'Missing fields' });
+    const rate = parseFloat(exchange_rate) || 1;
+    await db.run(
+      'UPDATE service_prices SET currency = $1, exchange_rate = $2, updated_at = NOW() WHERE country = $3',
+      [currency, rate, country]
+    );
+    res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

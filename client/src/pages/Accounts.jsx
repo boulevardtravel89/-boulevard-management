@@ -5,7 +5,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatMoney, formatDate } from '../utils/constants';
 import { Calculator, Plus, ChevronDown, ChevronUp, Trash2, X, Wallet, TrendingUp, Clock, Lock, DollarSign, ArrowUpDown, Users, Tag, Check } from 'lucide-react';
-import { COUNTRY_SERVICES } from '../utils/constants';
+import { COUNTRY_SERVICES, COUNTRY_CURRENCIES } from '../utils/constants';
 
 export default function Accounts() {
   const { user } = useAuth();
@@ -26,6 +26,7 @@ export default function Accounts() {
   const [costForm, setCostForm] = useState({ amount: '', description: '', payment_date: '', notes: '' });
   const [saving, setSaving] = useState(false);
   const [servicePrices, setServicePrices] = useState({});
+  const [countrySettings, setCountrySettings] = useState({});
   const [savingPrice, setSavingPrice] = useState(null);
 
   useEffect(() => { loadAccounts(); }, [dataVersion]);
@@ -54,21 +55,40 @@ export default function Accounts() {
     try {
       const data = await api.get('/accounts/service-prices');
       const map = {};
+      const settings = {};
       for (const p of data.prices) {
         map[`${p.country}|||${p.service_name}`] = p.cost_price;
+        if (!settings[p.country] && p.currency && p.currency !== 'EGP') {
+          settings[p.country] = { currency: p.currency, rate: p.exchange_rate || 1 };
+        }
       }
       setServicePrices(map);
+      setCountrySettings(prev => {
+        const merged = { ...prev };
+        for (const [c, s] of Object.entries(settings)) merged[c] = s;
+        return merged;
+      });
     } catch (err) { console.error(err); }
   }
 
   async function saveServicePrice(country, serviceName, price) {
     const key = `${country}|||${serviceName}`;
+    const cs = countrySettings[country];
+    const cur = cs?.currency || 'EGP';
+    const rate = cs?.rate || 1;
     setSavingPrice(key);
     try {
-      await api.post('/accounts/service-prices', { country, service_name: serviceName, cost_price: parseFloat(price) || 0 });
+      await api.post('/accounts/service-prices', { country, service_name: serviceName, cost_price: parseFloat(price) || 0, currency: cur, exchange_rate: rate });
       setServicePrices(prev => ({ ...prev, [key]: parseFloat(price) || 0 }));
     } catch (err) { console.error(err); }
     finally { setSavingPrice(null); }
+  }
+
+  async function updateCountryRate(country, currency, rate) {
+    setCountrySettings(prev => ({ ...prev, [country]: { currency, rate } }));
+    try {
+      await api.post('/accounts/service-prices/bulk-rate', { country, currency, exchange_rate: rate });
+    } catch (err) { console.error(err); }
   }
 
   async function openPaymentHistory(clientId) {
@@ -381,20 +401,65 @@ export default function Accounts() {
               ? 'سعّر كل خدمة بالتكلفة اللي عليك انت. لما الموظف يسجل عميل بخدمة معينة، النظام هيحسب صافي الربح تلقائي = اللي العميل دفعه - تكلفة الخدمة عليك. الموظفين مش هيشوفوا الأسعار دي.'
               : 'Set your cost for each service. When an employee registers a client with a service, the system auto-calculates profit = client paid - your cost. Employees cannot see these prices.'}
           </div>
-          {COUNTRY_SERVICES.map(cs => (
+          {COUNTRY_SERVICES.map(cs => {
+            const foreignCur = COUNTRY_CURRENCIES[cs.country];
+            const cSettings = countrySettings[cs.country];
+            const activeCurrency = cSettings?.currency || 'EGP';
+            const activeRate = cSettings?.rate || 1;
+            const isForeign = foreignCur && activeCurrency !== 'EGP';
+            const curLabel = isForeign ? (lang === 'ar' ? foreignCur.nameAr : foreignCur.code) : (lang === 'ar' ? 'ج.م' : 'EGP');
+
+            return (
             <div key={cs.country} className="card" style={{ marginBottom: 16, overflow: 'hidden' }}>
-              <div style={{ padding: '12px 16px', background: 'var(--bg)', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 20 }}>{cs.flag}</span>
-                <span style={{ fontWeight: 700, fontSize: 15 }}>{cs.country}</span>
+              <div style={{ padding: '12px 16px', background: 'var(--bg)', borderBottom: '1px solid var(--border-light)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 20 }}>{cs.flag}</span>
+                    <span style={{ fontWeight: 700, fontSize: 15 }}>{cs.country}</span>
+                  </div>
+                  {foreignCur && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <button
+                        onClick={() => updateCountryRate(cs.country, 'EGP', 1)}
+                        style={{ padding: '4px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700, border: activeCurrency === 'EGP' ? '2px solid var(--primary)' : '1px solid var(--border)', background: activeCurrency === 'EGP' ? 'var(--primary-lighter, #EEF2FF)' : '#fff', color: activeCurrency === 'EGP' ? 'var(--primary)' : 'var(--text-light)', cursor: 'pointer' }}>
+                        {lang === 'ar' ? 'ج.م' : 'EGP'}
+                      </button>
+                      <button
+                        onClick={() => updateCountryRate(cs.country, foreignCur.code, activeRate > 1 ? activeRate : 1)}
+                        style={{ padding: '4px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700, border: isForeign ? '2px solid #D97706' : '1px solid var(--border)', background: isForeign ? '#FEF3C7' : '#fff', color: isForeign ? '#92400E' : 'var(--text-light)', cursor: 'pointer' }}>
+                        {foreignCur.symbol} {lang === 'ar' ? foreignCur.nameAr : foreignCur.code}
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {isForeign && (
+                  <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, background: '#FEF3C7', padding: '8px 12px', borderRadius: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: '#92400E' }}>1 {foreignCur.code} =</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      defaultValue={activeRate}
+                      dir="ltr"
+                      style={{ width: 90, padding: '4px 8px', borderRadius: 6, border: '1px solid #FCD34D', fontSize: 14, textAlign: 'center', fontWeight: 700, background: '#fff' }}
+                      onBlur={e => {
+                        const r = parseFloat(e.target.value) || 1;
+                        if (r !== activeRate) updateCountryRate(cs.country, foreignCur.code, r);
+                      }}
+                      onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); }}
+                    />
+                    <span style={{ fontSize: 13, fontWeight: 600, color: '#92400E' }}>{lang === 'ar' ? 'ج.م (سعر البنك)' : 'EGP (bank rate)'}</span>
+                  </div>
+                )}
               </div>
               <div style={{ padding: 0 }}>
                 {cs.services.map(svc => {
                   const key = `${cs.country}|||${svc}`;
                   const currentPrice = servicePrices[key] || 0;
+                  const egpEquiv = isForeign && currentPrice > 0 ? Math.round(currentPrice * activeRate) : null;
                   return (
                     <div key={svc} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid var(--border-light)' }}>
                       <div style={{ flex: 1, fontSize: 14, fontWeight: 500 }}>{svc}</div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                         <input
                           type="number"
                           defaultValue={currentPrice || ''}
@@ -407,16 +472,18 @@ export default function Accounts() {
                           }}
                           onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); }}
                         />
-                        <span style={{ fontSize: 12, color: 'var(--text-light)', minWidth: 30 }}>{lang === 'ar' ? 'ج.م' : 'EGP'}</span>
+                        <span style={{ fontSize: 12, color: isForeign ? '#D97706' : 'var(--text-light)', minWidth: 30, fontWeight: isForeign ? 600 : 400 }}>{curLabel}</span>
+                        {egpEquiv && <span style={{ fontSize: 11, color: '#059669', fontWeight: 600, background: '#DCFCE7', padding: '2px 6px', borderRadius: 6 }}>= {formatMoney(egpEquiv)} {lang === 'ar' ? 'ج.م' : 'EGP'}</span>}
                         {savingPrice === key && <span style={{ fontSize: 11, color: 'var(--primary)' }}>...</span>}
-                        {currentPrice > 0 && savingPrice !== key && <Check size={14} color="#22c55e" />}
+                        {currentPrice > 0 && savingPrice !== key && !egpEquiv && <Check size={14} color="#22c55e" />}
                       </div>
                     </div>
                   );
                 })}
               </div>
             </div>
-          ))}
+          );
+          })}
         </>
       )}
 

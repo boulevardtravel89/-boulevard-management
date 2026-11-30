@@ -253,12 +253,16 @@ async function initDatabase() {
         country TEXT NOT NULL,
         service_name TEXT NOT NULL,
         cost_price NUMERIC NOT NULL DEFAULT 0,
+        currency TEXT NOT NULL DEFAULT 'EGP',
+        exchange_rate NUMERIC NOT NULL DEFAULT 1,
         updated_at TIMESTAMPTZ DEFAULT NOW(),
         UNIQUE(country, service_name)
       );
       CREATE INDEX IF NOT EXISTS idx_service_prices_lookup ON service_prices(country, service_name);
     `);
   } catch(e) { console.error('service_prices migration:', e.message); }
+  try { await pool.query("ALTER TABLE service_prices ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'EGP'"); } catch(e) {}
+  try { await pool.query("ALTER TABLE service_prices ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC NOT NULL DEFAULT 1"); } catch(e) {}
   try {
     await pool.query(`
       UPDATE clients SET submission_date = (SELECT MIN(p.payment_date) FROM payments p WHERE p.client_id = clients.id)

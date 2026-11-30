@@ -38,6 +38,19 @@ export const SERVICE_TYPES_EN = [
   'Hotel + Flight', 'Full Tour Program', 'Travel Insurance', 'Other Services',
 ];
 
+export const COUNTRY_CURRENCIES = {
+  'الامارات': { code: 'AED', nameAr: 'درهم', nameEn: 'AED', symbol: 'د.إ' },
+  'السعودية': { code: 'SAR', nameAr: 'ريال', nameEn: 'SAR', symbol: 'ر.س' },
+  'البحرين': { code: 'BHD', nameAr: 'دينار بحريني', nameEn: 'BHD', symbol: 'د.ب' },
+  'عمان': { code: 'OMR', nameAr: 'ريال عماني', nameEn: 'OMR', symbol: 'ر.ع' },
+  'قطر': { code: 'QAR', nameAr: 'ريال قطري', nameEn: 'QAR', symbol: 'ر.ق' },
+  'ارمينيا': { code: 'USD', nameAr: 'دولار', nameEn: 'USD', symbol: '$' },
+  'العراق': { code: 'USD', nameAr: 'دولار', nameEn: 'USD', symbol: '$' },
+  'تركيا': { code: 'USD', nameAr: 'دولار', nameEn: 'USD', symbol: '$' },
+  'البانيا': { code: 'EUR', nameAr: 'يورو', nameEn: 'EUR', symbol: '€' },
+  'بولندا': { code: 'EUR', nameAr: 'يورو', nameEn: 'EUR', symbol: '€' },
+};
+
 export const COUNTRY_SERVICES = [
   { country: 'حجز طيران وفندق', flag: '✈️🏨', services: [
     'حجز طيران',
