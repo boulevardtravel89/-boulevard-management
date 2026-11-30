@@ -35,6 +35,8 @@ app.use('/api/webauthn', webauthnRoutes);
 app.use('/api/accounts', accountRoutes);
 app.use('/api/social', socialRoutes);
 
+app.get('/api/health', (req, res) => res.json({ ok: true }));
+
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, '../client/dist')));
   app.get('*', (req, res) => {
@@ -47,6 +49,12 @@ const PORT = process.env.PORT || 3001;
 db.initDatabase().then(() => {
   server.listen(PORT, () => {
     console.log(`Boulevard Management Server running on port ${PORT}`);
+    if (process.env.RENDER_EXTERNAL_URL) {
+      const url = process.env.RENDER_EXTERNAL_URL + '/api/health';
+      setInterval(() => {
+        require('https').get(url, () => {}).on('error', () => {});
+      }, 14 * 60 * 1000);
+    }
   });
 }).catch(err => {
   console.error('Failed to initialize database:', err);
