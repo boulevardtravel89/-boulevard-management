@@ -32,7 +32,7 @@ router.get('/conversations', authenticate, async (req, res) => {
       WHERE u.id != $1 AND u.is_active = TRUE
         AND (
           ($2 = 'owner') OR
-          ($2 = 'moderator' AND u.role = 'sales') OR
+          ($2 = 'moderator' AND u.role IN ('sales', 'owner')) OR
           ($2 = 'sales' AND u.role IN ('moderator', 'owner'))
         )
       ORDER BY CASE WHEN u.role = 'moderator' THEN 1 ELSE 0 END ASC, last_message_at DESC NULLS LAST, u.name ASC
