@@ -44,6 +44,45 @@ router.get('/conversations', authenticate, async (req, res) => {
   }
 });
 
+router.get('/group', authenticate, async (req, res) => {
+  try {
+    const messages = await db.all(`
+      SELECT m.*, u.name as sender_name, u.avatar_color as sender_color
+      FROM messages m
+      JOIN users u ON m.sender_id = u.id
+      WHERE m.receiver_id IS NULL
+      ORDER BY m.created_at ASC
+      LIMIT 200
+    `);
+    res.json({ messages });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.post('/group', authenticate, async (req, res) => {
+  try {
+    const { content } = req.body;
+    if (!content) return res.status(400).json({ error: 'المحتوى مطلوب' });
+
+    const result = await db.run(
+      'INSERT INTO messages (sender_id, receiver_id, content) VALUES ($1, NULL, $2) RETURNING id',
+      [req.user.id, content]
+    );
+    const newId = result.rows[0].id;
+
+    const message = await db.get(`
+      SELECT m.*, u.name as sender_name, u.avatar_color as sender_color
+      FROM messages m JOIN users u ON m.sender_id = u.id
+      WHERE m.id = $1
+    `, [newId]);
+
+    res.status(201).json({ message });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
 router.get('/:userId', authenticate, async (req, res) => {
   try {
     const otherUserId = parseInt(req.params.userId);

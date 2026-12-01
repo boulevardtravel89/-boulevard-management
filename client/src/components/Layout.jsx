@@ -205,6 +205,7 @@ export default function Layout() {
                 {notifications.map(n => (
                   <div key={n.id} style={{ padding: '10px 16px', borderBottom: '1px solid var(--border-light)', fontSize: 13 }}>
                     {n.type === 'message' && <span>{t('new_message_from')} {n.data.sender_name}</span>}
+                    {n.type === 'group_message' && <span>{lang === 'ar' ? 'رسالة جروب من' : 'Group message from'} {n.data.sender_name}</span>}
                     {n.type === 'followup' && <span>{t('you_have')} {n.data.count} {t('followups_required')}</span>}
                     {n.type === 'followup_all' && <span>{t('team_followup_alert')}</span>}
                     {n.type === 'message_notif' && <span>{t('message_from')} {n.data.from}</span>}

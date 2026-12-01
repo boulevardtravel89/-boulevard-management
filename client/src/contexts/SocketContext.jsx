@@ -64,6 +64,10 @@ export function SocketProvider({ children }) {
       setOnlineUsers(prev => ({ ...prev, [userId]: isOnline }));
     });
 
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
     s.on('new_message', (message) => {
       setNotifications(prev => [...prev, { type: 'message', data: message, id: Date.now() }]);
       setUnreadCounts(prev => ({ ...prev, chat: prev.chat + 1 }));
@@ -79,6 +83,31 @@ export function SocketProvider({ children }) {
           canReply: true,
           replyTo: message.sender_id,
         });
+
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try { new Notification(message.sender_name || 'رسالة جديدة', { body: message.content, icon: '/logo.png', tag: `msg-${message.id}` }); } catch(e) {}
+        }
+      }
+    });
+
+    s.on('group_message', (message) => {
+      setNotifications(prev => [...prev, { type: 'group_message', data: message, id: Date.now() }]);
+      setUnreadCounts(prev => ({ ...prev, chat: prev.chat + 1 }));
+
+      if (message.sender_id !== user.id) {
+        addToast({
+          type: 'chat',
+          title: message.sender_name || 'رسالة جديدة',
+          body: `[جروب] ${message.content}`,
+          avatar: message.sender_name?.split(' ').map(w => w[0]).join('').slice(0, 2),
+          avatarColor: message.sender_color || '#10b981',
+          path: '/chat/group',
+          canReply: false,
+        });
+
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try { new Notification(`${message.sender_name} - جروب`, { body: message.content, icon: '/logo.png', tag: `grp-${message.id}` }); } catch(e) {}
+        }
       }
     });
 
@@ -93,6 +122,10 @@ export function SocketProvider({ children }) {
         path: '/chat',
         canReply: false,
       });
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(data.from || 'رسالة جديدة', { body: data.content || 'لديك رسالة جديدة', icon: '/logo.png', tag: `notif-${Date.now()}` }); } catch(e) {}
+      }
     });
 
     s.on('followup_alarm', ({ followups, count }) => {

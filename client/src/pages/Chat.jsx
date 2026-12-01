@@ -5,7 +5,7 @@ import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatTime, timeAgo } from '../utils/constants';
-import { Send, MessageCircle } from 'lucide-react';
+import { Send, MessageCircle, Users } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
 
 export default function Chat() {
@@ -19,12 +19,19 @@ export default function Chat() {
   const [newMessage, setNewMessage] = useState('');
   const [selectedUser, setSelectedUser] = useState(null);
   const [sending, setSending] = useState(false);
+  const [groupLastMsg, setGroupLastMsg] = useState(null);
   const messagesEndRef = useRef(null);
+  const isGroup = userId === 'group';
 
   useEffect(() => { loadConversations(); markChatRead(); }, []);
 
   useEffect(() => {
-    if (userId) loadMessages(parseInt(userId));
+    if (isGroup) {
+      loadGroupMessages();
+      setSelectedUser({ name: lang === 'ar' ? 'جروب الفريق' : 'Team Group', isGroup: true });
+    } else if (userId) {
+      loadMessages(parseInt(userId));
+    }
   }, [userId]);
 
   useEffect(() => {
@@ -32,8 +39,19 @@ export default function Chat() {
     if (msgNotifs.length > 0) {
       loadConversations();
       const lastMsg = msgNotifs[msgNotifs.length - 1];
-      if (userId && lastMsg.data.sender_id === parseInt(userId)) {
+      if (userId && !isGroup && lastMsg.data.sender_id === parseInt(userId)) {
         setMessages(prev => [...prev, lastMsg.data]);
+      }
+    }
+    const groupNotifs = notifications.filter(n => n.type === 'group_message');
+    if (groupNotifs.length > 0) {
+      const lastGrp = groupNotifs[groupNotifs.length - 1];
+      setGroupLastMsg(lastGrp.data.content);
+      if (isGroup) {
+        setMessages(prev => {
+          if (prev.find(m => m.id === lastGrp.data.id)) return prev;
+          return [...prev, lastGrp.data];
+        });
       }
     }
   }, [notifications]);
@@ -46,6 +64,12 @@ export default function Chat() {
     try {
       const data = await api.get('/messages/conversations');
       setConversations(data.conversations);
+      try {
+        const grpData = await api.get('/messages/group');
+        if (grpData.messages?.length > 0) {
+          setGroupLastMsg(grpData.messages[grpData.messages.length - 1].content);
+        }
+      } catch {}
     } catch (err) {
       console.error(err);
     }
@@ -62,26 +86,46 @@ export default function Chat() {
     }
   }
 
+  async function loadGroupMessages() {
+    try {
+      const data = await api.get('/messages/group');
+      setMessages(data.messages);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
   async function sendMessage(e) {
     e.preventDefault();
     if (!newMessage.trim() || !userId) return;
     setSending(true);
     try {
-      if (socket) {
-        socket.emit('send_message', { receiverId: parseInt(userId), content: newMessage.trim() });
+      if (isGroup) {
+        if (socket) {
+          socket.emit('send_group_message', { content: newMessage.trim() });
+        } else {
+          await api.post('/messages/group', { content: newMessage.trim() });
+          loadGroupMessages();
+        }
+        setNewMessage('');
       } else {
-        await api.post('/messages', { receiver_id: parseInt(userId), content: newMessage.trim() });
+        if (socket) {
+          socket.emit('send_message', { receiverId: parseInt(userId), content: newMessage.trim() });
+        } else {
+          await api.post('/messages', { receiver_id: parseInt(userId), content: newMessage.trim() });
+        }
+        setMessages(prev => [...prev, {
+          id: Date.now(),
+          sender_id: user.id,
+          receiver_id: parseInt(userId),
+          content: newMessage.trim(),
+          sender_name: user.name,
+          sender_color: user.avatar_color,
+          created_at: new Date().toISOString(),
+        }]);
+        setNewMessage('');
+        loadConversations();
       }
-      setMessages(prev => [...prev, {
-        id: Date.now(),
-        sender_id: user.id,
-        receiver_id: parseInt(userId),
-        content: newMessage.trim(),
-        sender_name: user.name,
-        created_at: new Date().toISOString(),
-      }]);
-      setNewMessage('');
-      loadConversations();
     } catch (err) {
       console.error(err);
     } finally {
@@ -92,15 +136,30 @@ export default function Chat() {
   useEffect(() => {
     if (!socket) return;
     const handler = (msg) => {
-      if (userId && msg.sender_id === parseInt(userId)) {
+      if (userId && !isGroup && msg.sender_id === parseInt(userId)) {
         setMessages(prev => [...prev, msg]);
-        socket.emit('mark_read', { messageIds: [msg.id] });
+        socket.emit('mark_read', { sender_id: parseInt(userId) });
       }
       loadConversations();
     };
     socket.on('new_message', handler);
-    return () => socket.off('new_message', handler);
-  }, [socket, userId]);
+
+    const groupHandler = (msg) => {
+      setGroupLastMsg(msg.content);
+      if (isGroup) {
+        setMessages(prev => {
+          if (prev.find(m => m.id === msg.id)) return prev;
+          return [...prev, msg];
+        });
+      }
+    };
+    socket.on('group_message', groupHandler);
+
+    return () => {
+      socket.off('new_message', handler);
+      socket.off('group_message', groupHandler);
+    };
+  }, [socket, userId, isGroup]);
 
   const selectConversation = (uid) => {
     navigate(`/chat/${uid}`);
@@ -136,6 +195,29 @@ export default function Chat() {
         <div style={{ padding: '16px', borderBottom: '1px solid var(--border-light)' }}>
           <h3 style={{ fontSize: 16, fontWeight: 600 }}>{t('conversations')}</h3>
         </div>
+
+        {/* Group Chat Entry */}
+        <div
+          className={`chat-item ${isGroup ? 'active' : ''}`}
+          onClick={() => selectConversation('group')}
+          style={{ borderBottom: '2px solid var(--border-light)' }}
+        >
+          <div style={{ position: 'relative' }}>
+            <div className="avatar" style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
+              <Users size={20} color="#fff" />
+            </div>
+          </div>
+          <div className="chat-item-info">
+            <div className="chat-item-name">
+              {lang === 'ar' ? 'جروب الفريق' : 'Team Group'}
+              <span style={{ fontSize: 11, color: 'var(--text-lighter)', fontWeight: 400, marginInlineStart: 6 }}>
+                {lang === 'ar' ? 'الكل' : 'Everyone'}
+              </span>
+            </div>
+            {groupLastMsg && <div className="chat-item-preview">{groupLastMsg}</div>}
+          </div>
+        </div>
+
         {conversations.length === 0 ? (
           <div className="empty-state" style={{ padding: 32 }}>
             <MessageCircle size={32} />
@@ -173,7 +255,17 @@ export default function Chat() {
         ) : (
           <>
             <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-card)', display: 'flex', alignItems: 'center', gap: 10 }}>
-              {selectedUser && (
+              {isGroup ? (
+                <>
+                  <div className="avatar avatar-sm" style={{ background: 'linear-gradient(135deg, #10b981, #059669)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Users size={16} color="#fff" />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 14 }}>{lang === 'ar' ? 'جروب الفريق' : 'Team Group'}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-lighter)' }}>{lang === 'ar' ? 'رسالة للجميع' : 'Message to everyone'}</div>
+                  </div>
+                </>
+              ) : selectedUser && (
                 <>
                   <div className="avatar avatar-sm" style={{ background: selectedUser.avatar_color || '#6366f1' }}>{initials(selectedUser.name)}</div>
                   <div>
@@ -190,6 +282,14 @@ export default function Chat() {
                 const isSent = m.sender_id === user.id;
                 return (
                   <div key={m.id || i} style={{ display: 'flex', flexDirection: 'column', alignItems: isSent ? (isRTL ? 'flex-start' : 'flex-end') : (isRTL ? 'flex-end' : 'flex-start') }}>
+                    {isGroup && !isSent && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2, paddingInlineStart: 4 }}>
+                        <div style={{ width: 18, height: 18, borderRadius: 9, background: m.sender_color || '#6366f1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 8, fontWeight: 700, color: '#fff' }}>
+                          {initials(m.sender_name)}
+                        </div>
+                        <span style={{ fontSize: 11, fontWeight: 600, color: m.sender_color || 'var(--primary)' }}>{m.sender_name}</span>
+                      </div>
+                    )}
                     <div className={`message-bubble ${isSent ? 'sent' : 'received'}`}>
                       {renderMessageContent(m.content)}
                     </div>
@@ -200,7 +300,7 @@ export default function Chat() {
               <div ref={messagesEndRef} />
             </div>
             <form className="chat-input-area" onSubmit={sendMessage}>
-              <textarea value={newMessage} onChange={e => setNewMessage(e.target.value)} placeholder={t('type_message')} rows={1}
+              <textarea value={newMessage} onChange={e => setNewMessage(e.target.value)} placeholder={isGroup ? (lang === 'ar' ? 'اكتب رسالة للجميع...' : 'Message everyone...') : t('type_message')} rows={1}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(e); }}} />
               <button type="submit" className="btn btn-primary btn-icon" disabled={!newMessage.trim() || sending}>
                 <Send size={20} />

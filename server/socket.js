@@ -84,6 +84,31 @@ function setupSocket(server) {
       }
     });
 
+    socket.on('send_group_message', async (data) => {
+      try {
+        const { content } = data;
+        if (!content) return;
+
+        const result = await db.run(
+          'INSERT INTO messages (sender_id, receiver_id, content) VALUES ($1, NULL, $2) RETURNING id',
+          [user.id, content]
+        );
+        const newId = result.rows[0].id;
+
+        const message = await db.get(`
+          SELECT m.*, s.name as sender_name, s.avatar_color as sender_color
+          FROM messages m JOIN users s ON m.sender_id = s.id
+          WHERE m.id = $1
+        `, [newId]);
+
+        for (const [userId, userData] of onlineUsers) {
+          io.to(userData.socketId).emit('group_message', message);
+        }
+      } catch (err) {
+        console.error('send_group_message error:', err);
+      }
+    });
+
     socket.on('mark_read', async (data) => {
       try {
         const { sender_id } = data;
