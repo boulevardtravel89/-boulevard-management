@@ -110,7 +110,7 @@ export default function Chat() {
         setNewMessage('');
       } else {
         if (socket) {
-          socket.emit('send_message', { receiverId: parseInt(userId), content: newMessage.trim() });
+          socket.emit('send_message', { receiver_id: parseInt(userId), content: newMessage.trim() });
         } else {
           await api.post('/messages', { receiver_id: parseInt(userId), content: newMessage.trim() });
         }
