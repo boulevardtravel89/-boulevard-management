@@ -5,7 +5,7 @@ import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatTime, timeAgo } from '../utils/constants';
-import { Send, MessageCircle, Users, Check, CheckCheck } from 'lucide-react';
+import { Send, MessageCircle, Users, Check, CheckCheck, ArrowRight, ArrowLeft } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
 
 export default function Chat() {
@@ -247,7 +247,7 @@ export default function Chat() {
   }
 
   return (
-    <div className="chat-layout" style={{ margin: '-24px -28px' }}>
+    <div className={`chat-layout${userId ? ' has-thread' : ''}`} style={{ margin: '-24px -28px' }}>
       <div className="chat-list">
         <div style={{ padding: '16px', borderBottom: '1px solid var(--border-light)' }}>
           <h3 style={{ fontSize: 16, fontWeight: 600 }}>{t('conversations')}</h3>
@@ -317,6 +317,9 @@ export default function Chat() {
         ) : (
           <>
             <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-light)', background: 'var(--bg-card)', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button className="chat-back-btn" onClick={() => navigate('/chat')} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'none', alignItems: 'center', color: 'var(--primary)' }}>
+                {isRTL ? <ArrowRight size={22} /> : <ArrowLeft size={22} />}
+              </button>
               {isGroup ? (
                 <>
                   <div className="avatar avatar-sm" style={{ background: 'linear-gradient(135deg, #10b981, #059669)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
