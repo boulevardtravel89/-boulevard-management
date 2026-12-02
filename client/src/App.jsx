@@ -16,7 +16,6 @@ import Settings from './pages/Settings';
 import Inbox from './pages/Inbox';
 import Automations from './pages/Automations';
 import ContentScheduler from './pages/ContentScheduler';
-import SocialSettings from './pages/SocialSettings';
 
 function PrivateRoute({ children }) {
   const { user, loading } = useAuth();
@@ -45,7 +44,6 @@ export default function App() {
         <Route path="inbox" element={<Inbox />} />
         <Route path="automations" element={<Automations />} />
         <Route path="content" element={<ContentScheduler />} />
-        <Route path="social-settings" element={<SocialSettings />} />
         <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>
