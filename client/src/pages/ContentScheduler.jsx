@@ -455,7 +455,7 @@ export default function ContentScheduler() {
               <div style={{ display: 'flex', gap: 5 }}>
                 {channel.platforms.map(p => {
                   const PIcon = PLATFORM_ICONS[p];
-                  return PIcon ? <div key={p} style={{ opacity: isActive ? 0.9 : 0.5 }}><PIcon size={16} /></div> : null;
+                  return PIcon ? <div key={p} style={{ opacity: isActive ? 0.9 : 0.5 }}><PIcon size={24} /></div> : null;
                 })}
               </div>
               {isActive && (
@@ -648,7 +648,7 @@ export default function ContentScheduler() {
                             background: selected ? 'rgba(99,102,241,0.08)' : 'transparent', opacity: selected ? 1 : 0.6,
                           }}
                         >
-                          <Icon size={22} />
+                          <Icon size={28} />
                           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{p.label}</span>
                           {selected && <CheckCircle2 size={16} style={{ color: 'var(--primary)' }} />}
                         </div>
@@ -741,7 +741,7 @@ export default function ContentScheduler() {
                           )}
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <div style={{ display: 'flex', gap: 4 }}>
-                              {platformList.map(p => { const pf = PLATFORMS.find(x => x.id === p); if (!pf) return null; const PIcon = pf.icon; return <PIcon key={p} size={18} />; })}
+                              {platformList.map(p => { const pf = PLATFORMS.find(x => x.id === p); if (!pf) return null; const PIcon = pf.icon; return <PIcon key={p} size={24} />; })}
                             </div>
                             <span style={{ fontSize: 11, color: 'var(--text-lighter)' }}>
                               <Clock size={11} style={{ verticalAlign: 'middle', marginInlineEnd: 3 }} />
@@ -855,13 +855,7 @@ export default function ContentScheduler() {
                 }}>
                   <div onClick={() => toggleExpand(platformKey)}
                     style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 14, cursor: 'pointer' }}>
-                    <div style={{
-                      width: 44, height: 44, borderRadius: 12, flexShrink: 0,
-                      background: platform.gradient, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      boxShadow: `0 2px 10px ${platform.color}30`,
-                    }}>
-                      <platform.icon size={24} />
-                    </div>
+                    <platform.icon size={44} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>{platform.label}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
