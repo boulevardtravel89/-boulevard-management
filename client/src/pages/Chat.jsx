@@ -25,26 +25,15 @@ export default function Chat() {
   const isGroup = userId === 'group';
 
   useEffect(() => {
-    const el = chatLayoutRef.current;
-    if (!el) return;
-    function preventPullRefresh(e) {
-      const scrollable = el.querySelector('.chat-messages') || el.querySelector('.chat-list');
-      if (scrollable && scrollable.contains(e.target) && scrollable.scrollTop > 0) return;
-      if (scrollable && scrollable.contains(e.target) && scrollable.scrollTop === 0) {
-        const touch = e.touches[0];
-        if (touch && touch.clientY > (el._lastTouchY || 0)) {
-          e.preventDefault();
-        }
-      }
-    }
-    function trackTouch(e) {
-      el._lastTouchY = e.touches[0]?.clientY || 0;
-    }
-    el.addEventListener('touchstart', trackTouch, { passive: true });
-    el.addEventListener('touchmove', preventPullRefresh, { passive: false });
+    document.body.style.overflow = 'hidden';
+    document.body.style.position = 'fixed';
+    document.body.style.width = '100%';
+    document.body.style.height = '100%';
     return () => {
-      el.removeEventListener('touchstart', trackTouch);
-      el.removeEventListener('touchmove', preventPullRefresh);
+      document.body.style.overflow = '';
+      document.body.style.position = '';
+      document.body.style.width = '';
+      document.body.style.height = '';
     };
   }, []);
 
