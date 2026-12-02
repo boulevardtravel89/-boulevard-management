@@ -29,11 +29,41 @@ export default function Chat() {
     document.body.style.position = 'fixed';
     document.body.style.width = '100%';
     document.body.style.height = '100%';
+
+    let startY = 0;
+    const layout = chatLayoutRef.current;
+    function onTouchStart(e) {
+      startY = e.touches[0].clientY;
+    }
+    function onTouchMove(e) {
+      const y = e.touches[0].clientY;
+      if (y - startY <= 0) return;
+      let el = e.target;
+      while (el && el !== layout) {
+        if (el.classList && (el.classList.contains('chat-messages') || el.classList.contains('chat-list'))) {
+          if (el.scrollTop > 0) return;
+          break;
+        }
+        el = el.parentElement;
+      }
+      e.preventDefault();
+    }
+    if (layout) {
+      layout.addEventListener('touchstart', onTouchStart, { passive: true });
+      layout.addEventListener('touchmove', onTouchMove, { passive: false });
+    }
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+
     return () => {
       document.body.style.overflow = '';
       document.body.style.position = '';
       document.body.style.width = '';
       document.body.style.height = '';
+      if (layout) {
+        layout.removeEventListener('touchstart', onTouchStart);
+        layout.removeEventListener('touchmove', onTouchMove);
+      }
+      document.removeEventListener('touchmove', onTouchMove);
     };
   }, []);
 
