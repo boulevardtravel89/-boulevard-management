@@ -203,9 +203,9 @@ export default function Layout() {
               <>
                 <div onClick={() => setShowNotifs(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 199 }} />
                 <div style={{
-                  position: 'absolute', top: 56, [isRTL ? 'left' : 'right']: 20, background: '#fff',
+                  position: 'absolute', top: 56, [isRTL ? 'left' : 'right']: 8, background: '#fff',
                   borderRadius: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
-                  width: 320, maxHeight: 400, overflow: 'auto', zIndex: 200,
+                  width: 'min(320px, calc(100vw - 24px))', maxHeight: 400, overflow: 'auto', zIndex: 200,
                   border: '1px solid var(--border-light)'
                 }}>
                   <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

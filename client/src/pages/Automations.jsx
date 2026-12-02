@@ -263,7 +263,7 @@ export default function Automations() {
       </div>
 
       {/* Rules Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 14, marginBottom: 28 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: 14, marginBottom: 28 }}>
         {rules.map(rule => {
           const meta = RULE_META[rule.type] || { icon: Zap, color: '#6366f1', configFields: [] };
           const Icon = meta.icon;

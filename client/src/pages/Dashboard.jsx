@@ -228,95 +228,115 @@ export default function Dashboard() {
 
   return (
     <div>
-      <div style={{ marginBottom: 24 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>{getGreeting(lang)}{lang === 'ar' ? '، ' : ', '}{user.name}</h2>
-        <p style={{ color: 'var(--text-light)', fontSize: 14 }}>
+      <div style={{ marginBottom: 24, overflow: 'hidden' }}>
+        <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 4, wordBreak: 'break-word' }}>{getGreeting(lang)}{lang === 'ar' ? '، ' : ', '}{user.name}</h2>
+        <p style={{ color: 'var(--text-light)', fontSize: 13 }}>
           {user.role === 'owner' ? t('company_overview') : t('your_summary')}
         </p>
       </div>
 
-      {todayFollowups.filter(f => !f.is_completed).length > 0 && (
-        <div style={{
-          background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
-          borderRadius: 16,
-          padding: '16px 20px',
-          marginBottom: 16,
-          boxShadow: '0 4px 20px rgba(15, 52, 96, 0.25)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: user.role === 'owner' ? 12 : 0 }}>
-            <div style={{
-              width: 42, height: 42, borderRadius: 12,
-              background: 'rgba(255, 255, 255, 0.12)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-            }}>
-              <CalendarClock size={20} color="#e0e0e0" />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>
-                {new Intl.NumberFormat('en-US').format(todayFollowups.filter(f => !f.is_completed).length)}
-                <span style={{ fontSize: 13, fontWeight: 500, opacity: 0.8, marginInlineStart: 6 }}>
-                  {lang === 'ar' ? 'متابعة اليوم' : 'follow-ups today'}
-                </span>
+      {todayFollowups.length > 0 && (() => {
+        const pending = todayFollowups.filter(f => !f.is_completed);
+        const completed = todayFollowups.filter(f => f.is_completed);
+        const groups = {};
+        todayFollowups.forEach(f => {
+          const key = f.user_id || 'unknown';
+          if (!groups[key]) {
+            groups[key] = { userId: f.user_id, name: f.assigned_to_name || '—', avatarColor: f.avatar_color || '#4F7CAC', total: 0, done: 0 };
+          }
+          groups[key].total++;
+          if (f.is_completed) groups[key].done++;
+        });
+        const empList = Object.values(groups).sort((a, b) => b.total - a.total);
+
+        return (
+          <div style={{
+            background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+            borderRadius: 16,
+            padding: '14px 16px',
+            marginBottom: 16,
+            boxShadow: '0 4px 20px rgba(15, 52, 96, 0.25)',
+            overflow: 'hidden',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: user.role === 'owner' && empList.length > 0 ? 12 : 0 }}>
+              <div style={{
+                width: 38, height: 38, borderRadius: 10,
+                background: 'rgba(255, 255, 255, 0.12)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+              }}>
+                <CalendarClock size={18} color="#e0e0e0" />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>
+                  {new Intl.NumberFormat('en-US').format(todayFollowups.length)}
+                  <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.7, marginInlineStart: 4 }}>
+                    {lang === 'ar' ? 'متابعة اليوم' : 'follow-ups today'}
+                  </span>
+                </div>
+                {completed.length > 0 && (
+                  <div style={{ fontSize: 11, color: '#4ade80', fontWeight: 600, marginTop: 2 }}>
+                    <CheckCircle size={11} style={{ verticalAlign: 'middle', marginInlineEnd: 3 }} />
+                    {lang === 'ar'
+                      ? `تم التواصل مع ${new Intl.NumberFormat('en-US').format(completed.length)} من ${new Intl.NumberFormat('en-US').format(todayFollowups.length)}`
+                      : `${new Intl.NumberFormat('en-US').format(completed.length)} of ${new Intl.NumberFormat('en-US').format(todayFollowups.length)} done`
+                    }
+                  </div>
+                )}
               </div>
             </div>
-            <button onClick={() => navigate('/followups')} style={{
-              background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.2)',
-              borderRadius: 8, padding: '6px 12px', cursor: 'pointer',
-              color: '#fff', fontSize: 11, fontWeight: 600,
-            }}>
-              {lang === 'ar' ? 'عرض الكل' : 'View all'}
-            </button>
-          </div>
 
-          {user.role === 'owner' && (() => {
-            const groups = {};
-            todayFollowups.filter(f => !f.is_completed).forEach(f => {
-              const key = f.user_id || 'unknown';
-              if (!groups[key]) {
-                groups[key] = { userId: f.user_id, name: f.assigned_to_name || '—', avatarColor: f.avatar_color || '#4F7CAC', count: 0 };
-              }
-              groups[key].count++;
-            });
-            const empList = Object.values(groups).sort((a, b) => b.count - a.count);
-            if (empList.length <= 1) return null;
-            return (
-              <div style={{
-                display: 'flex', gap: 6, overflowX: 'auto', paddingTop: 4,
-                WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',
-              }}>
+            {user.role === 'owner' && empList.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {empList.map(emp => {
                   const initials = (emp.name || '').split(' ').map(w => w[0]).join('').slice(0, 2);
                   const isSelected = selectedDashEmployee === emp.userId;
+                  const remaining = emp.total - emp.done;
+                  const progressPct = emp.total > 0 ? (emp.done / emp.total) * 100 : 0;
                   return (
                     <button key={emp.userId}
                       onClick={() => { setSelectedDashEmployee(isSelected ? null : emp.userId); setShowFollowupDetails(true); }}
                       style={{
-                        display: 'flex', alignItems: 'center', gap: 6,
-                        padding: '5px 10px', borderRadius: 10, flexShrink: 0, cursor: 'pointer',
-                        background: isSelected ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)',
-                        border: isSelected ? '1.5px solid rgba(255,255,255,0.4)' : '1.5px solid rgba(255,255,255,0.1)',
+                        display: 'flex', alignItems: 'center', gap: 8, width: '100%',
+                        padding: '8px 10px', borderRadius: 10, cursor: 'pointer',
+                        background: isSelected ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.06)',
+                        border: isSelected ? '1.5px solid rgba(255,255,255,0.35)' : '1.5px solid rgba(255,255,255,0.08)',
                         transition: 'all 0.2s ease',
                       }}
                     >
                       <div style={{
-                        width: 24, height: 24, borderRadius: 7, background: emp.avatarColor,
+                        width: 28, height: 28, borderRadius: 8, background: emp.avatarColor,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        color: '#fff', fontSize: 9, fontWeight: 700,
+                        color: '#fff', fontSize: 10, fontWeight: 700, flexShrink: 0,
                       }}>{initials}</div>
-                      <div style={{ textAlign: 'start' }}>
-                        <div style={{ fontSize: 11, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap' }}>{emp.name}</div>
-                        <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.6)' }}>
-                          {new Intl.NumberFormat('en-US').format(emp.count)}
+                      <div style={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: '#fff' }}>{emp.name}</span>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: remaining === 0 ? '#4ade80' : '#fff', flexShrink: 0 }}>
+                            {emp.done > 0 && <span style={{ color: '#4ade80' }}>{new Intl.NumberFormat('en-US').format(emp.done)}</span>}
+                            {emp.done > 0 && <span style={{ color: 'rgba(255,255,255,0.4)' }}>/</span>}
+                            {new Intl.NumberFormat('en-US').format(emp.total)}
+                          </span>
+                        </div>
+                        <div style={{
+                          height: 3, borderRadius: 2, background: 'rgba(255,255,255,0.1)',
+                          marginTop: 4, overflow: 'hidden',
+                        }}>
+                          <div style={{
+                            height: '100%', borderRadius: 2,
+                            background: progressPct === 100 ? '#4ade80' : progressPct > 0 ? '#60a5fa' : 'transparent',
+                            width: `${progressPct}%`,
+                            transition: 'width 0.5s ease',
+                          }} />
                         </div>
                       </div>
                     </button>
                   );
                 })}
               </div>
-            );
-          })()}
-        </div>
-      )}
+            )}
+          </div>
+        );
+      })()}
 
       <div className="stats-grid">
         <div className="stat-card" onClick={() => navigate('/clients')} style={{ cursor: 'pointer' }}>
@@ -729,7 +749,7 @@ export default function Dashboard() {
               <Award size={20} style={{ color: '#D4A517' }} />
               {lang === 'ar' ? 'تكريم الموظفين' : 'Employee Recognition'}
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 18 }}>
               {hasDay && (
                 <CertificateCard onCelebrate={() => setShowConfetti(true)}
                   emp={todayBest} type="day"
@@ -776,9 +796,9 @@ export default function Dashboard() {
 
       {/* Owner Charts Section */}
       {user.role === 'owner' && dashStats && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 20, marginBottom: 20 }}>
           {/* Monthly Revenue Chart */}
-          <div className="card" style={{ gridColumn: dashStats.monthlyRevenue.length > 0 ? 'span 2' : 'span 1' }}>
+          <div className="card" style={{ gridColumn: '1 / -1' }}>
             <div className="card-header">
               <h3 style={{ fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <BarChart3 size={18} style={{ color: 'var(--primary)' }} />
@@ -917,7 +937,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: user.role === 'owner' ? '1fr 1fr' : '1fr', gap: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: user.role === 'owner' ? 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))' : '1fr', gap: 20 }}>
         <div className="card">
           <div className="card-header">
             <h3 style={{ fontSize: 16, fontWeight: 600 }}>{t('today_followups_title')}</h3>
