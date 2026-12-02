@@ -4,10 +4,37 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { MessageCircle, CalendarClock, Trophy, Users, X, Reply, Bell } from 'lucide-react';
 
 let audioCtx = null;
+let audioReady = false;
+
+function initAudio() {
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().then(() => { audioReady = true; });
+    } else {
+      audioReady = true;
+    }
+  } catch (e) {}
+}
+
+if (typeof window !== 'undefined') {
+  const unlock = () => {
+    initAudio();
+    document.removeEventListener('click', unlock, true);
+    document.removeEventListener('touchstart', unlock, true);
+    document.removeEventListener('keydown', unlock, true);
+  };
+  document.addEventListener('click', unlock, true);
+  document.addEventListener('touchstart', unlock, true);
+  document.addEventListener('keydown', unlock, true);
+}
+
 export function playNotificationSound() {
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    initAudio();
+    if (!audioCtx || audioCtx.state === 'suspended') return;
     const t = audioCtx.currentTime;
     const osc1 = audioCtx.createOscillator();
     const osc2 = audioCtx.createOscillator();
@@ -23,9 +50,9 @@ export function playNotificationSound() {
     osc2.frequency.setValueAtTime(1245, t);
     osc2.frequency.setValueAtTime(1575, t + 0.12);
     osc2.frequency.setValueAtTime(1800, t + 0.24);
-    gain.gain.setValueAtTime(0.15, t);
-    gain.gain.setValueAtTime(0.2, t + 0.12);
-    gain.gain.setValueAtTime(0.15, t + 0.24);
+    gain.gain.setValueAtTime(0.18, t);
+    gain.gain.setValueAtTime(0.25, t + 0.12);
+    gain.gain.setValueAtTime(0.18, t + 0.24);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
     osc1.start(t);
     osc1.stop(t + 0.5);
