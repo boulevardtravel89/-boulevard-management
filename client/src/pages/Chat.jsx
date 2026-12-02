@@ -25,44 +25,62 @@ export default function Chat() {
   const isGroup = userId === 'group';
 
   useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    document.body.style.position = 'fixed';
-    document.body.style.width = '100%';
-    document.body.style.height = '100%';
+    const html = document.documentElement;
+    const body = document.body;
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.width = '100%';
+    body.style.height = '100%';
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
 
     let startY = 0;
-    const layout = chatLayoutRef.current;
+
     function onTouchStart(e) {
       startY = e.touches[0].clientY;
     }
+
     function onTouchMove(e) {
       const y = e.touches[0].clientY;
-      if (y - startY <= 0) return;
+      const deltaY = y - startY;
+
+      let scrollable = null;
       let el = e.target;
-      while (el && el !== layout) {
+      while (el && el !== body) {
         if (el.classList && (el.classList.contains('chat-messages') || el.classList.contains('chat-list'))) {
-          if (el.scrollTop > 0) return;
+          scrollable = el;
           break;
         }
         el = el.parentElement;
       }
+
+      if (scrollable) {
+        const { scrollTop, scrollHeight, clientHeight } = scrollable;
+        if (deltaY > 0 && scrollTop <= 0) {
+          e.preventDefault();
+          return;
+        }
+        if (deltaY < 0 && scrollTop + clientHeight >= scrollHeight - 1) {
+          e.preventDefault();
+          return;
+        }
+        return;
+      }
+
       e.preventDefault();
     }
-    if (layout) {
-      layout.addEventListener('touchstart', onTouchStart, { passive: true });
-      layout.addEventListener('touchmove', onTouchMove, { passive: false });
-    }
+
+    document.addEventListener('touchstart', onTouchStart, { passive: true });
     document.addEventListener('touchmove', onTouchMove, { passive: false });
 
     return () => {
-      document.body.style.overflow = '';
-      document.body.style.position = '';
-      document.body.style.width = '';
-      document.body.style.height = '';
-      if (layout) {
-        layout.removeEventListener('touchstart', onTouchStart);
-        layout.removeEventListener('touchmove', onTouchMove);
-      }
+      body.style.overflow = '';
+      body.style.position = '';
+      body.style.width = '';
+      body.style.height = '';
+      html.style.overflow = '';
+      html.style.overscrollBehavior = '';
+      document.removeEventListener('touchstart', onTouchStart);
       document.removeEventListener('touchmove', onTouchMove);
     };
   }, []);
