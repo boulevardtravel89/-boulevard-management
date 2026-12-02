@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
@@ -152,7 +152,7 @@ function CelebrationConfetti({ onDone }) {
 export default function Dashboard() {
   const { user } = useAuth();
   const { onlineUsers, followupAlarms, dataVersion } = useSocket();
-  const { t, lang } = useLanguage();
+  const { t, lang, isRTL } = useLanguage();
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [todayFollowups, setTodayFollowups] = useState([]);
@@ -160,6 +160,7 @@ export default function Dashboard() {
   const [dashStats, setDashStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showFollowupDetails, setShowFollowupDetails] = useState(false);
+  const [selectedDashEmployee, setSelectedDashEmployee] = useState(null);
   const [topPerformers, setTopPerformers] = useState(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const confettiTriggered = useRef(false);
@@ -235,12 +236,85 @@ export default function Dashboard() {
       </div>
 
       {todayFollowups.filter(f => !f.is_completed).length > 0 && (
-        <div className="alarm-banner">
-          <AlertTriangle size={22} color="var(--warning)" />
-          <div>
-            <strong>{t('today_followups_alert')}</strong>
-            <span style={{ marginInlineStart: 8 }}>{t('you_have')} {todayFollowups.filter(f => !f.is_completed).length} {t('followups_required')}</span>
+        <div style={{
+          background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+          borderRadius: 16,
+          padding: '16px 20px',
+          marginBottom: 16,
+          boxShadow: '0 4px 20px rgba(15, 52, 96, 0.25)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: user.role === 'owner' ? 12 : 0 }}>
+            <div style={{
+              width: 42, height: 42, borderRadius: 12,
+              background: 'rgba(255, 255, 255, 0.12)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            }}>
+              <CalendarClock size={20} color="#e0e0e0" />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>
+                {new Intl.NumberFormat('en-US').format(todayFollowups.filter(f => !f.is_completed).length)}
+                <span style={{ fontSize: 13, fontWeight: 500, opacity: 0.8, marginInlineStart: 6 }}>
+                  {lang === 'ar' ? 'متابعة اليوم' : 'follow-ups today'}
+                </span>
+              </div>
+            </div>
+            <button onClick={() => navigate('/followups')} style={{
+              background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.2)',
+              borderRadius: 8, padding: '6px 12px', cursor: 'pointer',
+              color: '#fff', fontSize: 11, fontWeight: 600,
+            }}>
+              {lang === 'ar' ? 'عرض الكل' : 'View all'}
+            </button>
           </div>
+
+          {user.role === 'owner' && (() => {
+            const groups = {};
+            todayFollowups.filter(f => !f.is_completed).forEach(f => {
+              const key = f.user_id || 'unknown';
+              if (!groups[key]) {
+                groups[key] = { userId: f.user_id, name: f.assigned_to_name || '—', avatarColor: f.avatar_color || '#4F7CAC', count: 0 };
+              }
+              groups[key].count++;
+            });
+            const empList = Object.values(groups).sort((a, b) => b.count - a.count);
+            if (empList.length <= 1) return null;
+            return (
+              <div style={{
+                display: 'flex', gap: 6, overflowX: 'auto', paddingTop: 4,
+                WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none',
+              }}>
+                {empList.map(emp => {
+                  const initials = (emp.name || '').split(' ').map(w => w[0]).join('').slice(0, 2);
+                  const isSelected = selectedDashEmployee === emp.userId;
+                  return (
+                    <button key={emp.userId}
+                      onClick={() => { setSelectedDashEmployee(isSelected ? null : emp.userId); setShowFollowupDetails(true); }}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 6,
+                        padding: '5px 10px', borderRadius: 10, flexShrink: 0, cursor: 'pointer',
+                        background: isSelected ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)',
+                        border: isSelected ? '1.5px solid rgba(255,255,255,0.4)' : '1.5px solid rgba(255,255,255,0.1)',
+                        transition: 'all 0.2s ease',
+                      }}
+                    >
+                      <div style={{
+                        width: 24, height: 24, borderRadius: 7, background: emp.avatarColor,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        color: '#fff', fontSize: 9, fontWeight: 700,
+                      }}>{initials}</div>
+                      <div style={{ textAlign: 'start' }}>
+                        <div style={{ fontSize: 11, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap' }}>{emp.name}</div>
+                        <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.6)' }}>
+                          {new Intl.NumberFormat('en-US').format(emp.count)}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -272,63 +346,52 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Follow-up Details Panel - Owner */}
-      {user.role === 'owner' && showFollowupDetails && todayFollowups.length > 0 && (
-        <div className="card" style={{ marginBottom: 20 }}>
-          <div className="card-header">
-            <h3 style={{ fontSize: 16, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <CalendarClock size={18} style={{ color: 'var(--warning)' }} />
-              {lang === 'ar' ? 'متابعات اليوم' : "Today's Follow-ups"}
-              <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-light)', marginInlineStart: 4 }}>
-                ({todayFollowups.filter(f => f.is_completed).length}/{todayFollowups.length} {lang === 'ar' ? 'تم' : 'done'})
-              </span>
-            </h3>
-          </div>
-          <div style={{ padding: 0 }}>
-            {todayFollowups.map(f => (
-              <div key={f.id} style={{
-                display: 'flex', alignItems: 'center', gap: 12, padding: '10px 20px',
-                borderBottom: '1px solid var(--border-light)',
-                background: f.is_completed ? 'rgba(34,197,94,0.04)' : 'transparent',
-              }}>
-                <div style={{
-                  width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: f.is_completed ? '#DCFCE7' : '#FEE2E2',
+      {/* Follow-up Details Panel - Owner (filtered by employee chip) */}
+      {user.role === 'owner' && showFollowupDetails && selectedDashEmployee && todayFollowups.length > 0 && (() => {
+        const filtered = todayFollowups.filter(f => !f.is_completed && f.user_id === selectedDashEmployee);
+        const empName = filtered[0]?.assigned_to_name || '';
+        if (filtered.length === 0) return null;
+        return (
+          <div className="card" style={{ marginBottom: 20, overflow: 'hidden' }}>
+            <div style={{
+              padding: '12px 20px',
+              background: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            }}>
+              <h3 style={{ fontSize: 15, fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
+                <CalendarClock size={16} color="#e0e0e0" />
+                {empName} — {new Intl.NumberFormat('en-US').format(filtered.length)} {lang === 'ar' ? 'متابعة' : 'follow-ups'}
+              </h3>
+              <button onClick={() => { setSelectedDashEmployee(null); setShowFollowupDetails(false); }} style={{
+                background: 'rgba(255,255,255,0.15)', border: 'none', borderRadius: 6,
+                padding: '4px 10px', cursor: 'pointer', color: '#fff', fontSize: 11, fontWeight: 600,
+              }}>✕</button>
+            </div>
+            <div style={{ padding: 0 }}>
+              {filtered.map(f => (
+                <div key={f.id} onClick={() => navigate(`/clients/${f.client_id}`)} style={{
+                  display: 'flex', alignItems: 'center', gap: 12, padding: '10px 20px',
+                  borderBottom: '1px solid var(--border-light)',
+                  cursor: 'pointer', transition: 'background 0.15s',
                 }}>
-                  {f.is_completed
-                    ? <CheckCircle size={18} color="#22c55e" />
-                    : <XCircle size={18} color="#ef4444" />
-                  }
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: 14 }}>{f.client_name}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-light)', display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
-                    {f.assigned_to_name && (
-                      <span style={{ color: 'var(--primary)' }}>
-                        <UserCheck size={12} style={{ verticalAlign: 'middle' }} /> {f.assigned_to_name}
-                      </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: 14 }}>{f.client_name}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 2 }}>
+                      {f.destination && <span><MapPin size={11} style={{ verticalAlign: 'middle' }} /> {f.destination}</span>}
+                      {f.reason && <span style={{ marginInlineStart: 8 }}>• {f.reason}</span>}
+                    </div>
+                    {f.client_phone && (
+                      <div style={{ marginTop: 6 }} onClick={e => e.stopPropagation()}>
+                        <PhoneActions phone={f.client_phone} />
+                      </div>
                     )}
-                    {f.reason && <span>• {f.reason}</span>}
                   </div>
                 </div>
-                <div style={{
-                  fontWeight: 700, fontSize: 13, padding: '4px 12px', borderRadius: 20,
-                  background: f.is_completed ? '#DCFCE7' : '#FEE2E2',
-                  color: f.is_completed ? '#16a34a' : '#dc2626',
-                }}>
-                  {f.is_completed ? (lang === 'ar' ? 'تم' : 'Done') : (lang === 'ar' ? 'لا' : 'No')}
-                </div>
-                {!f.is_completed && (
-                  <button className="btn btn-success btn-sm" onClick={() => completeFollowup(f.id)} style={{ padding: '4px 8px' }}>
-                    <CheckCircle size={14} />
-                  </button>
-                )}
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Employee Appreciation - Certificate Cards */}
       {topPerformers && (() => {

@@ -65,7 +65,7 @@ router.get('/today-followups', authenticate, async (req, res) => {
     if (req.user.role === 'owner') {
       followups = await db.all(`
         SELECT f.*, c.name as client_name, c.phone as client_phone, c.destination, c.status as client_status,
-          u.name as assigned_to_name
+          u.name as assigned_to_name, u.avatar_color, f.user_id
         FROM follow_ups f
         JOIN clients c ON f.client_id = c.id
         JOIN users u ON f.user_id = u.id
