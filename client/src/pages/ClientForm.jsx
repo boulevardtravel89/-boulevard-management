@@ -26,7 +26,7 @@ export default function ClientForm() {
 
   useEffect(() => {
     if (user.role === 'owner') {
-      api.get('/users').then(d => setEmployees(d.users.filter(u => u.role === 'sales')));
+      api.get('/users').then(d => setEmployees(d.users.filter(u => u.role === 'sales' || u.role === 'owner')));
     }
     if (isEdit) {
       api.get(`/clients/${id}`).then(d => {

@@ -88,7 +88,7 @@ export default function Inbox() {
     loadQuickReplies();
     markInboxRead();
     if (user.role === 'owner' || user.role === 'moderator') {
-      api.get('/users').then(d => setEmployees(d.users.filter(u => u.role === 'sales')));
+      api.get('/users').then(d => setEmployees(d.users.filter(u => u.role === 'sales' || u.role === 'owner')));
     }
   }, [dataVersion]);
 

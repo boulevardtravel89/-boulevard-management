@@ -39,7 +39,7 @@ router.get('/stats', authenticate, async (req, res) => {
           COALESCE(SUM(c.paid_amount), 0) as revenue
         FROM users u
         LEFT JOIN clients c ON c.assigned_to = u.id
-        WHERE u.role = 'sales' AND u.is_active = TRUE
+        WHERE (u.role = 'sales' OR u.role = 'owner') AND u.is_active = TRUE
         GROUP BY u.id, u.name, u.avatar_color
         ORDER BY revenue DESC
       `);
