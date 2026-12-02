@@ -136,8 +136,16 @@ export default function PhoneActions({ phone, messageId, chatUserId, size = 'def
         </div>
       </div>
 
-      {/* Status buttons - outside the card */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, paddingTop: 4 }}>
+      {/* Status buttons - in matching white glass card */}
+      <div style={{
+        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+        background: 'rgba(255, 255, 255, 0.88)',
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+        borderRadius: 10,
+        padding: '5px 6px',
+        border: '1px solid rgba(0, 0, 0, 0.06)',
+      }}>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             onClick={e => { e.stopPropagation(); markStatus('done'); }}
