@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatTime, timeAgo } from '../utils/constants';
-import { Send, MessageCircle, Users } from 'lucide-react';
+import { Send, MessageCircle, Users, Check, CheckCheck } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
 
 export default function Chat() {
@@ -85,6 +85,9 @@ export default function Chat() {
         conv = cData.conversations.find(c => c.user_id === uid);
       }
       setSelectedUser(conv || { user_id: uid });
+      if (socket) {
+        socket.emit('mark_read', { sender_id: uid });
+      }
     } catch (err) {
       console.error(err);
     }
@@ -155,19 +158,66 @@ export default function Chat() {
           if (prev.find(m => m.id === msg.id)) return prev;
           return [...prev, msg];
         });
+        if (msg.sender_id !== user.id) {
+          socket.emit('mark_group_read', { message_ids: [msg.id] });
+        }
       }
     };
     socket.on('group_message', groupHandler);
 
+    const readHandler = ({ reader_id }) => {
+      if (userId && !isGroup && reader_id === parseInt(userId)) {
+        setMessages(prev => prev.map(m =>
+          m.sender_id === user.id && !m.is_read ? { ...m, is_read: true, read_at: new Date().toISOString() } : m
+        ));
+      }
+    };
+    socket.on('messages_read', readHandler);
+
+    const groupReadHandler = ({ reader_id, message_ids }) => {
+      if (isGroup) {
+        setMessages(prev => prev.map(m => {
+          if (message_ids.includes(m.id)) {
+            const existing = m.read_by_ids || [];
+            if (!existing.includes(reader_id)) {
+              return { ...m, read_by_ids: [...existing, reader_id] };
+            }
+          }
+          return m;
+        }));
+      }
+    };
+    socket.on('group_messages_read', groupReadHandler);
+
     return () => {
       socket.off('new_message', handler);
       socket.off('group_message', groupHandler);
+      socket.off('messages_read', readHandler);
+      socket.off('group_messages_read', groupReadHandler);
     };
-  }, [socket, userId, isGroup]);
+  }, [socket, userId, isGroup, user.id]);
 
   const selectConversation = (uid) => {
     navigate(`/chat/${uid}`);
   };
+
+  function ReadReceipt({ message }) {
+    if (message.sender_id !== user.id) return null;
+
+    const isRead = isGroup
+      ? (message.read_by_ids || []).length > 0
+      : !!message.is_read;
+
+    const recipientOnline = !isGroup && userId && onlineUsers[parseInt(userId)];
+
+    if (isRead) {
+      return <CheckCheck size={14} color="#34b7f1" style={{ flexShrink: 0 }} />;
+    }
+    if (recipientOnline) {
+      return <CheckCheck size={14} color="#999" style={{ flexShrink: 0 }} />;
+    }
+    return <Check size={14} color="#999" style={{ flexShrink: 0 }} />;
+  }
 
   const initials = (name) => name?.split(' ').map(w => w[0]).join('').slice(0, 2) || '?';
   const roleLabel = (role) => role === 'moderator' ? t('moderator') : role === 'owner' ? t('owner') : t('sales');
@@ -304,7 +354,10 @@ export default function Chat() {
                     <div className={`message-bubble ${isSent ? 'sent' : 'received'}`}>
                       {renderMessageContent(m.content, m.id, isGroup ? null : parseInt(userId))}
                     </div>
-                    <div className="message-time">{formatTime(m.created_at, lang)}</div>
+                    <div className="message-time" style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                      {formatTime(m.created_at, lang)}
+                      <ReadReceipt message={m} />
+                    </div>
                   </div>
                 );
               })}

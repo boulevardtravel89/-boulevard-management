@@ -113,7 +113,7 @@ function setupSocket(server) {
       try {
         const { sender_id } = data;
         if (!sender_id) return;
-        await db.run('UPDATE messages SET is_read = TRUE WHERE sender_id = $1 AND receiver_id = $2 AND is_read = FALSE', [sender_id, user.id]);
+        await db.run('UPDATE messages SET is_read = TRUE, read_at = NOW() WHERE sender_id = $1 AND receiver_id = $2 AND is_read = FALSE', [sender_id, user.id]);
 
         const senderOnline = onlineUsers.get(sender_id);
         if (senderOnline) {
@@ -121,6 +121,24 @@ function setupSocket(server) {
         }
       } catch (err) {
         console.error('mark_read error:', err);
+      }
+    });
+
+    socket.on('mark_group_read', async (data) => {
+      try {
+        const { message_ids } = data;
+        if (!message_ids || !message_ids.length) return;
+        for (const msgId of message_ids) {
+          await db.run(
+            'INSERT INTO group_message_reads (message_id, user_id) VALUES ($1, $2) ON CONFLICT (message_id, user_id) DO NOTHING',
+            [msgId, user.id]
+          );
+        }
+        for (const [userId, userData] of onlineUsers) {
+          io.to(userData.socketId).emit('group_messages_read', { reader_id: user.id, reader_name: user.name, message_ids });
+        }
+      } catch (err) {
+        console.error('mark_group_read error:', err);
       }
     });
 

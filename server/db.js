@@ -391,6 +391,24 @@ async function initDatabase() {
   } catch(e) {}
 
   try {
+    await pool.query(`ALTER TABLE messages ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ`);
+  } catch(e) {}
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS group_message_reads (
+        id SERIAL PRIMARY KEY,
+        message_id INTEGER REFERENCES messages(id) ON DELETE CASCADE,
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        read_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE(message_id, user_id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_gmr_message ON group_message_reads(message_id);
+      CREATE INDEX IF NOT EXISTS idx_gmr_user ON group_message_reads(user_id);
+    `);
+  } catch(e) {}
+
+  try {
     const dupeUser = await db.get("SELECT id FROM users WHERE LOWER(TRIM(name)) = 'doha hani' AND role = 'sales' AND name != 'Doha Hani'");
     if (dupeUser) {
       const dupeId = dupeUser.id;

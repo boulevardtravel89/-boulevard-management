@@ -54,8 +54,44 @@ router.get('/group', authenticate, async (req, res) => {
       ORDER BY m.created_at ASC
       LIMIT 200
     `);
-    res.json({ messages });
+
+    const msgIds = messages.map(m => m.id);
+    let readMap = {};
+    if (msgIds.length > 0) {
+      const reads = await db.all(`
+        SELECT message_id, array_agg(user_id) as reader_ids
+        FROM group_message_reads
+        WHERE message_id = ANY($1::int[])
+        GROUP BY message_id
+      `, [msgIds]);
+      reads.forEach(r => { readMap[r.message_id] = r.reader_ids; });
+    }
+
+    const totalUsers = await db.get("SELECT COUNT(*) as cnt FROM users WHERE is_active = TRUE");
+    const totalCount = parseInt(totalUsers.cnt) || 1;
+
+    const enriched = messages.map(m => ({
+      ...m,
+      read_by_ids: readMap[m.id] || [],
+      read_by_all: (readMap[m.id] || []).length >= totalCount - 1,
+    }));
+
+    const unreadMsgIds = messages
+      .filter(m => m.sender_id !== req.user.id && !(readMap[m.id] || []).includes(req.user.id))
+      .map(m => m.id);
+
+    if (unreadMsgIds.length > 0) {
+      for (const msgId of unreadMsgIds) {
+        await db.run(
+          'INSERT INTO group_message_reads (message_id, user_id) VALUES ($1, $2) ON CONFLICT (message_id, user_id) DO NOTHING',
+          [msgId, req.user.id]
+        );
+      }
+    }
+
+    res.json({ messages: enriched });
   } catch (err) {
+    console.error('group messages error:', err);
     res.status(500).json({ error: 'خطأ في الخادم' });
   }
 });
@@ -97,7 +133,7 @@ router.get('/:userId', authenticate, async (req, res) => {
       LIMIT 200
     `, [userId, otherUserId]);
 
-    await db.run('UPDATE messages SET is_read = TRUE WHERE sender_id = $1 AND receiver_id = $2 AND is_read = FALSE', [otherUserId, userId]);
+    await db.run('UPDATE messages SET is_read = TRUE, read_at = NOW() WHERE sender_id = $1 AND receiver_id = $2 AND is_read = FALSE', [otherUserId, userId]);
 
     res.json({ messages });
   } catch (err) {
