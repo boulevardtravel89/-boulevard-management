@@ -147,11 +147,11 @@ export default function PhoneActions({ phone, messageId, chatUserId, size = 'def
               width: 26, height: 26, borderRadius: '50%',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: 'pointer',
-              background: isDone ? 'rgba(34, 197, 94, 0.25)' : 'rgba(34, 197, 94, 0.08)',
-              color: isDone ? '#16a34a' : 'rgba(34, 197, 94, 0.4)',
+              background: isDone ? '#16a34a' : 'rgba(34, 197, 94, 0.08)',
+              color: isDone ? '#fff' : 'rgba(34, 197, 94, 0.4)',
               transition: 'all 0.3s ease',
-              boxShadow: isDone ? '0 0 12px rgba(34, 197, 94, 0.35)' : 'none',
-              border: isDone ? '1.5px solid rgba(34, 197, 94, 0.5)' : '1.5px solid rgba(34, 197, 94, 0.15)',
+              boxShadow: isDone ? '0 0 10px rgba(22, 163, 74, 0.5)' : 'none',
+              border: isDone ? '1.5px solid #15803d' : '1.5px solid rgba(34, 197, 94, 0.15)',
               padding: 0,
             }}
           >
@@ -166,11 +166,11 @@ export default function PhoneActions({ phone, messageId, chatUserId, size = 'def
               width: 26, height: 26, borderRadius: '50%',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: 'pointer',
-              background: isNo ? 'rgba(239, 68, 68, 0.25)' : 'rgba(239, 68, 68, 0.08)',
-              color: isNo ? '#dc2626' : 'rgba(239, 68, 68, 0.4)',
+              background: isNo ? '#dc2626' : 'rgba(239, 68, 68, 0.08)',
+              color: isNo ? '#fff' : 'rgba(239, 68, 68, 0.4)',
               transition: 'all 0.3s ease',
-              boxShadow: isNo ? '0 0 12px rgba(239, 68, 68, 0.35)' : 'none',
-              border: isNo ? '1.5px solid rgba(239, 68, 68, 0.5)' : '1.5px solid rgba(239, 68, 68, 0.15)',
+              boxShadow: isNo ? '0 0 10px rgba(220, 38, 38, 0.5)' : 'none',
+              border: isNo ? '1.5px solid #b91c1c' : '1.5px solid rgba(239, 68, 68, 0.15)',
               padding: 0,
             }}
           >
