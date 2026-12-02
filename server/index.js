@@ -16,7 +16,7 @@ const webauthnRoutes = require('./routes/webauthn');
 const accountRoutes = require('./routes/accounts');
 const socialRoutes = require('./routes/social');
 const automationRoutes = require('./routes/automations');
-const contentRoutes = require('./routes/content');
+const { router: contentRoutes, startContentNotifier } = require('./routes/content');
 const { startAutomationEngine } = require('./automations/engine');
 
 const app = express();
@@ -55,6 +55,7 @@ db.initDatabase().then(() => {
   server.listen(PORT, () => {
     console.log(`Boulevard Management Server running on port ${PORT}`);
     startAutomationEngine(io);
+    startContentNotifier(io);
     if (process.env.RENDER_EXTERNAL_URL) {
       const url = process.env.RENDER_EXTERNAL_URL + '/api/health';
       setInterval(() => {

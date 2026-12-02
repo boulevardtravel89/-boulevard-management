@@ -219,6 +219,15 @@ async function initDatabase() {
     `);
   } catch(e) { console.error('scheduled_posts migration:', e.message); }
 
+  try {
+    await pool.query(`
+      ALTER TABLE scheduled_posts ADD COLUMN IF NOT EXISTS channel VARCHAR(20) NOT NULL DEFAULT 'personal';
+      CREATE INDEX IF NOT EXISTS idx_scheduled_posts_channel ON scheduled_posts(channel);
+      ALTER TABLE scheduled_posts DROP CONSTRAINT IF EXISTS scheduled_posts_status_check;
+      ALTER TABLE scheduled_posts ADD CONSTRAINT scheduled_posts_status_check CHECK(status IN ('scheduled', 'ready', 'publishing', 'published', 'failed'));
+    `);
+  } catch(e) { console.error('scheduled_posts channel migration:', e.message); }
+
   const existingOwner = await db.get('SELECT id FROM users WHERE role = $1', ['owner']);
   if (!existingOwner) {
     const hashedPassword = bcrypt.hashSync('admin123', 10);
