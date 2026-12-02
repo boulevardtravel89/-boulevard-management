@@ -14,6 +14,7 @@ import Team from './pages/Team';
 import Accounts from './pages/Accounts';
 import Settings from './pages/Settings';
 import Inbox from './pages/Inbox';
+import Automations from './pages/Automations';
 
 function PrivateRoute({ children }) {
   const { user, loading } = useAuth();
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="team" element={<Team />} />
         <Route path="accounts" element={<Accounts />} />
         <Route path="inbox" element={<Inbox />} />
+        <Route path="automations" element={<Automations />} />
         <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>

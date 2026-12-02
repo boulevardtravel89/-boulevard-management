@@ -15,6 +15,8 @@ const messageRoutes = require('./routes/messages');
 const webauthnRoutes = require('./routes/webauthn');
 const accountRoutes = require('./routes/accounts');
 const socialRoutes = require('./routes/social');
+const automationRoutes = require('./routes/automations');
+const { startAutomationEngine } = require('./automations/engine');
 
 const app = express();
 app.set('trust proxy', true);
@@ -34,6 +36,7 @@ app.use('/api/messages', messageRoutes);
 app.use('/api/webauthn', webauthnRoutes);
 app.use('/api/accounts', accountRoutes);
 app.use('/api/social', socialRoutes);
+app.use('/api/automations', automationRoutes);
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
@@ -49,6 +52,7 @@ const PORT = process.env.PORT || 3001;
 db.initDatabase().then(() => {
   server.listen(PORT, () => {
     console.log(`Boulevard Management Server running on port ${PORT}`);
+    startAutomationEngine(io);
     if (process.env.RENDER_EXTERNAL_URL) {
       const url = process.env.RENDER_EXTERNAL_URL + '/api/health';
       setInterval(() => {

@@ -230,6 +230,8 @@ const translations = {
     owner_grand_total: 'الإجمالي العام - حساباتي',
     // PWA
     install_app: 'تثبيت التطبيق',
+    // Automation
+    automation: 'الأتمتة',
   },
   en: {
     dir: 'ltr',
@@ -462,6 +464,8 @@ const translations = {
     owner_grand_total: 'Grand Total - My Accounts',
     // PWA
     install_app: 'Install App',
+    // Automation
+    automation: 'Automation',
   }
 };
 

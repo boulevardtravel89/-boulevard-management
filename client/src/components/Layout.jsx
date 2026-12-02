@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings, Download, Inbox } from 'lucide-react';
+import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings, Download, Inbox, Zap } from 'lucide-react';
 import { api } from '../utils/api';
 import PullToRefresh from './PullToRefresh';
 import ToastNotification from './ToastNotification';
@@ -75,6 +75,7 @@ export default function Layout() {
       { path: '/accounts', label: t('accounts'), icon: Calculator },
       { path: '/team', label: t('team'), icon: UserCheck },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
+      { path: '/automations', label: t('automation'), icon: Zap },
       { path: '/settings', label: t('settings'), icon: Settings },
     ],
     moderator: [
@@ -103,6 +104,7 @@ export default function Layout() {
     '/team': t('team_title'),
     '/accounts': t('accounts'),
     '/inbox': lang === 'ar' ? 'صندوق الرسائل' : 'Inbox',
+    '/automations': t('automation'),
     '/settings': t('settings'),
   };
 

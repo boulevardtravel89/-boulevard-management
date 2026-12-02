@@ -154,6 +154,48 @@ async function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_owner_costs_client ON owner_costs(client_id);
   `);
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS automation_rules (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      name_ar TEXT NOT NULL,
+      type TEXT NOT NULL,
+      config JSONB DEFAULT '{}',
+      is_active BOOLEAN DEFAULT TRUE,
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS automation_logs (
+      id SERIAL PRIMARY KEY,
+      rule_id INTEGER REFERENCES automation_rules(id) ON DELETE CASCADE,
+      rule_type TEXT NOT NULL,
+      action TEXT NOT NULL,
+      details TEXT,
+      target_id INTEGER,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_auto_logs_rule ON automation_logs(rule_id);
+    CREATE INDEX IF NOT EXISTS idx_auto_logs_created ON automation_logs(created_at);
+  `);
+
+  try {
+    const hasRules = await db.get('SELECT id FROM automation_rules LIMIT 1');
+    if (!hasRules) {
+      await db.run(`INSERT INTO automation_rules (name, name_ar, type, config, is_active) VALUES
+        ('Auto Follow-up for New Clients', 'متابعة تلقائية للعملاء الجدد', 'auto_followup_new', '{"days_after": 2, "reason_ar": "متابعة تلقائية", "reason_en": "Auto follow-up"}', true),
+        ('Payment Overdue Alert', 'تنبيه تأخر الدفع', 'payment_overdue', '{"days_overdue": 7}', true),
+        ('Submission Date Reminder', 'تذكير موعد التسليم', 'submission_reminder', '{"days_before": 5}', true),
+        ('Daily Summary Report', 'تقرير يومي', 'daily_summary', '{"hour": 9}', true),
+        ('Auto Client Assignment', 'توزيع تلقائي للعملاء', 'auto_assign', '{"method": "round_robin"}', false),
+        ('Welcome Message to New Employees', 'رسالة ترحيب للموظفين الجدد', 'welcome_message', '{}', true),
+        ('Inactive Client Alert', 'تنبيه العملاء غير النشطين', 'inactive_client', '{"days_inactive": 14}', true),
+        ('Follow-up Completion Tracker', 'متابعة إتمام المهام', 'followup_completion', '{"alert_hour": 18}', false)
+      `);
+    }
+  } catch(e) { console.error('Seed automation rules:', e.message); }
+
   const existingOwner = await db.get('SELECT id FROM users WHERE role = $1', ['owner']);
   if (!existingOwner) {
     const hashedPassword = bcrypt.hashSync('admin123', 10);
