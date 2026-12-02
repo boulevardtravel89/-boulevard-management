@@ -76,7 +76,7 @@ export default function PhoneActions({ phone, messageId, chatUserId, size = 'def
   const isNo = status === 'no';
 
   return (
-    <div style={{
+    <div dir="ltr" style={{
       display: 'inline-flex',
       flexDirection: 'column',
       gap: 3,
@@ -88,6 +88,7 @@ export default function PhoneActions({ phone, messageId, chatUserId, size = 'def
       border: '1px solid rgba(0, 0, 0, 0.06)',
       marginTop: 2,
       minWidth: 0,
+      direction: 'ltr',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'space-between' }}>
         <span dir="ltr" style={{
