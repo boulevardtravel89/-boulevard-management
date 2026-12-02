@@ -232,6 +232,7 @@ const translations = {
     install_app: 'تثبيت التطبيق',
     // Automation
     automation: 'الأتمتة',
+    content_scheduler: 'جدولة المحتوى',
   },
   en: {
     dir: 'ltr',
@@ -466,6 +467,7 @@ const translations = {
     install_app: 'Install App',
     // Automation
     automation: 'Automation',
+    content_scheduler: 'Content Scheduler',
   }
 };
 

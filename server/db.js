@@ -196,6 +196,29 @@ async function initDatabase() {
     }
   } catch(e) { console.error('Seed automation rules:', e.message); }
 
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS scheduled_posts (
+        id SERIAL PRIMARY KEY,
+        title TEXT,
+        caption TEXT,
+        platforms TEXT NOT NULL DEFAULT 'instagram',
+        media_type TEXT NOT NULL DEFAULT 'video' CHECK(media_type IN ('video', 'image', 'carousel')),
+        media_url TEXT,
+        file_name TEXT,
+        thumbnail_url TEXT,
+        scheduled_at TIMESTAMPTZ NOT NULL,
+        status TEXT NOT NULL DEFAULT 'scheduled' CHECK(status IN ('scheduled', 'publishing', 'published', 'failed')),
+        publish_result TEXT,
+        created_by INTEGER REFERENCES users(id),
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        published_at TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS idx_scheduled_posts_status ON scheduled_posts(status);
+      CREATE INDEX IF NOT EXISTS idx_scheduled_posts_scheduled ON scheduled_posts(scheduled_at);
+    `);
+  } catch(e) { console.error('scheduled_posts migration:', e.message); }
+
   const existingOwner = await db.get('SELECT id FROM users WHERE role = $1', ['owner']);
   if (!existingOwner) {
     const hashedPassword = bcrypt.hashSync('admin123', 10);

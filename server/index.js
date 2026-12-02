@@ -16,6 +16,7 @@ const webauthnRoutes = require('./routes/webauthn');
 const accountRoutes = require('./routes/accounts');
 const socialRoutes = require('./routes/social');
 const automationRoutes = require('./routes/automations');
+const contentRoutes = require('./routes/content');
 const { startAutomationEngine } = require('./automations/engine');
 
 const app = express();
@@ -37,6 +38,7 @@ app.use('/api/webauthn', webauthnRoutes);
 app.use('/api/accounts', accountRoutes);
 app.use('/api/social', socialRoutes);
 app.use('/api/automations', automationRoutes);
+app.use('/api/content', contentRoutes);
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
