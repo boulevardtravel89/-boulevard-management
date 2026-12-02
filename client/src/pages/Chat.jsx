@@ -79,7 +79,11 @@ export default function Chat() {
     try {
       const data = await api.get(`/messages/${uid}`);
       setMessages(data.messages);
-      const conv = conversations.find(c => c.user_id === uid);
+      let conv = conversations.find(c => c.user_id === uid);
+      if (!conv) {
+        const cData = await api.get('/messages/conversations');
+        conv = cData.conversations.find(c => c.user_id === uid);
+      }
       setSelectedUser(conv || { user_id: uid });
     } catch (err) {
       console.error(err);
@@ -238,6 +242,11 @@ export default function Chat() {
                   </span>
                 </div>
                 {c.last_message && <div className="chat-item-preview">{c.last_message}</div>}
+                {!onlineUsers[c.user_id] && !c.is_online && c.last_seen && (
+                  <div style={{ fontSize: 10, color: 'var(--text-lighter)', marginTop: 1 }}>
+                    {lang === 'ar' ? 'آخر ظهور' : 'Last seen'} {timeAgo(c.last_seen, lang)}
+                  </div>
+                )}
               </div>
               {c.unread_count > 0 && <span className="badge" style={{ background: 'var(--danger)', color: '#fff', padding: '2px 8px', borderRadius: 20, fontSize: 11, fontWeight: 700 }}>{c.unread_count}</span>}
             </div>
@@ -271,7 +280,14 @@ export default function Chat() {
                     <div className="avatar avatar-sm" style={{ background: selectedUser.avatar_color || '#6366f1' }}>{initials(selectedUser.name)}</div>
                     <span style={{ position: 'absolute', bottom: -1, [isRTL ? 'right' : 'left']: -1, width: 10, height: 10, borderRadius: '50%', border: '2px solid var(--bg-card, #fff)', background: onlineUsers[parseInt(userId)] ? '#22c55e' : '#d1d5db' }} />
                   </div>
-                  <div style={{ fontWeight: 600, fontSize: 14 }}>{selectedUser.name}</div>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 14 }}>{selectedUser.name}</div>
+                    {!onlineUsers[parseInt(userId)] && selectedUser.last_seen && (
+                      <div style={{ fontSize: 11, color: 'var(--text-lighter)' }}>
+                        {lang === 'ar' ? 'آخر ظهور' : 'Last seen'} {timeAgo(selectedUser.last_seen, lang)}
+                      </div>
+                    )}
+                  </div>
                 </>
               )}
             </div>

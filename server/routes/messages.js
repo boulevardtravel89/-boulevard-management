@@ -18,7 +18,7 @@ router.get('/conversations', authenticate, async (req, res) => {
     const userId = req.user.id;
     const conversations = await db.all(`
       SELECT
-        u.id as user_id, u.name, u.role, u.avatar_color, u.is_online,
+        u.id as user_id, u.name, u.role, u.avatar_color, u.is_online, u.last_seen,
         (SELECT content FROM messages WHERE
           (sender_id = u.id AND receiver_id = $1) OR (sender_id = $1 AND receiver_id = u.id)
           ORDER BY created_at DESC LIMIT 1
