@@ -908,6 +908,13 @@ a { color: inherit; text-decoration: none; }
     flex-direction: column;
     z-index: 90;
     background: var(--bg);
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+  .chat-layout .chat-list,
+  .chat-layout .chat-messages {
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
   }
   .chat-layout.has-thread .chat-list {
     display: none;

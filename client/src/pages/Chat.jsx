@@ -21,7 +21,32 @@ export default function Chat() {
   const [sending, setSending] = useState(false);
   const [groupLastMsg, setGroupLastMsg] = useState(null);
   const messagesEndRef = useRef(null);
+  const chatLayoutRef = useRef(null);
   const isGroup = userId === 'group';
+
+  useEffect(() => {
+    const el = chatLayoutRef.current;
+    if (!el) return;
+    function preventPullRefresh(e) {
+      const scrollable = el.querySelector('.chat-messages') || el.querySelector('.chat-list');
+      if (scrollable && scrollable.contains(e.target) && scrollable.scrollTop > 0) return;
+      if (scrollable && scrollable.contains(e.target) && scrollable.scrollTop === 0) {
+        const touch = e.touches[0];
+        if (touch && touch.clientY > (el._lastTouchY || 0)) {
+          e.preventDefault();
+        }
+      }
+    }
+    function trackTouch(e) {
+      el._lastTouchY = e.touches[0]?.clientY || 0;
+    }
+    el.addEventListener('touchstart', trackTouch, { passive: true });
+    el.addEventListener('touchmove', preventPullRefresh, { passive: false });
+    return () => {
+      el.removeEventListener('touchstart', trackTouch);
+      el.removeEventListener('touchmove', preventPullRefresh);
+    };
+  }, []);
 
   useEffect(() => { loadConversations(); markChatRead(); }, []);
 
@@ -247,7 +272,7 @@ export default function Chat() {
   }
 
   return (
-    <div className={`chat-layout${userId ? ' has-thread' : ''}`} style={{ margin: '-24px -28px' }}>
+    <div ref={chatLayoutRef} className={`chat-layout${userId ? ' has-thread' : ''}`} style={{ margin: '-24px -28px' }}>
       <div className="chat-list">
         <div style={{ padding: '16px', borderBottom: '1px solid var(--border-light)' }}>
           <h3 style={{ fontSize: 16, fontWeight: 600 }}>{t('conversations')}</h3>
