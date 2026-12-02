@@ -10,7 +10,7 @@ import ToastNotification from './ToastNotification';
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { notifications, clearAllNotifications, triggerRefresh, toasts, dismissToast, sendReply, unreadCounts } = useSocket();
+  const { notifications, clearAllNotifications, triggerRefresh, toasts, dismissToast, sendReply, unreadCounts, readNotifIds, markNotifRead } = useSocket();
   const { t, lang, toggleLang, isRTL } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
@@ -112,7 +112,7 @@ export default function Layout() {
 
   const navItems = NAV_ITEMS[user?.role] || NAV_ITEMS.sales;
   const pageTitle = PAGE_TITLES[location.pathname] || t('company_name');
-  const unreadNotifs = notifications.length;
+  const unreadNotifs = notifications.filter(n => !readNotifIds.has(n.id)).length;
 
   const handleNav = (path) => {
     navigate(path);
@@ -192,30 +192,61 @@ export default function Layout() {
             </button>
             <div className="notification-bell" onClick={() => setShowNotifs(!showNotifs)}>
               <Bell size={20} />
-              {unreadNotifs > 0 && <span className="bell-badge">{unreadNotifs}</span>}
+              {unreadNotifs > 0 && <span className="bell-badge">{unreadNotifs > 99 ? '99+' : unreadNotifs}</span>}
             </div>
 
-            {showNotifs && unreadNotifs > 0 && (
-              <div style={{
-                position: 'absolute', top: 56, [isRTL ? 'left' : 'right']: 20, background: '#fff',
-                borderRadius: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
-                width: 320, maxHeight: 400, overflow: 'auto', zIndex: 200,
-                border: '1px solid var(--border-light)'
-              }}>
-                <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontWeight: 600, fontSize: 14 }}>{t('notifications')}</span>
-                  <button className="btn btn-ghost btn-sm" onClick={() => { clearAllNotifications(); setShowNotifs(false); }}>{t('clear_all')}</button>
-                </div>
-                {notifications.map(n => (
-                  <div key={n.id} style={{ padding: '10px 16px', borderBottom: '1px solid var(--border-light)', fontSize: 13 }}>
-                    {n.type === 'message' && <span>{t('new_message_from')} {n.data.sender_name}</span>}
-                    {n.type === 'group_message' && <span>{lang === 'ar' ? 'رسالة جروب من' : 'Group message from'} {n.data.sender_name}</span>}
-                    {n.type === 'followup' && <span>{t('you_have')} {n.data.count} {t('followups_required')}</span>}
-                    {n.type === 'followup_all' && <span>{t('team_followup_alert')}</span>}
-                    {n.type === 'message_notif' && <span>{t('message_from')} {n.data.from}</span>}
+            {showNotifs && (
+              <>
+                <div onClick={() => setShowNotifs(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 199 }} />
+                <div style={{
+                  position: 'absolute', top: 56, [isRTL ? 'left' : 'right']: 20, background: '#fff',
+                  borderRadius: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
+                  width: 320, maxHeight: 400, overflow: 'auto', zIndex: 200,
+                  border: '1px solid var(--border-light)'
+                }}>
+                  <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontWeight: 600, fontSize: 14 }}>{t('notifications')}</span>
+                    {user?.role === 'owner' && notifications.length > 0 && (
+                      <button className="btn btn-ghost btn-sm" onClick={() => { clearAllNotifications(); setShowNotifs(false); }}>{t('clear_all')}</button>
+                    )}
                   </div>
-                ))}
-              </div>
+                  {notifications.length === 0 ? (
+                    <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--text-lighter)', fontSize: 13 }}>
+                      {lang === 'ar' ? 'لا توجد إشعارات' : 'No notifications'}
+                    </div>
+                  ) : (
+                    [...notifications].reverse().map(n => {
+                      const isRead = readNotifIds.has(n.id);
+                      return (
+                        <div key={n.id}
+                          onClick={() => {
+                            markNotifRead(n.id);
+                            if (n.type === 'message') navigate(`/chat/${n.data.sender_id}`);
+                            else if (n.type === 'group_message') navigate('/chat/group');
+                            else if (n.type === 'followup' || n.type === 'followup_all') navigate('/followups');
+                            else if (n.type === 'message_notif') navigate('/chat');
+                            setShowNotifs(false);
+                          }}
+                          style={{
+                            padding: '10px 16px', borderBottom: '1px solid var(--border-light)', fontSize: 13,
+                            cursor: 'pointer',
+                            fontWeight: isRead ? 400 : 700,
+                            opacity: isRead ? 0.5 : 1,
+                            background: isRead ? 'transparent' : 'rgba(79, 124, 172, 0.04)',
+                            transition: 'opacity 0.2s, background 0.2s',
+                          }}
+                        >
+                          {n.type === 'message' && <span>{t('new_message_from')} {n.data.sender_name}</span>}
+                          {n.type === 'group_message' && <span>{lang === 'ar' ? 'رسالة جروب من' : 'Group message from'} {n.data.sender_name}</span>}
+                          {n.type === 'followup' && <span>{t('you_have')} {n.data.count} {t('followups_required')}</span>}
+                          {n.type === 'followup_all' && <span>{t('team_followup_alert')}</span>}
+                          {n.type === 'message_notif' && <span>{t('message_from')} {n.data.from}</span>}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </>
             )}
           </div>
         </header>

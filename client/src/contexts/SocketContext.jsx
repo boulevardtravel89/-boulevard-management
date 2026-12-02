@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useRef, useCallback } f
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { api } from '../utils/api';
+import { playNotificationSound } from '../components/ToastNotification';
 
 const SocketContext = createContext(null);
 
@@ -16,11 +17,21 @@ export function SocketProvider({ children }) {
   const [unreadCounts, setUnreadCounts] = useState({ chat: 0, inbox: 0, followups: 0 });
   const socketRef = useRef(null);
   const toastIdRef = useRef(1);
+  const [readNotifIds, setReadNotifIds] = useState(new Set());
 
   const addToast = useCallback((toast) => {
     const id = toastIdRef.current++;
     setToasts(prev => [...prev.slice(-4), { ...toast, id }]);
+    playNotificationSound();
     return id;
+  }, []);
+
+  const markNotifRead = useCallback((id) => {
+    setReadNotifIds(prev => {
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
   }, []);
 
   const dismissToast = useCallback((id) => {
@@ -212,6 +223,7 @@ export function SocketProvider({ children }) {
       clearNotification, clearAllNotifications,
       toasts, addToast, dismissToast, sendReply,
       unreadCounts, markChatRead, markInboxRead, markFollowupsRead, refreshUnreadCounts,
+      readNotifIds, markNotifRead,
     }}>
       {children}
     </SocketContext.Provider>

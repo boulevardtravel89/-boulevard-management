@@ -6,7 +6,7 @@ const router = express.Router();
 
 router.post('/mark', authenticate, async (req, res) => {
   const { phone, message_id, chat_user_id, status } = req.body;
-  if (!phone || !['done', 'pending'].includes(status)) {
+  if (!phone || !['done', 'pending', 'no'].includes(status)) {
     return res.status(400).json({ error: 'Invalid request' });
   }
   try {
@@ -40,10 +40,10 @@ router.get('/status', authenticate, async (req, res) => {
     const statuses = {};
     for (const phone of phoneList) {
       const record = await db.get(
-        'SELECT status, contacted_by FROM phone_contacts WHERE phone = $1 ORDER BY created_at DESC LIMIT 1',
+        'SELECT pc.status, pc.contacted_by, u.name as contacted_by_name FROM phone_contacts pc LEFT JOIN users u ON u.id = pc.contacted_by WHERE pc.phone = $1 ORDER BY pc.created_at DESC LIMIT 1',
         [phone]
       );
-      statuses[phone] = record ? record.status : 'pending';
+      statuses[phone] = record ? { status: record.status, contacted_by_name: record.contacted_by_name || null } : { status: 'pending' };
     }
     res.json({ statuses });
   } catch (err) {

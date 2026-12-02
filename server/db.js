@@ -386,6 +386,11 @@ async function initDatabase() {
   } catch(e) { console.error('phone_contacts migration:', e.message); }
 
   try {
+    await pool.query(`ALTER TABLE phone_contacts DROP CONSTRAINT IF EXISTS phone_contacts_status_check`);
+    await pool.query(`ALTER TABLE phone_contacts ADD CONSTRAINT phone_contacts_status_check CHECK(status IN ('pending','done','no'))`);
+  } catch(e) {}
+
+  try {
     const dupeUser = await db.get("SELECT id FROM users WHERE LOWER(TRIM(name)) = 'doha hani' AND role = 'sales' AND name != 'Doha Hani'");
     if (dupeUser) {
       const dupeId = dupeUser.id;

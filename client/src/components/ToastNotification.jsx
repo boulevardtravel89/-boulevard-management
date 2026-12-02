@@ -3,18 +3,66 @@ import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 import { MessageCircle, CalendarClock, Trophy, Users, X, Reply, Bell } from 'lucide-react';
 
+let audioCtx = null;
+export function playNotificationSound() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc1.type = 'sine';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(830, t);
+    osc1.frequency.setValueAtTime(1050, t + 0.12);
+    osc1.frequency.setValueAtTime(1200, t + 0.24);
+    osc2.frequency.setValueAtTime(1245, t);
+    osc2.frequency.setValueAtTime(1575, t + 0.12);
+    osc2.frequency.setValueAtTime(1800, t + 0.24);
+    gain.gain.setValueAtTime(0.15, t);
+    gain.gain.setValueAtTime(0.2, t + 0.12);
+    gain.gain.setValueAtTime(0.15, t + 0.24);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    osc1.start(t);
+    osc1.stop(t + 0.5);
+    osc2.start(t);
+    osc2.stop(t + 0.5);
+  } catch (e) {}
+}
+
 export default function ToastNotification({ toasts, onDismiss, onReply }) {
+  const hasToasts = toasts.length > 0;
+
+  function dismissAll() {
+    toasts.forEach(t => onDismiss(t.id));
+  }
+
   return (
-    <div style={{
-      position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9999,
-      pointerEvents: 'none', padding: '8px 12px',
-      paddingTop: 'max(8px, env(safe-area-inset-top))',
-      display: 'flex', flexDirection: 'column', gap: 8,
-    }}>
-      {toasts.map(toast => (
-        <ToastItem key={toast.id} toast={toast} onDismiss={onDismiss} onReply={onReply} />
-      ))}
-    </div>
+    <>
+      {hasToasts && (
+        <div
+          onClick={dismissAll}
+          style={{
+            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+            zIndex: 9998, background: 'transparent',
+          }}
+        />
+      )}
+      <div style={{
+        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9999,
+        pointerEvents: 'none', padding: '8px 12px',
+        paddingTop: 'max(8px, env(safe-area-inset-top))',
+        display: 'flex', flexDirection: 'column', gap: 8,
+      }}>
+        {toasts.map(toast => (
+          <ToastItem key={toast.id} toast={toast} onDismiss={onDismiss} onReply={onReply} />
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -126,7 +174,6 @@ function ToastItem({ toast, onDismiss, onReply }) {
       }}
     >
       <div onClick={handleTap} style={{ display: 'flex', gap: 12, padding: '12px 14px', cursor: toast.path ? 'pointer' : 'default' }}>
-        {/* Icon / Avatar */}
         <div style={{
           width: 40, height: 40, borderRadius: 10, flexShrink: 0,
           background: toast.avatarColor || iconColor + '22',
@@ -137,7 +184,6 @@ function ToastItem({ toast, onDismiss, onReply }) {
           {toast.avatar || <Icon size={20} />}
         </div>
 
-        {/* Content */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>{toast.title}</span>
@@ -154,7 +200,6 @@ function ToastItem({ toast, onDismiss, onReply }) {
           </div>
         </div>
 
-        {/* Close */}
         <button onClick={e => { e.stopPropagation(); dismiss(); }} style={{
           background: 'none', border: 'none', cursor: 'pointer', padding: 2,
           color: 'rgba(255,255,255,0.4)', flexShrink: 0, alignSelf: 'flex-start',
@@ -163,7 +208,6 @@ function ToastItem({ toast, onDismiss, onReply }) {
         </button>
       </div>
 
-      {/* Action bar */}
       {toast.canReply && !showReply && (
         <div style={{
           borderTop: '1px solid rgba(255,255,255,0.08)',
@@ -187,7 +231,6 @@ function ToastItem({ toast, onDismiss, onReply }) {
         </div>
       )}
 
-      {/* Reply input */}
       {showReply && (
         <form onSubmit={handleReplySubmit} style={{
           borderTop: '1px solid rgba(255,255,255,0.08)',
