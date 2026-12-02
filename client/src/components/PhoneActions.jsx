@@ -80,13 +80,13 @@ export default function PhoneActions({ phone, messageId, chatUserId, size = 'def
       display: 'inline-flex',
       flexDirection: 'column',
       gap: 8,
-      background: 'rgba(255, 255, 255, 0.08)',
-      backdropFilter: 'blur(20px)',
-      WebkitBackdropFilter: 'blur(20px)',
+      background: 'rgba(255, 255, 255, 0.22)',
+      backdropFilter: 'blur(24px) saturate(120%)',
+      WebkitBackdropFilter: 'blur(24px) saturate(120%)',
       borderRadius: 14,
       padding: isSmall ? '10px 12px' : '12px 16px',
-      border: '1px solid rgba(255, 255, 255, 0.15)',
-      boxShadow: '0 4px 16px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+      border: '1px solid rgba(255, 255, 255, 0.35)',
+      boxShadow: '0 4px 20px rgba(255, 255, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.25)',
       marginTop: 4,
       minWidth: 0,
     }}>
@@ -144,12 +144,12 @@ export default function PhoneActions({ phone, messageId, chatUserId, size = 'def
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 4,
             padding: '6px 12px', borderRadius: 10, cursor: 'pointer',
-            background: isDone ? 'rgba(34, 197, 94, 0.25)' : 'rgba(255, 255, 255, 0.06)',
-            color: isDone ? '#4ade80' : 'rgba(255, 255, 255, 0.45)',
+            background: isDone ? 'rgba(34, 197, 94, 0.2)' : 'rgba(255, 255, 255, 0.15)',
+            color: isDone ? '#16a34a' : 'rgba(255, 255, 255, 0.7)',
             fontSize: 12, fontWeight: 700,
             transition: 'all 0.3s ease',
-            boxShadow: isDone ? '0 0 14px rgba(34, 197, 94, 0.3)' : 'none',
-            border: isDone ? '1px solid rgba(34, 197, 94, 0.4)' : '1px solid rgba(255, 255, 255, 0.1)',
+            boxShadow: isDone ? '0 0 14px rgba(34, 197, 94, 0.25)' : 'none',
+            border: isDone ? '1px solid rgba(34, 197, 94, 0.5)' : '1px solid rgba(255, 255, 255, 0.2)',
           }}
         >
           <Check size={14} />
@@ -162,12 +162,12 @@ export default function PhoneActions({ phone, messageId, chatUserId, size = 'def
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 4,
             padding: '6px 12px', borderRadius: 10, cursor: 'pointer',
-            background: isNo ? 'rgba(239, 68, 68, 0.25)' : 'rgba(255, 255, 255, 0.06)',
-            color: isNo ? '#f87171' : 'rgba(255, 255, 255, 0.45)',
+            background: isNo ? 'rgba(239, 68, 68, 0.2)' : 'rgba(255, 255, 255, 0.15)',
+            color: isNo ? '#dc2626' : 'rgba(255, 255, 255, 0.7)',
             fontSize: 12, fontWeight: 700,
             transition: 'all 0.3s ease',
-            boxShadow: isNo ? '0 0 14px rgba(239, 68, 68, 0.3)' : 'none',
-            border: isNo ? '1px solid rgba(239, 68, 68, 0.4)' : '1px solid rgba(255, 255, 255, 0.1)',
+            boxShadow: isNo ? '0 0 14px rgba(239, 68, 68, 0.25)' : 'none',
+            border: isNo ? '1px solid rgba(239, 68, 68, 0.5)' : '1px solid rgba(255, 255, 255, 0.2)',
           }}
         >
           <XIcon size={14} />
