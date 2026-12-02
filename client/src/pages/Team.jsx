@@ -29,7 +29,7 @@ export default function Team() {
   async function loadTeam() {
     try {
       const data = await api.get('/users');
-      const emps = data.users.filter(u => u.id !== user.id);
+      const emps = data.users;
       const withStats = await Promise.all(emps.map(async emp => {
         const s = await api.get(`/users/${emp.id}/stats`);
         return { ...emp, stats: s.stats };
@@ -148,7 +148,7 @@ export default function Team() {
   }
 
   const initials = (name) => name?.split(' ').map(w => w[0]).join('').slice(0, 2) || '?';
-  const roleLabel = (role) => role === 'moderator' ? t('moderator') : t('sales');
+  const roleLabel = (role) => role === 'owner' ? (lang === 'ar' ? 'المدير' : 'Owner') : role === 'moderator' ? t('moderator') : t('sales');
 
   return (
     <div>
