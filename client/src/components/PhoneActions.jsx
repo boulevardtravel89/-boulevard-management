@@ -137,25 +137,25 @@ export default function PhoneActions({ phone, messageId, chatUserId, size = 'def
       </div>
 
       {/* Status buttons - outside the card */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, paddingTop: 2 }}>
-        <div style={{ display: 'flex', gap: 3 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, paddingTop: 4 }}>
+        <div style={{ display: 'flex', gap: 8 }}>
           <button
             onClick={e => { e.stopPropagation(); markStatus('done'); }}
             disabled={saving}
             title={lang === 'ar' ? 'تم التواصل' : 'Contacted'}
             style={{
-              width: 24, height: 24, borderRadius: '50%',
+              width: 26, height: 26, borderRadius: '50%',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: 'pointer',
-              background: isDone ? '#22c55e' : 'rgba(255,255,255,0.7)',
-              color: isDone ? '#fff' : '#aaa',
-              transition: 'all 0.25s ease',
-              boxShadow: isDone ? '0 0 8px rgba(34, 197, 94, 0.4)' : '0 1px 3px rgba(0,0,0,0.1)',
-              border: isDone ? '1.5px solid #16a34a' : '1.5px solid rgba(0,0,0,0.08)',
+              background: isDone ? 'rgba(34, 197, 94, 0.25)' : 'rgba(34, 197, 94, 0.08)',
+              color: isDone ? '#16a34a' : 'rgba(34, 197, 94, 0.4)',
+              transition: 'all 0.3s ease',
+              boxShadow: isDone ? '0 0 12px rgba(34, 197, 94, 0.35)' : 'none',
+              border: isDone ? '1.5px solid rgba(34, 197, 94, 0.5)' : '1.5px solid rgba(34, 197, 94, 0.15)',
               padding: 0,
             }}
           >
-            <Check size={12} strokeWidth={3} />
+            <Check size={13} strokeWidth={isDone ? 3 : 2.5} />
           </button>
 
           <button
@@ -163,18 +163,18 @@ export default function PhoneActions({ phone, messageId, chatUserId, size = 'def
             disabled={saving}
             title={lang === 'ar' ? 'لم يتم التواصل' : 'Not contacted'}
             style={{
-              width: 24, height: 24, borderRadius: '50%',
+              width: 26, height: 26, borderRadius: '50%',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               cursor: 'pointer',
-              background: isNo ? '#ef4444' : 'rgba(255,255,255,0.7)',
-              color: isNo ? '#fff' : '#aaa',
-              transition: 'all 0.25s ease',
-              boxShadow: isNo ? '0 0 8px rgba(239, 68, 68, 0.4)' : '0 1px 3px rgba(0,0,0,0.1)',
-              border: isNo ? '1.5px solid #dc2626' : '1.5px solid rgba(0,0,0,0.08)',
+              background: isNo ? 'rgba(239, 68, 68, 0.25)' : 'rgba(239, 68, 68, 0.08)',
+              color: isNo ? '#dc2626' : 'rgba(239, 68, 68, 0.4)',
+              transition: 'all 0.3s ease',
+              boxShadow: isNo ? '0 0 12px rgba(239, 68, 68, 0.35)' : 'none',
+              border: isNo ? '1.5px solid rgba(239, 68, 68, 0.5)' : '1.5px solid rgba(239, 68, 68, 0.15)',
               padding: 0,
             }}
           >
-            <XIcon size={12} strokeWidth={3} />
+            <XIcon size={13} strokeWidth={isNo ? 3 : 2.5} />
           </button>
         </div>
 
