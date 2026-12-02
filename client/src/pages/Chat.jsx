@@ -223,6 +223,12 @@ export default function Chat() {
   const roleLabel = (role) => role === 'moderator' ? t('moderator') : role === 'owner' ? t('owner') : t('sales');
 
   const phoneRegex = /(\+?[\d٠-٩۰-۹][\d٠-٩۰-۹\s\-]{7,15}[\d٠-٩۰-۹])/g;
+  function hasPhone(content) {
+    phoneRegex.lastIndex = 0;
+    const result = phoneRegex.test(content);
+    phoneRegex.lastIndex = 0;
+    return result;
+  }
   function renderMessageContent(content, messageId, chatUserId) {
     const parts = content.split(phoneRegex);
     if (parts.length === 1) return content;
@@ -351,7 +357,14 @@ export default function Chat() {
                         <span style={{ fontSize: 11, fontWeight: 600, color: m.sender_color || 'var(--primary)' }}>{m.sender_name}</span>
                       </div>
                     )}
-                    <div className={`message-bubble ${isSent ? 'sent' : 'received'}`}>
+                    <div className={`message-bubble ${isSent ? 'sent' : 'received'}`}
+                      style={hasPhone(m.content) ? {
+                        background: 'transparent',
+                        color: 'var(--text)',
+                        border: 'none',
+                        padding: '4px 0',
+                      } : undefined}
+                    >
                       {renderMessageContent(m.content, m.id, isGroup ? null : parseInt(userId))}
                     </div>
                     <div className="message-time" style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
