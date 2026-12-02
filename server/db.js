@@ -228,6 +228,30 @@ async function initDatabase() {
     `);
   } catch(e) { console.error('scheduled_posts channel migration:', e.message); }
 
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS social_connections (
+        id SERIAL PRIMARY KEY,
+        channel VARCHAR(20) NOT NULL DEFAULT 'personal',
+        platform VARCHAR(20) NOT NULL,
+        app_id TEXT,
+        app_secret TEXT,
+        access_token TEXT,
+        token_expiry TIMESTAMPTZ,
+        page_id TEXT,
+        page_name TEXT,
+        instagram_id TEXT,
+        instagram_username TEXT,
+        status VARCHAR(20) NOT NULL DEFAULT 'disconnected' CHECK(status IN ('disconnected', 'connected', 'expired', 'error')),
+        config JSONB DEFAULT '{}',
+        connected_at TIMESTAMPTZ,
+        updated_at TIMESTAMPTZ DEFAULT NOW(),
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_social_connections_channel_platform ON social_connections(channel, platform);
+    `);
+  } catch(e) { console.error('social_connections migration:', e.message); }
+
   const existingOwner = await db.get('SELECT id FROM users WHERE role = $1', ['owner']);
   if (!existingOwner) {
     const hashedPassword = bcrypt.hashSync('admin123', 10);

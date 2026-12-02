@@ -17,6 +17,7 @@ const accountRoutes = require('./routes/accounts');
 const socialRoutes = require('./routes/social');
 const automationRoutes = require('./routes/automations');
 const { router: contentRoutes, startContentNotifier } = require('./routes/content');
+const socialSettingsRoutes = require('./routes/social-settings');
 const { startAutomationEngine } = require('./automations/engine');
 
 const app = express();
@@ -39,6 +40,7 @@ app.use('/api/accounts', accountRoutes);
 app.use('/api/social', socialRoutes);
 app.use('/api/automations', automationRoutes);
 app.use('/api/content', contentRoutes);
+app.use('/api/social-settings', socialSettingsRoutes);
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 

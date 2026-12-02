@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useSocket } from '../contexts/SocketContext';
 import { api } from '../utils/api';
 import { timeAgo } from '../utils/constants';
 import {
   Calendar, Upload, Plus, Trash2, Edit3, Clock, Film, Image as ImageIcon,
-  CheckCircle2, XCircle, RefreshCw, X, Send
+  CheckCircle2, XCircle, RefreshCw, X, Send, User, Building2, Bell
 } from 'lucide-react';
 
 const fmt = new Intl.NumberFormat('en-US');
@@ -37,11 +38,48 @@ const TikTokIcon = ({ size = 20 }) => (
   </svg>
 );
 
+const WhatsAppIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 48 48">
+    <rect width="48" height="48" rx="11" fill="#25D366"/>
+    <path d="M24 12c-6.6 0-12 5.4-12 12 0 2.1.6 4.1 1.6 5.9L12 36l6.3-1.6C20 35.4 22 36 24 36c6.6 0 12-5.4 12-12s-5.4-12-12-12zm0 22c-1.8 0-3.5-.5-5-1.3l-.4-.2-3.7 1 1-3.6-.2-.4C14.8 28 14 26.1 14 24c0-5.5 4.5-10 10-10s10 4.5 10 10-4.5 10-10 10zm5.5-7.5c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6 0-.3-.2-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.2.2-.3.3-.5.1-.2 0-.3 0-.5s-.7-1.6-.9-2.2c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3z" fill="#fff"/>
+  </svg>
+);
+
 const PLATFORMS = [
   { id: 'instagram', label: 'Instagram', icon: InstagramIcon },
   { id: 'facebook', label: 'Facebook', icon: FacebookIcon },
   { id: 'tiktok', label: 'TikTok', icon: TikTokIcon },
 ];
+
+const CHANNELS = {
+  personal: {
+    id: 'personal',
+    name: 'Mohamed Salah',
+    nameAr: 'محمد صلاح',
+    subtitle: 'Personal Account',
+    subtitleAr: 'الحساب الشخصي',
+    gradient: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+    icon: User,
+    platforms: ['instagram', 'facebook', 'tiktok'],
+  },
+  business: {
+    id: 'business',
+    name: 'Boulevard Travels',
+    nameAr: 'بوليڤارد للرحلات',
+    subtitle: 'Business Account',
+    subtitleAr: 'حساب الشركة',
+    gradient: 'linear-gradient(135deg, #3b82f6, #0ea5e9)',
+    icon: Building2,
+    platforms: ['instagram', 'facebook', 'tiktok', 'whatsapp'],
+  },
+};
+
+const PLATFORM_ICONS = {
+  instagram: InstagramIcon,
+  facebook: FacebookIcon,
+  tiktok: TikTokIcon,
+  whatsapp: WhatsAppIcon,
+};
 
 function timeUntil(dateStr, lang) {
   if (!dateStr) return '';
@@ -62,6 +100,7 @@ function formatScheduledDate(dateStr, lang) {
 
 const STATUS_CONFIG = {
   scheduled: { colorBg: '#3b82f620', color: '#3b82f6', labelAr: 'مجدول', labelEn: 'Scheduled' },
+  ready: { colorBg: '#f59e0b20', color: '#f59e0b', labelAr: 'جاهز للنشر', labelEn: 'Ready to Post' },
   publishing: { colorBg: '#f59e0b20', color: '#f59e0b', labelAr: 'جاري النشر', labelEn: 'Publishing' },
   published: { colorBg: '#22c55e20', color: '#22c55e', labelAr: 'تم النشر', labelEn: 'Published' },
   failed: { colorBg: '#ef444420', color: '#ef4444', labelAr: 'فشل', labelEn: 'Failed' },
@@ -69,6 +108,8 @@ const STATUS_CONFIG = {
 
 export default function ContentScheduler() {
   const { lang, isRTL } = useLanguage();
+  const { socket } = useSocket();
+  const [activeChannel, setActiveChannel] = useState('personal');
   const [posts, setPosts] = useState([]);
   const [stats, setStats] = useState({ scheduled: 0, published: 0, failed: 0, upcoming: 0 });
   const [loading, setLoading] = useState(true);
@@ -85,11 +126,13 @@ export default function ContentScheduler() {
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef(null);
 
+  const ch = CHANNELS[activeChannel];
+
   const loadAll = useCallback(async () => {
     try {
       const [postsData, statsData] = await Promise.all([
-        api.get('/content/scheduled'),
-        api.get('/content/stats'),
+        api.get(`/content/scheduled?channel=${activeChannel}`),
+        api.get(`/content/stats?channel=${activeChannel}`),
       ]);
       setPosts(postsData.posts || []);
       setStats(statsData);
@@ -98,13 +141,36 @@ export default function ContentScheduler() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeChannel]);
 
-  useEffect(() => { loadAll(); }, [loadAll]);
+  useEffect(() => { setLoading(true); loadAll(); }, [loadAll]);
+
+  useEffect(() => {
+    const interval = setInterval(() => { loadAll(); }, 30000);
+    return () => clearInterval(interval);
+  }, [loadAll]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const handler = (data) => {
+      if (data.channel === activeChannel) {
+        showToast(lang === 'ar' ? `حان وقت نشر: ${data.caption || data.title || 'منشور'}` : `Time to post: ${data.caption || data.title || 'post'}`);
+        loadAll();
+      }
+    };
+    if (!socket) return;
+    socket.on('content_due', handler);
+    return () => socket.off('content_due', handler);
+  }, [socket, activeChannel, lang, loadAll]);
 
   function showToast(msg) {
     setToast(msg);
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), 4000);
+  }
+
+  function switchChannel(ch) {
+    setActiveChannel(ch);
+    resetForm();
   }
 
   async function handleFileSelect(file) {
@@ -178,6 +244,7 @@ export default function ContentScheduler() {
         media_url: uploadedMedia.url,
         file_name: uploadedMedia.originalName,
         scheduled_at,
+        channel: activeChannel,
       });
       showToast(lang === 'ar' ? 'تمت الجدولة بنجاح' : 'Scheduled successfully');
       resetForm();
@@ -206,6 +273,16 @@ export default function ContentScheduler() {
     try {
       await api.delete(`/content/scheduled/${id}`);
       showToast(lang === 'ar' ? 'تم الحذف' : 'Deleted');
+      loadAll();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function markPublished(id) {
+    try {
+      await api.post(`/content/scheduled/${id}/status`, { status: 'published' });
+      showToast(lang === 'ar' ? 'تم تسجيل النشر بنجاح' : 'Marked as published');
       loadAll();
     } catch (err) {
       console.error(err);
@@ -252,6 +329,8 @@ export default function ContentScheduler() {
     { icon: Calendar, color: '#f59e0b', value: fmt.format(stats.upcoming || 0), labelAr: 'قادم', labelEn: 'Upcoming' },
   ];
 
+  const channelPlatforms = CHANNELS[activeChannel].platforms;
+
   return (
     <div>
       {toast && (
@@ -259,7 +338,7 @@ export default function ContentScheduler() {
           position: 'fixed', top: 20, left: '50%', transform: 'translateX(-50%)',
           background: '#1e293b', color: '#fff', padding: '10px 24px', borderRadius: 10,
           fontSize: 14, fontWeight: 600, zIndex: 9999, boxShadow: '0 4px 20px rgba(0,0,0,0.2)',
-          animation: 'fadeInToast 0.3s ease',
+          animation: 'fadeInToast 0.3s ease', maxWidth: '90vw', textAlign: 'center',
         }}>
           {toast}
         </div>
@@ -271,24 +350,95 @@ export default function ContentScheduler() {
         .cs-card { transition: box-shadow 0.2s, transform 0.2s; }
         .platform-chip { transition: all 0.15s; cursor: pointer; user-select: none; }
         .platform-chip:hover { transform: scale(1.05); }
+        .channel-card { transition: all 0.2s ease; cursor: pointer; user-select: none; }
+        .channel-card:hover { transform: translateY(-2px); }
+        .channel-card:active { transform: scale(0.98); }
       `}</style>
+
+      {/* Channel Selector */}
+      <div style={{
+        display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+        gap: 12, marginBottom: 24,
+      }}>
+        {Object.values(CHANNELS).map(channel => {
+          const isActive = activeChannel === channel.id;
+          const Icon = channel.icon;
+          return (
+            <div
+              key={channel.id}
+              className="channel-card"
+              onClick={() => switchChannel(channel.id)}
+              style={{
+                borderRadius: 16, padding: '18px 16px', position: 'relative', overflow: 'hidden',
+                background: isActive ? channel.gradient : 'var(--bg-card)',
+                border: isActive ? '2px solid transparent' : '2px solid var(--border-light)',
+                boxShadow: isActive ? '0 8px 30px rgba(99,102,241,0.25)' : '0 1px 4px rgba(0,0,0,0.04)',
+                transform: isActive ? 'scale(1.02)' : 'scale(1)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <div style={{
+                  width: 36, height: 36, borderRadius: 10,
+                  background: isActive ? 'rgba(255,255,255,0.2)' : 'var(--bg-hover)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <Icon size={20} style={{ color: isActive ? '#fff' : 'var(--text-light)' }} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{
+                    fontSize: 14, fontWeight: 700,
+                    color: isActive ? '#fff' : 'var(--text)',
+                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  }}>
+                    {lang === 'ar' ? channel.nameAr : channel.name}
+                  </div>
+                  <div style={{
+                    fontSize: 11,
+                    color: isActive ? 'rgba(255,255,255,0.7)' : 'var(--text-lighter)',
+                    marginTop: 1,
+                  }}>
+                    {lang === 'ar' ? channel.subtitleAr : channel.subtitle}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 5 }}>
+                {channel.platforms.map(p => {
+                  const PIcon = PLATFORM_ICONS[p];
+                  return PIcon ? (
+                    <div key={p} style={{ opacity: isActive ? 0.9 : 0.5 }}>
+                      <PIcon size={16} />
+                    </div>
+                  ) : null;
+                })}
+              </div>
+              {isActive && (
+                <div style={{
+                  position: 'absolute', top: 10, [isRTL ? 'left' : 'right']: 10,
+                  width: 10, height: 10, borderRadius: '50%', background: '#4ade80',
+                  boxShadow: '0 0 6px rgba(74,222,128,0.6)',
+                }} />
+              )}
+            </div>
+          );
+        })}
+      </div>
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{
             width: 40, height: 40, borderRadius: 10,
-            background: 'linear-gradient(135deg, #3b82f6, #6366f1)',
+            background: ch.gradient,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
             <Calendar size={22} color="#fff" />
           </div>
           <div>
-            <h2 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text)', margin: 0 }}>
-              {lang === 'ar' ? 'جدولة المحتوى' : 'Content Scheduler'}
+            <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text)', margin: 0 }}>
+              {lang === 'ar' ? ch.nameAr : ch.name}
             </h2>
             <p style={{ fontSize: 12, color: 'var(--text-lighter)', margin: 0 }}>
-              {lang === 'ar' ? 'جدولة ونشر المحتوى على منصات التواصل الاجتماعي' : 'Schedule and publish content on social media'}
+              {lang === 'ar' ? 'جدولة ونشر المحتوى' : 'Schedule and publish content'}
             </p>
           </div>
         </div>
@@ -297,7 +447,7 @@ export default function ContentScheduler() {
           style={{
             display: 'flex', alignItems: 'center', gap: 6,
             padding: '10px 20px', borderRadius: 10, border: 'none',
-            background: 'linear-gradient(135deg, #3b82f6, #6366f1)',
+            background: ch.gradient,
             color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer',
             boxShadow: '0 2px 10px rgba(99,102,241,0.3)',
           }}
@@ -341,7 +491,7 @@ export default function ContentScheduler() {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
             <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)', margin: 0 }}>
-              {lang === 'ar' ? 'منشور جديد' : 'New Post'}
+              {lang === 'ar' ? `منشور جديد — ${ch.nameAr}` : `New Post — ${ch.name}`}
             </h3>
             <button onClick={resetForm} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-lighter)', padding: 4 }}>
               <X size={20} />
@@ -448,7 +598,7 @@ export default function ContentScheduler() {
                 {lang === 'ar' ? 'المنصات' : 'Platforms'}
               </label>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                {PLATFORMS.map(p => {
+                {PLATFORMS.filter(p => channelPlatforms.includes(p.id)).map(p => {
                   const Icon = p.icon;
                   const selected = selectedPlatforms.includes(p.id);
                   return (
@@ -514,7 +664,7 @@ export default function ContentScheduler() {
               disabled={submitting || !uploadedMedia}
               style={{
                 width: '100%', padding: '14px 20px', borderRadius: 12, border: 'none',
-                background: submitting || !uploadedMedia ? '#94a3b8' : 'linear-gradient(135deg, #3b82f6, #6366f1)',
+                background: submitting || !uploadedMedia ? '#94a3b8' : ch.gradient,
                 color: '#fff', fontSize: 15, fontWeight: 700, cursor: submitting ? 'wait' : 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 boxShadow: submitting || !uploadedMedia ? 'none' : '0 4px 16px rgba(99,102,241,0.3)',
@@ -562,10 +712,13 @@ export default function ContentScheduler() {
               const sc = STATUS_CONFIG[post.status] || STATUS_CONFIG.scheduled;
               const isEditing = editingId === post.id;
               const platformList = (post.platforms || '').split(',').filter(Boolean);
+              const isReady = post.status === 'ready';
               return (
                 <div key={post.id} className="cs-card" style={{
                   background: 'var(--bg-card)', borderRadius: 14,
-                  border: '1px solid var(--border-light)', overflow: 'hidden',
+                  border: isReady ? '2px solid #f59e0b' : '1px solid var(--border-light)',
+                  overflow: 'hidden',
+                  boxShadow: isReady ? '0 2px 12px rgba(245,158,11,0.15)' : undefined,
                 }}>
                   <div style={{ padding: 16, display: 'flex', gap: 14 }}>
                     {/* Media Preview */}
@@ -584,7 +737,6 @@ export default function ContentScheduler() {
                     {/* Content */}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
-                        {/* Status badge */}
                         <span style={{
                           fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 8,
                           background: sc.colorBg, color: sc.color,
@@ -593,16 +745,16 @@ export default function ContentScheduler() {
                           {post.status === 'published' && <CheckCircle2 size={12} />}
                           {post.status === 'failed' && <XCircle size={12} />}
                           {post.status === 'publishing' && <RefreshCw size={12} style={{ animation: 'spin 1s linear infinite' }} />}
+                          {post.status === 'ready' && <Bell size={12} />}
                           {lang === 'ar' ? sc.labelAr : sc.labelEn}
                         </span>
-                        {post.status === 'scheduled' && (
+                        {(post.status === 'scheduled' || post.status === 'ready') && (
                           <span style={{ fontSize: 11, color: '#f59e0b', fontWeight: 600 }}>
                             {timeUntil(post.scheduled_at, lang)}
                           </span>
                         )}
                       </div>
 
-                      {/* Caption */}
                       {post.caption && (
                         <p style={{
                           fontSize: 13, color: 'var(--text)', margin: '0 0 8px', lineHeight: 1.5,
@@ -613,7 +765,6 @@ export default function ContentScheduler() {
                         </p>
                       )}
 
-                      {/* Platform icons + time */}
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <div style={{ display: 'flex', gap: 4 }}>
                           {platformList.map(p => {
@@ -630,6 +781,26 @@ export default function ContentScheduler() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Ready to Post - prominent action */}
+                  {isReady && (
+                    <div style={{
+                      padding: '10px 16px', borderTop: '1px solid #fcd34d',
+                      background: 'linear-gradient(135deg, #fef3c7, #fffbeb)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                    }}>
+                      <button onClick={() => markPublished(post.id)} style={{
+                        display: 'flex', alignItems: 'center', gap: 6,
+                        padding: '10px 28px', borderRadius: 10, border: 'none',
+                        background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+                        color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer',
+                        boxShadow: '0 2px 10px rgba(245,158,11,0.3)',
+                      }}>
+                        <Send size={16} />
+                        {lang === 'ar' ? 'انشر الآن' : 'Post Now'}
+                      </button>
+                    </div>
+                  )}
 
                   {/* Edit panel */}
                   {isEditing && (
@@ -704,24 +875,44 @@ export default function ContentScheduler() {
         )}
       </div>
 
-      {/* Connection Notice */}
-      <div style={{
-        background: 'linear-gradient(135deg, #fef3c7, #fef9c3)', borderRadius: 14,
-        padding: '16px 20px', marginTop: 20,
-        border: '1px solid #fcd34d', display: 'flex', alignItems: 'flex-start', gap: 12,
-      }}>
-        <Clock size={22} style={{ color: '#d97706', flexShrink: 0, marginTop: 2 }} />
-        <div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: '#92400e' }}>
-            {lang === 'ar' ? 'في انتظار ربط الحسابات' : 'Waiting for account connection'}
-          </div>
-          <div style={{ fontSize: 12, color: '#a16207', marginTop: 4, lineHeight: 1.6 }}>
-            {lang === 'ar'
-              ? 'النشر التلقائي يحتاج ربط حسابات التواصل الاجتماعي (Facebook, Instagram, TikTok). الجدولة تعمل الآن — أول ما يتم الربط، المنشورات هتتنشر تلقائي في مواعيدها.'
-              : 'Auto-publishing requires connecting your social media accounts. Scheduling works now — once connected, posts will be published automatically on time.'}
+      {/* Channel-specific Notice */}
+      {activeChannel === 'personal' ? (
+        <div style={{
+          background: 'linear-gradient(135deg, #ede9fe, #f5f3ff)', borderRadius: 14,
+          padding: '16px 20px', marginTop: 20,
+          border: '1px solid #c4b5fd', display: 'flex', alignItems: 'flex-start', gap: 12,
+        }}>
+          <Bell size={22} style={{ color: '#7c3aed', flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#5b21b6' }}>
+              {lang === 'ar' ? 'نظام التنبيهات الذكي' : 'Smart Notification System'}
+            </div>
+            <div style={{ fontSize: 12, color: '#6d28d9', marginTop: 4, lineHeight: 1.6 }}>
+              {lang === 'ar'
+                ? 'سيتم تنبيهك عند موعد النشر — انشر يدوياً والكروس-بوستينج هينزل على الفيسبوك تلقائي.'
+                : "You'll be notified when it's time to post — publish manually and cross-posting handles Facebook automatically."}
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div style={{
+          background: 'linear-gradient(135deg, #dbeafe, #eff6ff)', borderRadius: 14,
+          padding: '16px 20px', marginTop: 20,
+          border: '1px solid #93c5fd', display: 'flex', alignItems: 'flex-start', gap: 12,
+        }}>
+          <Clock size={22} style={{ color: '#2563eb', flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: '#1e40af' }}>
+              {lang === 'ar' ? 'في انتظار ربط حسابات الشركة' : 'Waiting for business account connection'}
+            </div>
+            <div style={{ fontSize: 12, color: '#1d4ed8', marginTop: 4, lineHeight: 1.6 }}>
+              {lang === 'ar'
+                ? 'النشر التلقائي يحتاج ربط حسابات الشركة (Facebook, Instagram, TikTok). الجدولة تعمل الآن — أول ما يتم الربط، المنشورات هتتنشر تلقائي في مواعيدها.'
+                : 'Auto-publishing requires connecting business accounts (Facebook, Instagram, TikTok). Scheduling works now — once connected, posts will auto-publish on time.'}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

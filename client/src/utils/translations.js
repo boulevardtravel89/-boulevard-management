@@ -233,6 +233,7 @@ const translations = {
     // Automation
     automation: 'الأتمتة',
     content_scheduler: 'جدولة المحتوى',
+    social_settings: 'ربط السوشيال ميديا',
   },
   en: {
     dir: 'ltr',
@@ -468,6 +469,7 @@ const translations = {
     // Automation
     automation: 'Automation',
     content_scheduler: 'Content Scheduler',
+    social_settings: 'Social Media Connections',
   }
 };
 
