@@ -228,7 +228,7 @@ export default function Chat() {
             <div key={c.user_id} className={`chat-item ${parseInt(userId) === c.user_id ? 'active' : ''}`} onClick={() => selectConversation(c.user_id)}>
               <div style={{ position: 'relative' }}>
                 <div className="avatar" style={{ background: c.avatar_color || '#6366f1' }}>{initials(c.name)}</div>
-                <span className={`online-dot ${onlineUsers[c.user_id] || c.is_online ? 'online' : 'offline'}`} style={{ position: 'absolute', bottom: 0, [isRTL ? 'right' : 'left']: 0, border: '2px solid #fff' }} />
+                <span style={{ position: 'absolute', bottom: 0, [isRTL ? 'right' : 'left']: 0, width: 10, height: 10, borderRadius: '50%', border: '2px solid #fff', background: onlineUsers[c.user_id] || c.is_online ? '#22c55e' : '#d1d5db' }} />
               </div>
               <div className="chat-item-info">
                 <div className="chat-item-name">
@@ -267,13 +267,11 @@ export default function Chat() {
                 </>
               ) : selectedUser && (
                 <>
-                  <div className="avatar avatar-sm" style={{ background: selectedUser.avatar_color || '#6366f1' }}>{initials(selectedUser.name)}</div>
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>{selectedUser.name}</div>
-                    <div style={{ fontSize: 11, color: onlineUsers[parseInt(userId)] ? 'var(--success)' : 'var(--text-lighter)' }}>
-                      {onlineUsers[parseInt(userId)] ? t('online_now') : t('offline')}
-                    </div>
+                  <div style={{ position: 'relative' }}>
+                    <div className="avatar avatar-sm" style={{ background: selectedUser.avatar_color || '#6366f1' }}>{initials(selectedUser.name)}</div>
+                    <span style={{ position: 'absolute', bottom: -1, [isRTL ? 'right' : 'left']: -1, width: 10, height: 10, borderRadius: '50%', border: '2px solid var(--bg-card, #fff)', background: onlineUsers[parseInt(userId)] ? '#22c55e' : '#d1d5db' }} />
                   </div>
+                  <div style={{ fontWeight: 600, fontSize: 14 }}>{selectedUser.name}</div>
                 </>
               )}
             </div>
