@@ -21,6 +21,10 @@ export default function Layout() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    setShowNotifs(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
     checkBiometricBanner();
 
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
