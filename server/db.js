@@ -369,6 +369,23 @@ async function initDatabase() {
   } catch(e) {}
 
   try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS phone_contacts (
+        id SERIAL PRIMARY KEY,
+        phone VARCHAR(30) NOT NULL,
+        message_id INTEGER,
+        chat_user_id INTEGER,
+        contacted_by INTEGER REFERENCES users(id),
+        status VARCHAR(10) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','done')),
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        contacted_at TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS idx_phone_contacts_phone ON phone_contacts(phone);
+      CREATE INDEX IF NOT EXISTS idx_phone_contacts_status ON phone_contacts(status);
+    `);
+  } catch(e) { console.error('phone_contacts migration:', e.message); }
+
+  try {
     const dupeUser = await db.get("SELECT id FROM users WHERE LOWER(TRIM(name)) = 'doha hani' AND role = 'sales' AND name != 'Doha Hani'");
     if (dupeUser) {
       const dupeId = dupeUser.id;

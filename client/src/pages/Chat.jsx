@@ -172,20 +172,17 @@ export default function Chat() {
   const initials = (name) => name?.split(' ').map(w => w[0]).join('').slice(0, 2) || '?';
   const roleLabel = (role) => role === 'moderator' ? t('moderator') : role === 'owner' ? t('owner') : t('sales');
 
-  const phoneRegex = /(\+?\d[\d\s\-]{7,15}\d)/g;
-  function renderMessageContent(content) {
+  const phoneRegex = /(\+?[\d٠-٩۰-۹][\d٠-٩۰-۹\s\-]{7,15}[\d٠-٩۰-۹])/g;
+  function renderMessageContent(content, messageId, chatUserId) {
     const parts = content.split(phoneRegex);
     if (parts.length === 1) return content;
     return parts.map((part, i) => {
       if (phoneRegex.test(part)) {
         phoneRegex.lastIndex = 0;
         return (
-          <span key={i}>
-            <span style={{ fontWeight: 600 }} dir="ltr">{part}</span>
-            <div style={{ marginTop: 6 }}>
-              <PhoneActions phone={part.trim()} size="small" />
-            </div>
-          </span>
+          <div key={i} style={{ margin: '6px 0' }}>
+            <PhoneActions phone={part.trim()} messageId={messageId} chatUserId={chatUserId} size="small" />
+          </div>
         );
       }
       phoneRegex.lastIndex = 0;
@@ -305,7 +302,7 @@ export default function Chat() {
                       </div>
                     )}
                     <div className={`message-bubble ${isSent ? 'sent' : 'received'}`}>
-                      {renderMessageContent(m.content)}
+                      {renderMessageContent(m.content, m.id, isGroup ? null : parseInt(userId))}
                     </div>
                     <div className="message-time">{formatTime(m.created_at, lang)}</div>
                   </div>
