@@ -150,7 +150,8 @@ router.get('/', authenticate, async (req, res) => {
 
 router.post('/', authenticate, async (req, res) => {
   try {
-    const { name, phone, governorate, destination, service_type, status, total_amount, paid_amount, payment_method, notes, assigned_to, follow_up_date, follow_up_reason } = req.body;
+    const { name, phone: rawPhone, governorate, destination, service_type, status, total_amount, paid_amount, payment_method, notes, assigned_to, follow_up_date, follow_up_reason } = req.body;
+    const phone = (rawPhone || '').replace(/[\s\- ]/g, '');
 
     if (!name || !phone) {
       return res.status(400).json({ error: 'الاسم ورقم التليفون مطلوبان' });
@@ -248,7 +249,8 @@ router.patch('/:id', authenticate, async (req, res) => {
       return res.status(403).json({ error: 'غير مصرح لك' });
     }
 
-    const { name, phone, governorate, destination, service_type, status, total_amount, paid_amount, notes, assigned_to } = req.body;
+    const { name, phone: rawPhone, governorate, destination, service_type, status, total_amount, paid_amount, notes, assigned_to } = req.body;
+    const phone = rawPhone !== undefined ? (rawPhone || '').replace(/[\s\- ]/g, '') : undefined;
     const updates = [];
     const values = [];
     const changes = [];

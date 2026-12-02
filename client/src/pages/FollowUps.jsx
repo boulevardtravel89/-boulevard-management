@@ -6,7 +6,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatDate, getStatusLabel } from '../utils/constants';
 import { CheckCircle, Clock, AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Users } from 'lucide-react';
-import PhoneActions from '../components/PhoneActions';
+import PhoneActions, { toEnglishNumerals } from '../components/PhoneActions';
 
 export default function FollowUps() {
   const { user } = useAuth();
@@ -282,7 +282,7 @@ export default function FollowUps() {
                     {f.client_status && <span className={`status-badge status-${f.client_status}`} style={{ marginInlineStart: 8, fontSize: 11 }}>{getStatusLabel(f.client_status, lang)}</span>}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-light)', display: 'flex', gap: 12, marginTop: 2, flexWrap: 'wrap' }}>
-                    <span dir="ltr">{f.client_phone}</span>
+                    <span dir="ltr">{toEnglishNumerals(f.client_phone)}</span>
                     {f.destination && <span>• {f.destination}</span>}
                     {f.reason && <span>• {f.reason}</span>}
                     <span>• {formatDate(f.follow_up_date, lang)}</span>

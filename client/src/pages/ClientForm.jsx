@@ -51,6 +51,7 @@ export default function ClientForm() {
     try {
       const payload = {
         ...form,
+        phone: (form.phone || '').replace(/[\s\- ]/g, ''),
         total_amount: parseFloat(form.total_amount) || 0,
         paid_amount: parseFloat(form.paid_amount) || 0,
         assigned_to: form.assigned_to ? parseInt(form.assigned_to) : undefined,

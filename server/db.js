@@ -409,6 +409,10 @@ async function initDatabase() {
   } catch(e) {}
 
   try {
+    await pool.query("UPDATE clients SET phone = REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), E'\\u00A0', '') WHERE phone ~ '[\\s\\-]'");
+  } catch(e) {}
+
+  try {
     const dupeUser = await db.get("SELECT id FROM users WHERE LOWER(TRIM(name)) = 'doha hani' AND role = 'sales' AND name != 'Doha Hani'");
     if (dupeUser) {
       const dupeId = dupeUser.id;

@@ -18,7 +18,8 @@ function toEnglishNumerals(str) {
   if (!str) return '';
   return str
     .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[\s\- ]/g, '');
 }
 
 export default function PhoneActions({ phone, messageId, chatUserId, size = 'default' }) {

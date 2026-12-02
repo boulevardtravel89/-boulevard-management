@@ -6,7 +6,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getGreeting, getStatusLabel, formatMoney, timeAgo } from '../utils/constants';
 import { Users, CalendarClock, DollarSign, TrendingUp, Plus, CheckCircle, Clock, AlertTriangle, UserCheck, BarChart3, MapPin, PieChart, XCircle, ChevronDown, ChevronUp, Trophy, Star, Award, Flame } from 'lucide-react';
-import PhoneActions from '../components/PhoneActions';
+import PhoneActions, { toEnglishNumerals } from '../components/PhoneActions';
 
 function CelebrationConfetti({ onDone }) {
   const canvasRef = useRef(null);
@@ -873,7 +873,7 @@ export default function Dashboard() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{f.client_name}</div>
                     <div style={{ fontSize: 12, color: 'var(--text-light)', display: 'flex', gap: 12, marginTop: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-                      <span dir="ltr">{f.client_phone}</span>
+                      <span dir="ltr">{toEnglishNumerals(f.client_phone)}</span>
                       {f.reason && <span>• {f.reason}</span>}
                     </div>
                     <div style={{ marginTop: 6 }}>

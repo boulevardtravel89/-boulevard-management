@@ -6,7 +6,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getStatusOptions, getStatusLabel, formatMoney } from '../utils/constants';
 import { Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
-import PhoneActions from '../components/PhoneActions';
+import PhoneActions, { toEnglishNumerals } from '../components/PhoneActions';
 
 export default function Clients() {
   const { user } = useAuth();
@@ -135,7 +135,7 @@ export default function Clients() {
                       {c.governorate && <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.governorate}</div>}
                     </td>
                     <td>
-                      <div dir="ltr" style={{ textAlign: isRTL ? 'right' : 'left', marginBottom: 4 }}>{c.phone}</div>
+                      <div dir="ltr" style={{ textAlign: isRTL ? 'right' : 'left', marginBottom: 4 }}>{toEnglishNumerals(c.phone)}</div>
                       <PhoneActions phone={c.phone} size="small" />
                     </td>
                     <td>{c.destination || '-'}</td>
