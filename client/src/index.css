@@ -491,7 +491,7 @@ a { color: inherit; text-decoration: none; }
 
 .chat-layout {
   display: flex;
-  height: calc(100vh - 65px);
+  height: calc(100dvh - 65px);
 }
 
 .chat-list {
@@ -522,15 +522,18 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   flex-direction: column;
   background: var(--bg);
+  min-height: 0;
 }
 
 .chat-messages {
   flex: 1;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-height: 0;
 }
 
 .message-bubble {
@@ -895,10 +898,11 @@ a { color: inherit; text-decoration: none; }
   }
   .chat-layout {
     flex-direction: column;
+    height: calc(100dvh - 65px - 60px);
   }
   .chat-list {
     width: 100%;
-    max-height: 50vh;
+    max-height: 35vh;
     border-inline-end: none;
     border-bottom: 1px solid var(--border-light);
   }

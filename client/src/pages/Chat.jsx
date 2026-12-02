@@ -247,7 +247,7 @@ export default function Chat() {
   }
 
   return (
-    <div className="chat-layout" style={{ margin: '-24px -28px', height: 'calc(100vh - 65px)' }}>
+    <div className="chat-layout" style={{ margin: '-24px -28px' }}>
       <div className="chat-list">
         <div style={{ padding: '16px', borderBottom: '1px solid var(--border-light)' }}>
           <h3 style={{ fontSize: 16, fontWeight: 600 }}>{t('conversations')}</h3>
