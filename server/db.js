@@ -142,6 +142,20 @@ async function initDatabase() {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS cashier_entries (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      type TEXT NOT NULL CHECK (type IN ('income', 'expense')),
+      category TEXT NOT NULL,
+      amount NUMERIC NOT NULL,
+      description TEXT,
+      entry_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_cashier_user ON cashier_entries(user_id);
+    CREATE INDEX IF NOT EXISTS idx_cashier_date ON cashier_entries(entry_date);
+    CREATE INDEX IF NOT EXISTS idx_cashier_type ON cashier_entries(type);
     CREATE INDEX IF NOT EXISTS idx_clients_assigned ON clients(assigned_to);
     CREATE INDEX IF NOT EXISTS idx_clients_status ON clients(status);
     CREATE INDEX IF NOT EXISTS idx_followups_date ON follow_ups(follow_up_date);
