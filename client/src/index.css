@@ -921,6 +921,16 @@ body.chat-open {
   .chat-layout:not(.has-thread) .chat-thread {
     display: none;
   }
+  .chat-layout .chat-thread {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .chat-layout .chat-messages {
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
   .chat-list {
     width: 100%;
     flex: 1;
