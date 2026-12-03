@@ -256,6 +256,7 @@ export default function Layout() {
         </header>
 
         <div className="page-content">
+          {location.pathname.startsWith('/chat') ? <Outlet /> : (
           <PullToRefresh onRefresh={() => { window.location.reload(); return new Promise(r => setTimeout(r, 1000)); }}>
           {showInstallBanner && (
             <div style={{ background: 'linear-gradient(135deg, #1E2A3A 0%, #2D3F54 100%)', borderRadius: 12, padding: '14px 18px', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 12, border: '1px solid #3D5068' }}>
@@ -295,6 +296,7 @@ export default function Layout() {
           )}
           <Outlet />
           </PullToRefresh>
+          )}
         </div>
 
         {/* Toast Notifications */}

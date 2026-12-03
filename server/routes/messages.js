@@ -51,6 +51,7 @@ router.get('/group', authenticate, async (req, res) => {
       FROM messages m
       JOIN users u ON m.sender_id = u.id
       WHERE m.receiver_id IS NULL
+        ${req.user.role !== 'owner' ? "AND m.content NOT LIKE '%التقرير اليومي%'" : ''}
       ORDER BY m.created_at ASC
       LIMIT 200
     `);

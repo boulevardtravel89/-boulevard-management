@@ -489,6 +489,11 @@ a { color: inherit; text-decoration: none; }
   padding: 0 4px;
 }
 
+body.chat-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .chat-layout {
   display: flex;
   height: calc(100dvh - 65px);

@@ -25,64 +25,8 @@ export default function Chat() {
   const isGroup = userId === 'group';
 
   useEffect(() => {
-    const html = document.documentElement;
-    const body = document.body;
-    body.style.overflow = 'hidden';
-    body.style.position = 'fixed';
-    body.style.width = '100%';
-    body.style.height = '100%';
-    html.style.overflow = 'hidden';
-    html.style.overscrollBehavior = 'none';
-
-    let startY = 0;
-
-    function onTouchStart(e) {
-      startY = e.touches[0].clientY;
-    }
-
-    function onTouchMove(e) {
-      const y = e.touches[0].clientY;
-      const deltaY = y - startY;
-
-      let scrollable = null;
-      let el = e.target;
-      while (el && el !== body) {
-        if (el.classList && (el.classList.contains('chat-messages') || el.classList.contains('chat-list'))) {
-          scrollable = el;
-          break;
-        }
-        el = el.parentElement;
-      }
-
-      if (scrollable) {
-        const { scrollTop, scrollHeight, clientHeight } = scrollable;
-        if (deltaY > 0 && scrollTop <= 0) {
-          e.preventDefault();
-          return;
-        }
-        if (deltaY < 0 && scrollTop + clientHeight >= scrollHeight - 1) {
-          e.preventDefault();
-          return;
-        }
-        return;
-      }
-
-      e.preventDefault();
-    }
-
-    document.addEventListener('touchstart', onTouchStart, { passive: true });
-    document.addEventListener('touchmove', onTouchMove, { passive: false });
-
-    return () => {
-      body.style.overflow = '';
-      body.style.position = '';
-      body.style.width = '';
-      body.style.height = '';
-      html.style.overflow = '';
-      html.style.overscrollBehavior = '';
-      document.removeEventListener('touchstart', onTouchStart);
-      document.removeEventListener('touchmove', onTouchMove);
-    };
+    document.body.classList.add('chat-open');
+    return () => document.body.classList.remove('chat-open');
   }, []);
 
   useEffect(() => { loadConversations(); markChatRead(); }, []);
