@@ -358,8 +358,8 @@ export default function ClientForm() {
 
                 {form.follow_up_date && (() => {
                   const d = new Date(form.follow_up_date + 'T00:00:00');
-                  const dayName = d.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long' });
-                  const fullDate = d.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+                  const dayName = d.toLocaleDateString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', { weekday: 'long' });
+                  const fullDate = d.toLocaleDateString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
                   const today = new Date(); today.setHours(0,0,0,0); d.setHours(0,0,0,0);
                   const diffDays = Math.round((d - today) / (1000*60*60*24));
                   let relativeText = '';

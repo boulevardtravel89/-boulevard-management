@@ -125,7 +125,7 @@ export default function Cashier() {
     const [y, m] = month.split('-').map(Number);
     const d = new Date(y, m - 1);
     return lang === 'ar'
-      ? d.toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' })
+      ? d.toLocaleDateString('ar-u-nu-latn', { month: 'long', year: 'numeric' })
       : d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   }, [month, lang]);
 
@@ -306,7 +306,7 @@ export default function Cashier() {
           const isExpanded = expandedDay === day;
           const dayDate = new Date(day + 'T00:00:00');
           const dayLabel = lang === 'ar'
-            ? dayDate.toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' })
+            ? dayDate.toLocaleDateString('ar-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'short' })
             : dayDate.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' });
 
           return (
@@ -488,16 +488,21 @@ export default function Cashier() {
               </label>
               <div style={{ position: 'relative' }}>
                 <input
-                  type="number"
+                  type="text"
                   inputMode="decimal"
-                  value={addAmount}
-                  onChange={e => setAddAmount(e.target.value)}
+                  value={addAmount ? fmt(parseFloat(addAmount)) : ''}
+                  onChange={e => {
+                    const raw = e.target.value.replace(/[^0-9.]/g, '');
+                    setAddAmount(raw);
+                  }}
                   placeholder="0"
+                  dir="ltr"
                   style={{
                     width: '100%', padding: '14px 50px 14px 16px', borderRadius: 12,
                     border: '1px solid var(--border-light)', background: 'var(--bg)',
                     fontSize: 20, fontWeight: 700, color: 'var(--text)',
                     fontFamily: 'system-ui', outline: 'none', boxSizing: 'border-box',
+                    textAlign: 'left',
                   }}
                 />
                 <span style={{

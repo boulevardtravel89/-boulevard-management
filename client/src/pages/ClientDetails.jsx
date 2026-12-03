@@ -89,7 +89,7 @@ export default function ClientDetails() {
   function formatPaymentDate(dateStr) {
     if (!dateStr) return '';
     const d = new Date(dateStr);
-    return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+    return d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-u-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' });
   }
 
   const payMethodLabels = {

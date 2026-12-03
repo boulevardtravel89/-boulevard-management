@@ -110,8 +110,8 @@ function timeUntil(dateStr, lang) {
 function formatScheduledDate(dateStr, lang) {
   if (!dateStr) return '';
   const d = new Date(dateStr);
-  const day = d.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  const time = d.toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+  const day = d.toLocaleDateString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const time = d.toLocaleTimeString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
   return `${day} — ${time}`;
 }
 

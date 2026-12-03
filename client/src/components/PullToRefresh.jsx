@@ -9,10 +9,23 @@ export default function PullToRefresh({ onRefresh, children }) {
   const busy = useRef(false);
   const onRefreshRef = useRef(onRefresh);
   const containerRef = useRef(null);
+  const touchTarget = useRef(null);
 
   const THRESHOLD = 60;
 
   onRefreshRef.current = onRefresh;
+
+  const isScrollableParent = useCallback((el) => {
+    while (el && el !== containerRef.current) {
+      const style = window.getComputedStyle(el);
+      const overflowY = style.overflowY;
+      if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight) {
+        if (el.scrollTop > 1) return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  }, []);
 
   const isScrolledToTop = useCallback(() => {
     const el = containerRef.current;
@@ -31,6 +44,8 @@ export default function PullToRefresh({ onRefresh, children }) {
 
     function onTouchStart(e) {
       if (busy.current) return;
+      touchTarget.current = e.target;
+      if (isScrollableParent(e.target)) return;
       if (!isScrolledToTop()) return;
       startY.current = e.touches[0].clientY;
       pulling.current = true;
@@ -85,7 +100,7 @@ export default function PullToRefresh({ onRefresh, children }) {
       el.removeEventListener('touchend', onTouchEnd);
       el.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, [isScrolledToTop]);
+  }, [isScrolledToTop, isScrollableParent]);
 
   const { dist: d, refreshing } = visual;
   const showDist = refreshing ? 50 : d;

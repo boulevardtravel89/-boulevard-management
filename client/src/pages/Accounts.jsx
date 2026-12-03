@@ -300,7 +300,7 @@ export default function Accounts() {
                   </tr></thead>
                   <tbody>
                     {monthlyProfit.map(m => {
-                      const monthLabel = new Date(m.month + '-01').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric' });
+                      const monthLabel = new Date(m.month + '-01').toLocaleDateString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', { month: 'long', year: 'numeric' });
                       return (
                         <tr key={m.month} style={{ borderBottom: '1px solid var(--border-light)' }}>
                           <td style={{ ...tdStyle, fontWeight: 600 }}>{monthLabel}</td>

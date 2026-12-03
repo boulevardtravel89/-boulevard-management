@@ -813,7 +813,7 @@ export default function Dashboard() {
                   {dashStats.monthlyRevenue.map(m => {
                     const maxVal = Math.max(...dashStats.monthlyRevenue.map(x => x.paid || 1));
                     const height = Math.max(((m.paid / maxVal) * 130), 4);
-                    const monthLabel = new Date(m.month + '-01').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'short' });
+                    const monthLabel = new Date(m.month + '-01').toLocaleDateString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', { month: 'short' });
                     return (
                       <div key={m.month} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                         <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--primary)' }}>{formatMoney(m.paid, lang)}</div>
