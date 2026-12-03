@@ -66,6 +66,28 @@ export default function Cashier() {
 
   useEffect(() => { loadData(); }, [month]);
 
+  useEffect(() => {
+    if (showAdd) {
+      document.body.style.overflow = 'hidden';
+      document.body.style.position = 'fixed';
+      document.body.style.width = '100%';
+      document.body.style.top = `-${window.scrollY}px`;
+    } else {
+      const scrollY = document.body.style.top;
+      document.body.style.overflow = '';
+      document.body.style.position = '';
+      document.body.style.width = '';
+      document.body.style.top = '';
+      window.scrollTo(0, parseInt(scrollY || '0') * -1);
+    }
+    return () => {
+      document.body.style.overflow = '';
+      document.body.style.position = '';
+      document.body.style.width = '';
+      document.body.style.top = '';
+    };
+  }, [showAdd]);
+
   async function loadData() {
     setLoading(true);
     try {
@@ -159,7 +181,7 @@ export default function Cashier() {
   }
 
   return (
-    <div style={{ maxWidth: 600, margin: '0 auto', paddingBottom: 24 }}>
+    <div style={{ maxWidth: 600, margin: '0 auto', paddingBottom: 24, overflowX: 'hidden' }}>
       {/* Balance Card */}
       <div style={{
         background: 'linear-gradient(135deg, #1E293B 0%, #334155 50%, #1E293B 100%)',
@@ -396,33 +418,41 @@ export default function Cashier() {
         <Plus size={26} />
       </button>
 
-      {/* Add Entry Modal */}
+      {/* Add Entry Modal - Full Screen */}
       {showAdd && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 100,
-          background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)',
-          display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-        }} onClick={(e) => { if (e.target === e.currentTarget) setShowAdd(false); }}>
+        <div
+          style={{
+            position: 'fixed', inset: 0, zIndex: 200,
+            background: 'var(--card-bg)',
+            display: 'flex', flexDirection: 'column',
+            overflowX: 'hidden', overflowY: 'auto',
+            WebkitOverflowScrolling: 'touch',
+            overscrollBehavior: 'contain',
+            touchAction: 'pan-y',
+          }}
+          onTouchMove={e => e.stopPropagation()}
+        >
+          {/* Header */}
           <div style={{
-            background: 'var(--card-bg)', borderRadius: '24px 24px 0 0',
-            width: '100%', maxWidth: 500, maxHeight: '85vh', overflow: 'auto',
-            padding: '20px 20px calc(20px + env(safe-area-inset-bottom, 0px))',
-            animation: 'slideUp 0.3s ease',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            padding: '12px 16px', borderBottom: '1px solid var(--border-light)',
+            position: 'sticky', top: 0, background: 'var(--card-bg)', zIndex: 10,
+            paddingTop: 'max(12px, env(safe-area-inset-top, 0px))',
           }}>
-            <style>{`@keyframes slideUp { from { transform: translateY(100%) } to { transform: translateY(0) } }`}</style>
+            <button onClick={() => setShowAdd(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-light)', padding: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <X size={20} />
+              <span style={{ fontSize: 14, fontWeight: 600 }}>{lang === 'ar' ? 'إلغاء' : 'Cancel'}</span>
+            </button>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
+              {lang === 'ar' ? 'إضافة حركة' : 'Add Entry'}
+            </h3>
+            <div style={{ width: 70 }} />
+          </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: 'var(--text)' }}>
-                {lang === 'ar' ? 'إضافة حركة' : 'Add Entry'}
-              </h3>
-              <button onClick={() => setShowAdd(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-light)', padding: 4 }}>
-                <X size={22} />
-              </button>
-            </div>
-
+          <div style={{ padding: '12px 16px', flex: 1 }}>
             {/* Type Toggle */}
             <div style={{
-              display: 'flex', background: 'var(--bg)', borderRadius: 12, padding: 4, marginBottom: 20,
+              display: 'flex', background: 'var(--bg)', borderRadius: 10, padding: 3, marginBottom: 12,
             }}>
               {[
                 { type: 'expense', label: lang === 'ar' ? 'مصروف' : 'Expense', color: '#EF4444' },
@@ -432,8 +462,8 @@ export default function Cashier() {
                   key={t.type}
                   onClick={() => { setAddType(t.type); setAddCategory(''); }}
                   style={{
-                    flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
-                    fontWeight: 700, fontSize: 14, transition: 'all 0.2s',
+                    flex: 1, padding: '8px 0', borderRadius: 8, border: 'none', cursor: 'pointer',
+                    fontWeight: 700, fontSize: 13, transition: 'all 0.2s',
                     background: addType === t.type ? t.color + '15' : 'transparent',
                     color: addType === t.type ? t.color : 'var(--text-lighter)',
                     outline: addType === t.type ? `2px solid ${t.color}40` : 'none',
@@ -444,49 +474,42 @@ export default function Cashier() {
               ))}
             </div>
 
-            {/* Category Grid */}
-            <div style={{ marginBottom: 20 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-light)', marginBottom: 10 }}>
-                {lang === 'ar' ? 'اختر التصنيف' : 'Select Category'}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-                {categories.map(cat => {
-                  const Icon = cat.icon;
-                  const selected = addCategory === cat.key;
-                  return (
-                    <button
-                      key={cat.key}
-                      onClick={() => setAddCategory(cat.key)}
-                      style={{
-                        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-                        padding: '12px 4px', borderRadius: 14, border: 'none', cursor: 'pointer',
-                        background: selected ? cat.color + '18' : 'var(--bg)',
-                        outline: selected ? `2px solid ${cat.color}` : '1px solid var(--border-light)',
-                        transition: 'all 0.2s',
-                      }}
-                    >
-                      <div style={{
-                        width: 36, height: 36, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        background: selected ? cat.color + '25' : cat.color + '10',
-                        transition: 'all 0.2s',
-                      }}>
-                        <Icon size={18} style={{ color: cat.color }} />
-                      </div>
-                      <span style={{ fontSize: 10, fontWeight: 600, color: selected ? cat.color : 'var(--text-light)' }}>
-                        {catLabel(cat)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Category Grid - Compact 5 columns */}
+            <div style={{
+              display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6, marginBottom: 12,
+            }}>
+              {categories.map(cat => {
+                const Icon = cat.icon;
+                const selected = addCategory === cat.key;
+                return (
+                  <button
+                    key={cat.key}
+                    onClick={() => setAddCategory(cat.key)}
+                    style={{
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                      padding: '8px 2px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                      background: selected ? cat.color + '18' : 'var(--bg)',
+                      outline: selected ? `2px solid ${cat.color}` : '1px solid var(--border-light)',
+                      transition: 'all 0.15s',
+                    }}
+                  >
+                    <div style={{
+                      width: 30, height: 30, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      background: selected ? cat.color + '25' : cat.color + '10',
+                    }}>
+                      <Icon size={15} style={{ color: cat.color }} />
+                    </div>
+                    <span style={{ fontSize: 9, fontWeight: 600, color: selected ? cat.color : 'var(--text-light)', lineHeight: 1.2 }}>
+                      {catLabel(cat)}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Amount */}
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-light)', marginBottom: 6, display: 'block' }}>
-                {lang === 'ar' ? 'المبلغ' : 'Amount'}
-              </label>
-              <div style={{ position: 'relative' }}>
+            {/* Amount + Description row */}
+            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+              <div style={{ flex: 1, position: 'relative' }}>
                 <input
                   type="text"
                   inputMode="decimal"
@@ -495,56 +518,46 @@ export default function Cashier() {
                     const raw = e.target.value.replace(/[^0-9.]/g, '');
                     setAddAmount(raw);
                   }}
-                  placeholder="0"
+                  placeholder={lang === 'ar' ? 'المبلغ' : 'Amount'}
                   dir="ltr"
                   style={{
-                    width: '100%', padding: '14px 50px 14px 16px', borderRadius: 12,
+                    width: '100%', padding: '12px 40px 12px 12px', borderRadius: 10,
                     border: '1px solid var(--border-light)', background: 'var(--bg)',
-                    fontSize: 20, fontWeight: 700, color: 'var(--text)',
+                    fontSize: 18, fontWeight: 700, color: 'var(--text)',
                     fontFamily: 'system-ui', outline: 'none', boxSizing: 'border-box',
                     textAlign: 'left',
                   }}
                 />
                 <span style={{
-                  position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)',
-                  fontSize: 13, fontWeight: 600, color: 'var(--text-lighter)',
+                  position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                  fontSize: 11, fontWeight: 600, color: 'var(--text-lighter)',
                 }}>
                   {lang === 'ar' ? 'ج.م' : 'EGP'}
                 </span>
               </div>
-            </div>
-
-            {/* Description */}
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-light)', marginBottom: 6, display: 'block' }}>
-                {lang === 'ar' ? 'وصف (اختياري)' : 'Description (optional)'}
-              </label>
               <input
                 type="text"
                 value={addDesc}
                 onChange={e => setAddDesc(e.target.value)}
-                placeholder={lang === 'ar' ? 'مثال: غداء من المطعم' : 'e.g. Lunch at restaurant'}
+                placeholder={lang === 'ar' ? 'وصف (اختياري)' : 'Description'}
                 style={{
-                  width: '100%', padding: '12px 16px', borderRadius: 12,
+                  flex: 1, padding: '12px', borderRadius: 10,
                   border: '1px solid var(--border-light)', background: 'var(--bg)',
-                  fontSize: 14, color: 'var(--text)', outline: 'none', boxSizing: 'border-box',
+                  fontSize: 13, color: 'var(--text)', outline: 'none', boxSizing: 'border-box',
                 }}
               />
             </div>
 
             {/* Date */}
-            <div style={{ marginBottom: 24 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-light)', marginBottom: 6, display: 'block' }}>
-                {lang === 'ar' ? 'التاريخ' : 'Date'}
-              </label>
+            <div style={{ marginBottom: 14 }}>
               <input
                 type="date"
                 value={addDate}
                 onChange={e => setAddDate(e.target.value)}
                 style={{
-                  width: '100%', padding: '12px 16px', borderRadius: 12,
+                  width: '100%', padding: '10px 12px', borderRadius: 10,
                   border: '1px solid var(--border-light)', background: 'var(--bg)',
-                  fontSize: 14, color: 'var(--text)', outline: 'none', boxSizing: 'border-box',
+                  fontSize: 13, color: 'var(--text)', outline: 'none', boxSizing: 'border-box',
                 }}
               />
             </div>
@@ -554,19 +567,20 @@ export default function Cashier() {
               onClick={handleAdd}
               disabled={saving || !addCategory || !addAmount}
               style={{
-                width: '100%', padding: '16px', borderRadius: 14, border: 'none',
+                width: '100%', padding: '14px', borderRadius: 12, border: 'none',
                 cursor: saving || !addCategory || !addAmount ? 'not-allowed' : 'pointer',
                 background: !addCategory || !addAmount ? 'var(--border-light)'
                   : addType === 'expense'
                     ? 'linear-gradient(135deg, #EF4444 0%, #DC2626 100%)'
                     : 'linear-gradient(135deg, #22C55E 0%, #16A34A 100%)',
                 color: !addCategory || !addAmount ? 'var(--text-lighter)' : '#fff',
-                fontSize: 16, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 boxShadow: !addCategory || !addAmount ? 'none' : '0 4px 16px rgba(0,0,0,0.15)',
                 opacity: saving ? 0.6 : 1,
+                marginBottom: 'env(safe-area-inset-bottom, 0px)',
               }}
             >
-              <Check size={20} />
+              <Check size={18} />
               {saving ? (lang === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (lang === 'ar' ? 'حفظ' : 'Save')}
             </button>
           </div>
