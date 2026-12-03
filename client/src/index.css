@@ -489,7 +489,8 @@ a { color: inherit; text-decoration: none; }
   padding: 0 4px;
 }
 
-body.chat-open {
+body.chat-open,
+body.cashier-open {
   overflow: hidden;
   overscroll-behavior: none;
 }
