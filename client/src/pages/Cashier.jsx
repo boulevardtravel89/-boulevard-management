@@ -23,6 +23,7 @@ const EXPENSE_CATS = [
   { key: 'salaries', ar: 'رواتب', en: 'Salaries', icon: Briefcase, color: '#14B8A6' },
   { key: 'loan', ar: 'قرض', en: 'Loan', icon: CreditCard, color: '#6366F1' },
   { key: 'tips', ar: 'إكرامية', en: 'Tips', icon: Gift, color: '#94A3B8' },
+  { key: 'money_return', ar: 'رد فلوس', en: 'Money Return', icon: RotateCcw, color: '#F43F5E' },
 ];
 
 const INCOME_CATS = [
