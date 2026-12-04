@@ -207,43 +207,64 @@ export default function Invoice() {
         )}
 
         {/* Stamps Section */}
-        <div style={{ padding: '24px 24px 20px', textAlign: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, flexWrap: 'wrap' }}>
-            {/* Boulevard Travels Company Stamp - always shown */}
+        <div style={{ padding: '28px 24px 22px', textAlign: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, flexWrap: 'wrap' }}>
+
+            {/* Boulevard Travels Company Stamp - like real rubber stamp */}
             <div style={{
-              display: 'inline-block', padding: '10px 22px', borderRadius: 14,
-              border: '3px solid #2563EB', background: 'rgba(37,99,235,0.04)',
-              transform: 'rotate(-4deg)',
+              display: 'inline-block', padding: '14px 28px', borderRadius: 12,
+              border: '3px solid #1d4ed8',
+              borderStyle: 'double',
+              borderWidth: 4,
+              background: 'transparent',
+              transform: 'rotate(-8deg)',
+              opacity: 0.85,
             }}>
-              <div style={{ fontWeight: 900, fontSize: 15, color: '#2563EB', letterSpacing: 0.5, lineHeight: 1.3 }}>Boulevard Travels</div>
-              <div style={{ fontWeight: 800, fontSize: 14, color: '#2563EB', lineHeight: 1.3 }}>بوليڤارد للرحلات</div>
+              <div style={{
+                fontWeight: 900, fontSize: 20, color: '#1d4ed8',
+                letterSpacing: 1.5, lineHeight: 1.2,
+                fontFamily: 'Georgia, "Times New Roman", serif',
+              }}>Boulevard Travels</div>
+              <div style={{
+                fontWeight: 900, fontSize: 18, color: '#1d4ed8',
+                lineHeight: 1.3, marginTop: 2,
+              }}>بوليڤارد للرحلات</div>
             </div>
 
             {/* Payment Status Stamp */}
             {isFullyPaid ? (
               <div style={{
                 display: 'inline-flex', flexDirection: 'column', alignItems: 'center',
-                padding: '10px 20px', borderRadius: 14,
-                border: '3px solid #16A34A', background: 'rgba(22,163,74,0.04)',
-                transform: 'rotate(3deg)',
+                width: 80, height: 80, borderRadius: '50%',
+                border: '3px solid #16A34A',
+                justifyContent: 'center',
+                transform: 'rotate(5deg)',
+                opacity: 0.85,
               }}>
-                <CheckCircle2 size={22} style={{ color: '#16A34A', marginBottom: 2 }} />
-                <div style={{ fontWeight: 900, fontSize: 13, color: '#16A34A', letterSpacing: 0.5 }}>
-                  {lang === 'ar' ? 'الدفع مكتمل' : 'FULLY PAID'}
+                <div style={{ fontWeight: 900, fontSize: 10, color: '#16A34A', letterSpacing: 0.3, lineHeight: 1.2, textAlign: 'center' }}>
+                  {lang === 'ar' ? 'الدفع' : 'FULLY'}
                 </div>
+                <div style={{ fontWeight: 900, fontSize: 10, color: '#16A34A', letterSpacing: 0.3, lineHeight: 1.2, textAlign: 'center' }}>
+                  {lang === 'ar' ? 'مكتمل' : 'PAID'}
+                </div>
+                <svg width="22" height="18" viewBox="0 0 22 18" style={{ marginTop: 2 }}>
+                  <path d="M2 9 L8 15 L20 3" stroke="#16A34A" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </div>
             ) : (
               <div style={{
                 display: 'inline-flex', flexDirection: 'column', alignItems: 'center',
-                padding: '10px 20px', borderRadius: 14,
-                border: '3px solid #DC2626', background: 'rgba(220,38,38,0.04)',
-                transform: 'rotate(3deg)',
+                justifyContent: 'center',
+                padding: '8px 22px', borderRadius: 8,
+                border: '3px solid #DC2626',
+                transform: 'rotate(5deg)',
+                opacity: 0.85,
               }}>
-                <div style={{ fontWeight: 900, fontSize: 13, color: '#DC2626', letterSpacing: 0.5 }}>
-                  {lang === 'ar' ? 'دفع جزئي' : 'PARTIAL PAYMENT'}
+                <div style={{ fontWeight: 900, fontSize: 12, color: '#DC2626', letterSpacing: 0.5 }}>
+                  {lang === 'ar' ? 'دفع جزئي' : 'PARTIAL'}
                 </div>
-                <div style={{ fontWeight: 800, fontSize: 12, color: '#DC2626', fontFamily: 'system-ui', marginTop: 2 }}>
-                  {lang === 'ar' ? 'متبقي' : 'Remaining'}: {fmt(remaining)} {lang === 'ar' ? 'ج.م' : 'EGP'}
+                <div style={{ fontWeight: 800, fontSize: 11, color: '#DC2626', fontFamily: 'system-ui', marginTop: 1 }}>
+                  {lang === 'ar' ? 'متبقي' : 'Left'}: {fmt(remaining)}
                 </div>
               </div>
             )}
