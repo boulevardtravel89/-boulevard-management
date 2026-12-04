@@ -179,10 +179,7 @@ export default function Invoice() {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <img src="/logo.png" alt="Boulevard" style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'contain', background: 'rgba(255,255,255,0.1)', padding: 4 }} />
-            <div>
-              <div style={{ fontWeight: 800, fontSize: 16, letterSpacing: 0.5 }}>بوليڤارد للرحلات</div>
-              <div style={{ fontSize: 11, color: '#94A3B8', fontWeight: 500 }}>Boulevard Travels</div>
-            </div>
+            <img src="/header-logo.png" alt="بوليڤارد للرحلات - Boulevard Travels" style={{ height: 40, width: 'auto' }} />
           </div>
           <div style={{ textAlign: 'end' }}>
             <div style={{ fontSize: 10, color: '#64748B', fontWeight: 700, letterSpacing: 1, marginBottom: 2 }}>
