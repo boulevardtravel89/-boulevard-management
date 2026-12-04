@@ -210,24 +210,25 @@ export default function Invoice() {
         <div style={{ padding: '28px 24px 22px', textAlign: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, flexWrap: 'wrap' }}>
 
-            {/* Boulevard Travels Company Stamp - like real rubber stamp */}
+            {/* Boulevard Travels Company Stamp - replica of real rubber stamp */}
             <div style={{
-              display: 'inline-block', padding: '14px 28px', borderRadius: 12,
-              border: '3px solid #1d4ed8',
-              borderStyle: 'double',
-              borderWidth: 4,
+              display: 'inline-block', padding: '12px 20px', borderRadius: 16,
+              border: '4px solid #1a3a8f',
+              outline: '2px solid #1a3a8f',
+              outlineOffset: 3,
               background: 'transparent',
-              transform: 'rotate(-8deg)',
-              opacity: 0.85,
+              transform: 'rotate(-15deg)',
+              opacity: 0.8,
             }}>
               <div style={{
-                fontWeight: 900, fontSize: 20, color: '#1d4ed8',
-                letterSpacing: 1.5, lineHeight: 1.2,
-                fontFamily: 'Georgia, "Times New Roman", serif',
+                fontWeight: 900, fontSize: 26, color: '#1a3a8f',
+                letterSpacing: 1, lineHeight: 1.15,
+                fontFamily: '"Arial Black", "Impact", sans-serif',
               }}>Boulevard Travels</div>
               <div style={{
-                fontWeight: 900, fontSize: 18, color: '#1d4ed8',
-                lineHeight: 1.3, marginTop: 2,
+                fontWeight: 900, fontSize: 24, color: '#1a3a8f',
+                lineHeight: 1.2, marginTop: 0,
+                fontFamily: '"Arial Black", sans-serif',
               }}>بوليڤارد للرحلات</div>
             </div>
 
