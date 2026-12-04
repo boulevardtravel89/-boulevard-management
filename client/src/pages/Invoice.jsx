@@ -4,7 +4,8 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import html2canvas from 'html2canvas';
-import { ArrowRight, ArrowLeft, Share2, Camera, Download } from 'lucide-react';
+import { jsPDF } from 'jspdf';
+import { ArrowRight, ArrowLeft, Share2, Camera, Download, FileDown } from 'lucide-react';
 
 const fmt = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n || 0);
 
@@ -31,27 +32,81 @@ export default function Invoice() {
     setLoading(false);
   }
 
-  async function handleScreenshot() {
-    if (!invoiceRef.current || capturing) return;
+  async function captureInvoice() {
+    if (!invoiceRef.current) return null;
+    const canvas = await html2canvas(invoiceRef.current, {
+      scale: 2,
+      backgroundColor: '#ffffff',
+      useCORS: true,
+    });
+    return canvas;
+  }
+
+  function canvasToA4Pdf(canvas, clientName) {
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pageW = 210;
+    const pageH = 297;
+    const margin = 10;
+    const maxW = pageW - margin * 2;
+    const maxH = pageH - margin * 2;
+    const imgW = canvas.width;
+    const imgH = canvas.height;
+    const ratio = Math.min(maxW / imgW, maxH / imgH);
+    const w = imgW * ratio;
+    const h = imgH * ratio;
+    const x = (pageW - w) / 2;
+    const y = margin;
+    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', x, y, w, h);
+    return pdf;
+  }
+
+  async function handleSharePdf() {
+    if (capturing) return;
     setCapturing(true);
     try {
-      const canvas = await html2canvas(invoiceRef.current, {
-        scale: 2,
-        backgroundColor: '#ffffff',
-        useCORS: true,
-      });
+      const canvas = await captureInvoice();
+      if (!canvas) { setCapturing(false); return; }
+      const clientName = data.client.name.replace(/[^؀-ۿa-zA-Z0-9 ]/g, '').trim();
+      const fileName = `فاتورة - ${clientName}.pdf`;
+      const pdf = canvasToA4Pdf(canvas, clientName);
+      const pdfBlob = pdf.output('blob');
+      const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: fileName });
+        } catch (e) { if (e.name !== 'AbortError') console.error(e); }
+      } else {
+        const url = URL.createObjectURL(pdfBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) { console.error(err); }
+    setCapturing(false);
+  }
+
+  async function handleShareImage() {
+    if (capturing) return;
+    setCapturing(true);
+    try {
+      const canvas = await captureInvoice();
+      if (!canvas) { setCapturing(false); return; }
+      const clientName = data.client.name.replace(/[^؀-ۿa-zA-Z0-9 ]/g, '').trim();
+      const fileName = `فاتورة - ${clientName}.png`;
       canvas.toBlob(async (blob) => {
         if (!blob) { setCapturing(false); return; }
-        const file = new File([blob], `invoice-${data?.invoiceNumber || 'receipt'}.png`, { type: 'image/png' });
+        const file = new File([blob], fileName, { type: 'image/png' });
         if (navigator.share && navigator.canShare?.({ files: [file] })) {
           try {
-            await navigator.share({ files: [file], title: lang === 'ar' ? 'فاتورة بوليڤارد' : 'Boulevard Invoice' });
+            await navigator.share({ files: [file], title: fileName });
           } catch (e) { if (e.name !== 'AbortError') console.error(e); }
         } else {
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = file.name;
+          a.download = fileName;
           a.click();
           URL.revokeObjectURL(url);
         }
@@ -61,14 +116,6 @@ export default function Invoice() {
       console.error(err);
       setCapturing(false);
     }
-  }
-
-  function handleWhatsApp() {
-    const remaining = parseFloat(data?.client?.total_amount) - parseFloat(data?.client?.paid_amount);
-    const msg = lang === 'ar'
-      ? `إيصال الدفع من بوليڤارد للرحلات\nالعميل: ${data.client.name}\nرقم الفاتورة: ${data.invoiceNumber}\nالمبلغ الإجمالي: ${fmt(data.client.total_amount)} ج.م\nالمدفوع: ${fmt(data.client.paid_amount)} ج.م${remaining > 0 ? `\nالمتبقي: ${fmt(remaining)} ج.م` : '\nتم السداد بالكامل ✅'}\nشكراً لثقتكم بنا 🌍`
-      : `Payment receipt from Boulevard Travels\nClient: ${data.client.name}\nInvoice: ${data.invoiceNumber}\nTotal: ${fmt(data.client.total_amount)} EGP\nPaid: ${fmt(data.client.paid_amount)} EGP${remaining > 0 ? `\nRemaining: ${fmt(remaining)} EGP` : '\nFully Paid ✅'}\nThank you for your trust 🌍`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
 
@@ -101,21 +148,21 @@ export default function Invoice() {
           {lang === 'ar' ? 'رجوع' : 'Back'}
         </button>
         <div style={{ flex: 1 }} />
-        <button onClick={handleWhatsApp} style={{
+        <button onClick={handleSharePdf} disabled={capturing} style={{
           padding: '8px 14px', borderRadius: 10, border: 'none',
-          background: '#25D366', color: '#fff', cursor: 'pointer',
+          background: capturing ? '#94A3B8' : '#25D366', color: '#fff', cursor: capturing ? 'wait' : 'pointer',
           fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4,
         }}>
           <Share2 size={14} />
-          WhatsApp
+          {capturing ? (lang === 'ar' ? 'جاري...' : '...') : 'PDF'}
         </button>
-        <button onClick={handleScreenshot} disabled={capturing} style={{
+        <button onClick={handleShareImage} disabled={capturing} style={{
           padding: '8px 14px', borderRadius: 10, border: 'none',
           background: capturing ? '#94A3B8' : 'var(--primary)', color: '#fff', cursor: capturing ? 'wait' : 'pointer',
           fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4,
         }}>
           <Camera size={14} />
-          {capturing ? (lang === 'ar' ? 'جاري...' : 'Wait...') : (lang === 'ar' ? 'صورة' : 'Share')}
+          {capturing ? (lang === 'ar' ? 'جاري...' : '...') : (lang === 'ar' ? 'صورة' : 'Image')}
         </button>
       </div>
 
