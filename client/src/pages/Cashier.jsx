@@ -6,7 +6,8 @@ import {
   Wallet, TrendingUp, TrendingDown, Trash2,
   UtensilsCrossed, Car, Home, Zap, ShoppingBag, Heart,
   Plane, Briefcase, DollarSign, Building,
-  CreditCard, ArrowLeft, ArrowRight, X, Check, Coffee
+  CreditCard, ArrowLeft, ArrowRight, X, Check, Coffee,
+  HandCoins, Gift
 } from 'lucide-react';
 
 const fmt = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n || 0);
@@ -20,13 +21,14 @@ const EXPENSE_CATS = [
   { key: 'health', ar: 'صحة', en: 'Health', icon: Heart, color: '#EF4444' },
   { key: 'travel', ar: 'سفر', en: 'Travel', icon: Plane, color: '#14B8A6' },
   { key: 'coffee', ar: 'كافيه', en: 'Cafe', icon: Coffee, color: '#92400E' },
-  { key: 'other_expense', ar: 'أخرى', en: 'Other', icon: CreditCard, color: '#94A3B8' },
+  { key: 'tips', ar: 'إكرامية', en: 'Tips', icon: Gift, color: '#94A3B8' },
 ];
 
 const INCOME_CATS = [
   { key: 'salary', ar: 'مرتب', en: 'Salary', icon: Briefcase, color: '#22C55E' },
   { key: 'business', ar: 'بيزنس', en: 'Business', icon: Building, color: '#3B82F6' },
   { key: 'freelance', ar: 'فريلانس', en: 'Freelance', icon: DollarSign, color: '#8B5CF6' },
+  { key: 'owed', ar: 'فلوس ليا', en: 'Owed', icon: HandCoins, color: '#F59E0B' },
   { key: 'other_income', ar: 'أخرى', en: 'Other', icon: Wallet, color: '#94A3B8' },
 ];
 
@@ -230,7 +232,7 @@ export default function Cashier() {
       <div style={{ padding: '10px 16px 6px', flexShrink: 0 }}>
         <div style={{
           display: 'grid',
-          gridTemplateColumns: tab === 'expense' ? 'repeat(5, 1fr)' : 'repeat(4, 1fr)',
+          gridTemplateColumns: 'repeat(5, 1fr)',
           gap: 8,
         }}>
           {cats.map(cat => {
