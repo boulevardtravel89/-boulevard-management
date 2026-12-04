@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
-import { ArrowRight, ArrowLeft, Share2, Camera, CheckCircle2 } from 'lucide-react';
+import html2canvas from 'html2canvas';
+import { ArrowRight, ArrowLeft, Share2, Camera, Download } from 'lucide-react';
 
 const fmt = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n || 0);
 
@@ -14,6 +15,7 @@ export default function Invoice() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [capturing, setCapturing] = useState(false);
   const invoiceRef = useRef(null);
 
   useEffect(() => {
@@ -29,21 +31,44 @@ export default function Invoice() {
     setLoading(false);
   }
 
-  function handleScreenshot() {
-    if (!invoiceRef.current) return;
-    invoiceRef.current.scrollIntoView({ behavior: 'smooth' });
-    alert(lang === 'ar' ? 'خد سكرينشوت للفاتورة وابعتها للعميل' : 'Take a screenshot of the invoice to share');
+  async function handleScreenshot() {
+    if (!invoiceRef.current || capturing) return;
+    setCapturing(true);
+    try {
+      const canvas = await html2canvas(invoiceRef.current, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+      });
+      canvas.toBlob(async (blob) => {
+        if (!blob) { setCapturing(false); return; }
+        const file = new File([blob], `invoice-${data?.invoiceNumber || 'receipt'}.png`, { type: 'image/png' });
+        if (navigator.share && navigator.canShare?.({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: lang === 'ar' ? 'فاتورة بوليڤارد' : 'Boulevard Invoice' });
+          } catch (e) { if (e.name !== 'AbortError') console.error(e); }
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = file.name;
+          a.click();
+          URL.revokeObjectURL(url);
+        }
+        setCapturing(false);
+      }, 'image/png');
+    } catch (err) {
+      console.error(err);
+      setCapturing(false);
+    }
   }
 
-  async function handleWhatsApp() {
-    if (!data?.client?.phone) return;
-    const phone = data.client.phone.replace(/[^0-9]/g, '');
-    const fullPhone = phone.startsWith('0') ? '2' + phone : phone;
-    const remaining = parseFloat(data.client.total_amount) - parseFloat(data.client.paid_amount);
+  function handleWhatsApp() {
+    const remaining = parseFloat(data?.client?.total_amount) - parseFloat(data?.client?.paid_amount);
     const msg = lang === 'ar'
-      ? `مرحباً ${data.client.name}،\nإيصال الدفع من بوليڤارد للرحلات\nرقم الفاتورة: ${data.invoiceNumber}\nالمبلغ الإجمالي: ${fmt(data.client.total_amount)} ج.م\nالمدفوع: ${fmt(data.client.paid_amount)} ج.م${remaining > 0 ? `\nالمتبقي: ${fmt(remaining)} ج.م` : '\nتم السداد بالكامل ✅'}\nشكراً لثقتكم بنا 🌍`
-      : `Hello ${data.client.name},\nPayment receipt from Boulevard Travels\nInvoice: ${data.invoiceNumber}\nTotal: ${fmt(data.client.total_amount)} EGP\nPaid: ${fmt(data.client.paid_amount)} EGP${remaining > 0 ? `\nRemaining: ${fmt(remaining)} EGP` : '\nFully Paid ✅'}\nThank you for your trust 🌍`;
-    window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+      ? `إيصال الدفع من بوليڤارد للرحلات\nالعميل: ${data.client.name}\nرقم الفاتورة: ${data.invoiceNumber}\nالمبلغ الإجمالي: ${fmt(data.client.total_amount)} ج.م\nالمدفوع: ${fmt(data.client.paid_amount)} ج.م${remaining > 0 ? `\nالمتبقي: ${fmt(remaining)} ج.م` : '\nتم السداد بالكامل ✅'}\nشكراً لثقتكم بنا 🌍`
+      : `Payment receipt from Boulevard Travels\nClient: ${data.client.name}\nInvoice: ${data.invoiceNumber}\nTotal: ${fmt(data.client.total_amount)} EGP\nPaid: ${fmt(data.client.paid_amount)} EGP${remaining > 0 ? `\nRemaining: ${fmt(remaining)} EGP` : '\nFully Paid ✅'}\nThank you for your trust 🌍`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
 
@@ -84,13 +109,13 @@ export default function Invoice() {
           <Share2 size={14} />
           WhatsApp
         </button>
-        <button onClick={handleScreenshot} style={{
+        <button onClick={handleScreenshot} disabled={capturing} style={{
           padding: '8px 14px', borderRadius: 10, border: 'none',
-          background: 'var(--primary)', color: '#fff', cursor: 'pointer',
+          background: capturing ? '#94A3B8' : 'var(--primary)', color: '#fff', cursor: capturing ? 'wait' : 'pointer',
           fontSize: 12, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4,
         }}>
           <Camera size={14} />
-          {lang === 'ar' ? 'سكرينشوت' : 'Screenshot'}
+          {capturing ? (lang === 'ar' ? 'جاري...' : 'Wait...') : (lang === 'ar' ? 'صورة' : 'Share')}
         </button>
       </div>
 
