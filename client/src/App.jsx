@@ -17,6 +17,7 @@ import Inbox from './pages/Inbox';
 import Automations from './pages/Automations';
 import ContentScheduler from './pages/ContentScheduler';
 import Cashier from './pages/Cashier';
+import Payments from './pages/Payments';
 
 function PrivateRoute({ children }) {
   const { user, loading } = useAuth();
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="automations" element={<Automations />} />
         <Route path="content" element={<ContentScheduler />} />
         <Route path="cashier" element={<Cashier />} />
+        <Route path="payments" element={<Payments />} />
         <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>

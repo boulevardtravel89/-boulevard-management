@@ -20,6 +20,7 @@ const { router: contentRoutes, startContentNotifier } = require('./routes/conten
 const socialSettingsRoutes = require('./routes/social-settings');
 const phoneContactRoutes = require('./routes/phone-contacts');
 const cashierRoutes = require('./routes/cashier');
+const paymentsRoutes = require('./routes/payments');
 const { startAutomationEngine } = require('./automations/engine');
 
 const app = express();
@@ -45,6 +46,7 @@ app.use('/api/content', contentRoutes);
 app.use('/api/social-settings', socialSettingsRoutes);
 app.use('/api/phone-contacts', phoneContactRoutes);
 app.use('/api/cashier', cashierRoutes);
+app.use('/api/payments', paymentsRoutes);
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
