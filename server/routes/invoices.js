@@ -3,7 +3,7 @@ const router = express.Router();
 const db = require('../db');
 const { authenticate, requireRole } = require('../middleware/auth');
 
-router.get('/:clientId', authenticate, requireRole('owner'), async (req, res) => {
+router.get('/:clientId', authenticate, async (req, res) => {
   try {
     const client = await db.get(`
       SELECT c.*, u.name as assigned_name, cr.name as created_by_name
@@ -14,6 +14,10 @@ router.get('/:clientId', authenticate, requireRole('owner'), async (req, res) =>
     `, [req.params.clientId]);
 
     if (!client) return res.status(404).json({ error: 'Client not found' });
+
+    if (req.user.role !== 'owner' && client.assigned_to !== req.user.id && client.created_by !== req.user.id) {
+      return res.status(403).json({ error: 'Not authorized' });
+    }
 
     const payments = await db.all(`
       SELECT p.*, u.name as recorded_by_name

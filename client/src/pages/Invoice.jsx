@@ -46,9 +46,6 @@ export default function Invoice() {
     window.open(`https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
-  if (user?.role !== 'owner') {
-    return <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-light)' }}>{lang === 'ar' ? 'غير مصرح' : 'Not authorized'}</div>;
-  }
 
   if (loading) {
     return <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-lighter)', fontSize: 13 }}>{lang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</div>;

@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getStatusLabel, formatMoney, formatDate, timeAgo } from '../utils/constants';
-import { ArrowRight, ArrowLeft, Edit, CalendarPlus, Trash2, CheckCircle, Clock } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Edit, CalendarPlus, Trash2, CheckCircle, Clock, FileText } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
 
 export default function ClientDetails() {
@@ -104,6 +104,9 @@ export default function ClientDetails() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
         <button className="btn btn-ghost" onClick={() => navigate('/clients')}><BackArrow size={18} /></button>
         <h2 style={{ fontSize: 20, fontWeight: 600, flex: 1 }}>{client.name}</h2>
+        {client.paid_amount > 0 && (
+          <button className="btn btn-outline btn-sm" onClick={() => navigate(`/invoice/${id}`)} style={{ color: '#3B82F6', borderColor: '#3B82F6' }}><FileText size={16} /> {lang === 'ar' ? 'فاتورة' : 'Invoice'}</button>
+        )}
         <button className="btn btn-outline btn-sm" onClick={() => navigate(`/clients/${id}/edit`)}><Edit size={16} /> {t('edit')}</button>
         {user.role === 'owner' && (
           <button className="btn btn-danger btn-sm" onClick={deleteClient}><Trash2 size={16} /></button>
