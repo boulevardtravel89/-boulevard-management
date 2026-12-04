@@ -14,13 +14,13 @@ const fmt = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, ma
 
 const EXPENSE_CATS = [
   { key: 'food', ar: 'أكل', en: 'Food', icon: UtensilsCrossed, color: '#F97316' },
+  { key: 'coffee', ar: 'كافيه', en: 'Cafe', icon: Coffee, color: '#92400E' },
   { key: 'transport', ar: 'مواصلات', en: 'Transport', icon: Car, color: '#3B82F6' },
   { key: 'rent', ar: 'إيجار', en: 'Rent', icon: Home, color: '#8B5CF6' },
   { key: 'bills', ar: 'فواتير', en: 'Bills', icon: Zap, color: '#EAB308' },
   { key: 'shopping', ar: 'تسوق', en: 'Shopping', icon: ShoppingBag, color: '#EC4899' },
   { key: 'health', ar: 'صحة', en: 'Health', icon: Heart, color: '#EF4444' },
   { key: 'travel', ar: 'سفر', en: 'Travel', icon: Plane, color: '#14B8A6' },
-  { key: 'coffee', ar: 'كافيه', en: 'Cafe', icon: Coffee, color: '#92400E' },
   { key: 'tips', ar: 'إكرامية', en: 'Tips', icon: Gift, color: '#94A3B8' },
 ];
 
