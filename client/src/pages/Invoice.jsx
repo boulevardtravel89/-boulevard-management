@@ -206,22 +206,50 @@ export default function Invoice() {
           </div>
         )}
 
-        {/* Stamp / Status */}
-        <div style={{ padding: '20px 24px', textAlign: 'center', position: 'relative' }}>
-          {isFullyPaid && (
+        {/* Stamps Section */}
+        <div style={{ padding: '24px 24px 20px', textAlign: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, flexWrap: 'wrap' }}>
+            {/* Boulevard Travels Company Stamp - always shown */}
             <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              padding: '8px 20px', borderRadius: 30,
-              border: '3px solid #16A34A', color: '#16A34A',
-              fontWeight: 800, fontSize: 14, letterSpacing: 1,
-              transform: 'rotate(-5deg)',
+              display: 'inline-block', padding: '10px 22px', borderRadius: 14,
+              border: '3px solid #2563EB', background: 'rgba(37,99,235,0.04)',
+              transform: 'rotate(-4deg)',
             }}>
-              <CheckCircle2 size={20} />
-              {lang === 'ar' ? 'تم السداد بالكامل' : 'FULLY PAID'}
+              <div style={{ fontWeight: 900, fontSize: 15, color: '#2563EB', letterSpacing: 0.5, lineHeight: 1.3 }}>Boulevard Travels</div>
+              <div style={{ fontWeight: 800, fontSize: 14, color: '#2563EB', lineHeight: 1.3 }}>بوليڤارد للرحلات</div>
             </div>
-          )}
-          <div style={{ marginTop: 12, fontSize: 10, color: '#94A3B8', lineHeight: 1.6 }}>
-            <div style={{ fontWeight: 700 }}>بوليڤارد للرحلات - Boulevard Travels</div>
+
+            {/* Payment Status Stamp */}
+            {isFullyPaid ? (
+              <div style={{
+                display: 'inline-flex', flexDirection: 'column', alignItems: 'center',
+                padding: '10px 20px', borderRadius: 14,
+                border: '3px solid #16A34A', background: 'rgba(22,163,74,0.04)',
+                transform: 'rotate(3deg)',
+              }}>
+                <CheckCircle2 size={22} style={{ color: '#16A34A', marginBottom: 2 }} />
+                <div style={{ fontWeight: 900, fontSize: 13, color: '#16A34A', letterSpacing: 0.5 }}>
+                  {lang === 'ar' ? 'الدفع مكتمل' : 'FULLY PAID'}
+                </div>
+              </div>
+            ) : (
+              <div style={{
+                display: 'inline-flex', flexDirection: 'column', alignItems: 'center',
+                padding: '10px 20px', borderRadius: 14,
+                border: '3px solid #DC2626', background: 'rgba(220,38,38,0.04)',
+                transform: 'rotate(3deg)',
+              }}>
+                <div style={{ fontWeight: 900, fontSize: 13, color: '#DC2626', letterSpacing: 0.5 }}>
+                  {lang === 'ar' ? 'دفع جزئي' : 'PARTIAL PAYMENT'}
+                </div>
+                <div style={{ fontWeight: 800, fontSize: 12, color: '#DC2626', fontFamily: 'system-ui', marginTop: 2 }}>
+                  {lang === 'ar' ? 'متبقي' : 'Remaining'}: {fmt(remaining)} {lang === 'ar' ? 'ج.م' : 'EGP'}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div style={{ marginTop: 16, fontSize: 10, color: '#94A3B8', lineHeight: 1.6 }}>
             <div>{lang === 'ar' ? 'شكراً لثقتكم بنا' : 'Thank you for your trust'} 🌍</div>
           </div>
         </div>
