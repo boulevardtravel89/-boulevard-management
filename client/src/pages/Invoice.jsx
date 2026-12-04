@@ -243,15 +243,15 @@ export default function Invoice() {
                 </svg>
               </div>
             ) : (
-              <div style={{ position: 'relative', width: 90, height: 80, transform: 'rotate(5deg)', opacity: 0.85 }}>
-                <svg width="90" height="80" viewBox="0 0 90 80" style={{ position: 'absolute', top: 0, left: 0 }}>
+              <div style={{ position: 'relative', width: 90, height: 82, transform: 'rotate(5deg)', opacity: 0.85 }}>
+                <svg width="90" height="82" viewBox="0 0 90 82" style={{ position: 'absolute', top: 0, left: 0 }}>
                   <path
-                    d="M45 6 Q47 2, 51 5 L82 58 Q85 63, 80 66 L10 66 Q5 63, 8 58 Z"
+                    d="M45 4 Q48 0, 51 4 L86 66 Q88 72, 82 74 L8 74 Q2 72, 4 66 Z"
                     fill="none" stroke="#DC2626" strokeWidth="2.5" strokeLinejoin="round"
                   />
                 </svg>
                 <div style={{
-                  position: 'absolute', top: 22, left: 0, right: 0,
+                  position: 'absolute', bottom: 12, left: 0, right: 0,
                   display: 'flex', flexDirection: 'column', alignItems: 'center',
                 }}>
                   <div style={{ fontWeight: 900, fontSize: 9, color: '#DC2626', letterSpacing: 0.3 }}>
