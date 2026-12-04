@@ -222,27 +222,8 @@ export default function Invoice() {
               }}
             />
 
-            {/* Payment Status Stamp */}
-            {isFullyPaid ? (
-              <div style={{
-                display: 'inline-flex', flexDirection: 'column', alignItems: 'center',
-                width: 80, height: 80, borderRadius: '50%',
-                border: '3px solid #16A34A',
-                justifyContent: 'center',
-                transform: 'rotate(5deg)',
-                opacity: 0.85,
-              }}>
-                <div style={{ fontWeight: 900, fontSize: 10, color: '#16A34A', letterSpacing: 0.3, lineHeight: 1.2, textAlign: 'center' }}>
-                  {lang === 'ar' ? 'الدفع' : 'FULLY'}
-                </div>
-                <div style={{ fontWeight: 900, fontSize: 10, color: '#16A34A', letterSpacing: 0.3, lineHeight: 1.2, textAlign: 'center' }}>
-                  {lang === 'ar' ? 'مكتمل' : 'PAID'}
-                </div>
-                <svg width="22" height="18" viewBox="0 0 22 18" style={{ marginTop: 2 }}>
-                  <path d="M2 9 L8 15 L20 3" stroke="#16A34A" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-            ) : (
+            {/* Red partial payment stamp - only shown when not fully paid */}
+            {!isFullyPaid && (
               <div style={{
                 display: 'inline-flex', flexDirection: 'column', alignItems: 'center',
                 justifyContent: 'center',
