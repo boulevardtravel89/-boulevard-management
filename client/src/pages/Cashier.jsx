@@ -7,7 +7,7 @@ import {
   UtensilsCrossed, Car, Home, Zap, ShoppingBag, Heart,
   Plane, Briefcase, DollarSign, Building,
   CreditCard, ArrowLeft, ArrowRight, X, Check, Coffee,
-  HandCoins, Gift, RotateCcw
+  HandCoins, Gift, RotateCcw, User
 } from 'lucide-react';
 
 const fmt = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n || 0);
@@ -24,6 +24,7 @@ const EXPENSE_CATS = [
   { key: 'loan', ar: 'قرض', en: 'Loan', icon: CreditCard, color: '#6366F1' },
   { key: 'tips', ar: 'إكرامية', en: 'Tips', icon: Gift, color: '#94A3B8' },
   { key: 'money_return', ar: 'رد فلوس', en: 'Money Return', icon: RotateCcw, color: '#F43F5E' },
+  { key: 'personal', ar: 'مصاريف شخصية', en: 'Personal', icon: User, color: '#0EA5E9' },
 ];
 
 const INCOME_CATS = [
