@@ -243,23 +243,19 @@ export default function Invoice() {
                 </svg>
               </div>
             ) : (
-              <div style={{ position: 'relative', width: 90, height: 82, transform: 'rotate(5deg)', opacity: 0.85 }}>
-                <svg width="90" height="82" viewBox="0 0 90 82" style={{ position: 'absolute', top: 0, left: 0 }}>
-                  <path
-                    d="M45 4 Q48 0, 51 4 L86 66 Q88 72, 82 74 L8 74 Q2 72, 4 66 Z"
-                    fill="none" stroke="#DC2626" strokeWidth="2.5" strokeLinejoin="round"
-                  />
-                </svg>
-                <div style={{
-                  position: 'absolute', bottom: 12, left: 0, right: 0,
-                  display: 'flex', flexDirection: 'column', alignItems: 'center',
-                }}>
-                  <div style={{ fontWeight: 900, fontSize: 9, color: '#DC2626', letterSpacing: 0.3 }}>
-                    {lang === 'ar' ? 'دفع جزئي' : 'PARTIAL'}
-                  </div>
-                  <div style={{ fontWeight: 800, fontSize: 8, color: '#DC2626', fontFamily: 'system-ui', marginTop: 1 }}>
-                    {fmt(remaining)}
-                  </div>
+              <div style={{
+                display: 'inline-flex', flexDirection: 'column', alignItems: 'center',
+                justifyContent: 'center',
+                padding: '6px 16px', borderRadius: 6,
+                border: '2.5px solid #DC2626',
+                transform: 'rotate(5deg)',
+                opacity: 0.85,
+              }}>
+                <div style={{ fontWeight: 900, fontSize: 10, color: '#DC2626', letterSpacing: 0.3 }}>
+                  {lang === 'ar' ? 'دفع جزئي' : 'PARTIAL'}
+                </div>
+                <div style={{ fontWeight: 800, fontSize: 9, color: '#DC2626', fontFamily: 'system-ui', marginTop: 1 }}>
+                  {lang === 'ar' ? 'متبقي' : 'Left'}: {fmt(remaining)}
                 </div>
               </div>
             )}
