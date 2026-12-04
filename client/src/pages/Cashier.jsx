@@ -7,7 +7,7 @@ import {
   UtensilsCrossed, Car, Home, Zap, ShoppingBag, Heart,
   Plane, Briefcase, DollarSign, Building,
   CreditCard, ArrowLeft, ArrowRight, X, Check, Coffee,
-  HandCoins, Gift
+  HandCoins, Gift, RotateCcw
 } from 'lucide-react';
 
 const fmt = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n || 0);
@@ -30,6 +30,7 @@ const INCOME_CATS = [
   { key: 'business', ar: 'بيزنس', en: 'Business', icon: Building, color: '#3B82F6' },
   { key: 'freelance', ar: 'فريلانس', en: 'Freelance', icon: DollarSign, color: '#8B5CF6' },
   { key: 'owed', ar: 'فلوس ليا', en: 'Owed', icon: HandCoins, color: '#F59E0B' },
+  { key: 'refund', ar: 'استرجاع شغل', en: 'Work Refund', icon: RotateCcw, color: '#14B8A6' },
   { key: 'other_income', ar: 'أخرى', en: 'Other', icon: Wallet, color: '#94A3B8' },
 ];
 
