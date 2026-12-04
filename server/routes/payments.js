@@ -25,8 +25,12 @@ router.get('/', authenticate, requireRole('owner'), async (req, res) => {
         c.total_amount, c.paid_amount,
         (c.total_amount - c.paid_amount) as remaining,
         (SELECT MAX(p.payment_date) FROM payments p WHERE p.client_id = c.id) as last_payment_date,
-        (SELECT COUNT(*) FROM payments p WHERE p.client_id = c.id) as payment_count
+        (SELECT COUNT(*) FROM payments p WHERE p.client_id = c.id) as payment_count,
+        u.name as assigned_name,
+        cr.name as created_by_name
       FROM clients c
+      LEFT JOIN users u ON c.assigned_to = u.id
+      LEFT JOIN users cr ON c.created_by = cr.id
       ${whereClause}
       ORDER BY (SELECT MAX(p.payment_date) FROM payments p WHERE p.client_id = c.id) DESC NULLS LAST
     `, params);

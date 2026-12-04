@@ -195,9 +195,15 @@ export default function Payments() {
                     <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', marginBottom: 2 }}>
                       {client.name}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-lighter)', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-lighter)', display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                      {(client.assigned_name || client.created_by_name) && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: 'var(--primary)', fontWeight: 600 }}>
+                          <User size={10} />
+                          {client.assigned_name || client.created_by_name}
+                        </span>
+                      )}
                       {client.destination && <span>{client.destination}</span>}
-                      {client.service_type && <span>{client.service_type}</span>}
+                      {client.service_type && <span>· {client.service_type}</span>}
                     </div>
                     {/* Progress bar */}
                     <div style={{ marginTop: 6, height: 4, borderRadius: 2, background: 'var(--border-light)', overflow: 'hidden' }}>
