@@ -21,7 +21,7 @@ const EXPENSE_CATS = [
   { key: 'shopping', ar: 'تسوق', en: 'Shopping', icon: ShoppingBag, color: '#EC4899' },
   { key: 'health', ar: 'صحة', en: 'Health', icon: Heart, color: '#EF4444' },
   { key: 'salaries', ar: 'رواتب', en: 'Salaries', icon: Briefcase, color: '#14B8A6' },
-  { key: 'card', ar: 'كارد', en: 'Card', icon: CreditCard, color: '#6366F1' },
+  { key: 'loan', ar: 'قرض', en: 'Loan', icon: CreditCard, color: '#6366F1' },
   { key: 'tips', ar: 'إكرامية', en: 'Tips', icon: Gift, color: '#94A3B8' },
 ];
 
