@@ -210,27 +210,17 @@ export default function Invoice() {
         <div style={{ padding: '28px 24px 22px', textAlign: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20, flexWrap: 'wrap' }}>
 
-            {/* Boulevard Travels Company Stamp - replica of real rubber stamp */}
-            <div style={{
-              display: 'inline-block', padding: '12px 20px', borderRadius: 16,
-              border: '4px solid #1a3a8f',
-              outline: '2px solid #1a3a8f',
-              outlineOffset: 3,
-              background: 'transparent',
-              transform: 'rotate(-15deg)',
-              opacity: 0.8,
-            }}>
-              <div style={{
-                fontWeight: 900, fontSize: 26, color: '#1a3a8f',
-                letterSpacing: 1, lineHeight: 1.15,
-                fontFamily: '"Arial Black", "Impact", sans-serif',
-              }}>Boulevard Travels</div>
-              <div style={{
-                fontWeight: 900, fontSize: 24, color: '#1a3a8f',
-                lineHeight: 1.2, marginTop: 0,
-                fontFamily: '"Arial Black", sans-serif',
-              }}>بوليڤارد للرحلات</div>
-            </div>
+            {/* Boulevard Travels Company Stamp - actual stamp image */}
+            <img
+              src="/stamp.png"
+              alt="Boulevard Travels بوليڤارد للرحلات"
+              style={{
+                width: 160,
+                height: 'auto',
+                transform: 'rotate(-12deg)',
+                opacity: 0.85,
+              }}
+            />
 
             {/* Payment Status Stamp */}
             {isFullyPaid ? (
