@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import {
   Banknote, Search, ChevronDown, ChevronUp, User,
-  CheckCircle2, Clock, AlertCircle, Calendar
+  CheckCircle2, Clock, AlertCircle, Calendar, FileText
 } from 'lucide-react';
 
 const fmt = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n || 0);
@@ -242,15 +242,29 @@ export default function Payments() {
                       <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-light)' }}>
                         {lang === 'ar' ? 'سجل الدفعات' : 'Payment History'}
                       </span>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}`); }}
-                        style={{
-                          fontSize: 11, fontWeight: 600, color: 'var(--primary)',
-                          background: 'none', border: 'none', cursor: 'pointer', padding: '2px 6px',
-                        }}
-                      >
-                        {lang === 'ar' ? 'فتح العميل' : 'Open Client'}
-                      </button>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); navigate(`/invoice/${client.id}`); }}
+                          style={{
+                            fontSize: 11, fontWeight: 700, color: '#fff', background: 'var(--primary)',
+                            border: 'none', cursor: 'pointer', padding: '4px 10px', borderRadius: 6,
+                            display: 'flex', alignItems: 'center', gap: 3,
+                          }}
+                        >
+                          <FileText size={12} />
+                          {lang === 'ar' ? 'فاتورة' : 'Invoice'}
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); navigate(`/clients/${client.id}`); }}
+                          style={{
+                            fontSize: 11, fontWeight: 600, color: 'var(--primary)',
+                            background: 'none', border: '1px solid var(--border-light)', cursor: 'pointer',
+                            padding: '4px 10px', borderRadius: 6,
+                          }}
+                        >
+                          {lang === 'ar' ? 'فتح العميل' : 'Open Client'}
+                        </button>
+                      </div>
                     </div>
 
                     {/* Info row */}

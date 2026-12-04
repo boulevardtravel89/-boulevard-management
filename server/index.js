@@ -21,6 +21,7 @@ const socialSettingsRoutes = require('./routes/social-settings');
 const phoneContactRoutes = require('./routes/phone-contacts');
 const cashierRoutes = require('./routes/cashier');
 const paymentsRoutes = require('./routes/payments');
+const invoiceRoutes = require('./routes/invoices');
 const { startAutomationEngine } = require('./automations/engine');
 
 const app = express();
@@ -47,6 +48,7 @@ app.use('/api/social-settings', socialSettingsRoutes);
 app.use('/api/phone-contacts', phoneContactRoutes);
 app.use('/api/cashier', cashierRoutes);
 app.use('/api/payments', paymentsRoutes);
+app.use('/api/invoices', invoiceRoutes);
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
