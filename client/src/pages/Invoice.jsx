@@ -170,6 +170,7 @@ export default function Invoice() {
       <div ref={invoiceRef} style={{
         background: '#ffffff', borderRadius: 16, overflow: 'hidden',
         border: '1px solid #E2E8F0', boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
+        fontFamily: "'Cairo', sans-serif",
       }}>
         {/* Header */}
         <div style={{
