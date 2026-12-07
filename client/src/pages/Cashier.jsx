@@ -50,6 +50,7 @@ export default function Cashier() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('expense');
   const [selectedCat, setSelectedCat] = useState(null);
+  const [filterCat, setFilterCat] = useState(null);
   const [amount, setAmount] = useState('');
   const [desc, setDesc] = useState('');
   const [saving, setSaving] = useState(false);
@@ -89,7 +90,7 @@ export default function Cashier() {
       setSelectedCat(null);
       setAmount('');
       setDesc('');
-      loadData();
+      await loadData();
     } catch (err) { console.error(err); }
     setSaving(false);
   }
@@ -107,10 +108,12 @@ export default function Cashier() {
   function handleCatClick(key) {
     if (selectedCat === key) {
       setSelectedCat(null);
+      setFilterCat(null);
       setAmount('');
       setDesc('');
     } else {
       setSelectedCat(key);
+      setFilterCat(key);
       setAmount('');
       setDesc('');
       setTimeout(() => amountRef.current?.focus(), 100);
@@ -132,7 +135,8 @@ export default function Cashier() {
   const cats = tab === 'expense' ? EXPENSE_CATS : INCOME_CATS;
 
   const groupedByDay = useMemo(() => {
-    const filtered = entries.filter(e => e.type === tab);
+    let filtered = entries.filter(e => e.type === tab);
+    if (filterCat) filtered = filtered.filter(e => e.category === filterCat);
     const map = {};
     filtered.forEach(e => {
       const day = e.entry_date?.split('T')[0] || e.entry_date;
@@ -140,7 +144,7 @@ export default function Cashier() {
       map[day].push(e);
     });
     return Object.entries(map).sort((a, b) => b[0].localeCompare(a[0]));
-  }, [entries, tab]);
+  }, [entries, tab, filterCat]);
 
   if (user?.role !== 'owner') {
     return <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-light)' }}>{lang === 'ar' ? 'غير مصرح' : 'Not authorized'}</div>;
@@ -217,7 +221,7 @@ export default function Cashier() {
         ].map(x => (
           <button
             key={x.t}
-            onClick={() => { setTab(x.t); setSelectedCat(null); setAmount(''); setDesc(''); }}
+            onClick={() => { setTab(x.t); setSelectedCat(null); setFilterCat(null); setAmount(''); setDesc(''); }}
             style={{
               flex: 1, padding: '8px 0', border: 'none', cursor: 'pointer',
               fontWeight: 700, fontSize: 13,
@@ -329,7 +333,7 @@ export default function Cashier() {
               <Check size={20} />
             </button>
             <button
-              onClick={() => { setSelectedCat(null); setAmount(''); setDesc(''); }}
+              onClick={() => { setSelectedCat(null); setAmount(''); setDesc(''); setFilterCat(null); }}
               style={{
                 width: 42, height: 42, borderRadius: 12, border: '1px solid var(--border-light)',
                 background: 'var(--card-bg)', color: 'var(--text-lighter)',
@@ -340,6 +344,30 @@ export default function Cashier() {
               <X size={18} />
             </button>
           </div>
+        </div>
+      )}
+
+      {/* ═══ FILTER INDICATOR ═══ */}
+      {filterCat && !selectedCat && (
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '6px 16px', flexShrink: 0,
+          background: getCat(filterCat).color + '10',
+          borderTop: '1px solid var(--border-light)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {(() => { const fc = getCat(filterCat); const FIcon = fc.icon; return <FIcon size={13} style={{ color: fc.color }} />; })()}
+            <span style={{ fontSize: 11, fontWeight: 700, color: getCat(filterCat).color }}>
+              {catLabel(getCat(filterCat))}
+            </span>
+          </div>
+          <button onClick={() => setFilterCat(null)} style={{
+            background: 'none', border: '1px solid var(--border-light)', borderRadius: 8,
+            padding: '3px 10px', cursor: 'pointer', fontSize: 10, fontWeight: 600,
+            color: 'var(--text-light)',
+          }}>
+            {lang === 'ar' ? 'عرض الكل' : 'Show All'}
+          </button>
         </div>
       )}
 
