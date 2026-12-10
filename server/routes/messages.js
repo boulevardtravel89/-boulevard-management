@@ -1,6 +1,6 @@
 const express = require('express');
 const db = require('../db');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -117,6 +117,63 @@ router.post('/group', authenticate, async (req, res) => {
     res.status(201).json({ message });
   } catch (err) {
     res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
+router.get('/spy/conversations/:employeeId', authenticate, requireRole('owner'), async (req, res) => {
+  try {
+    const empId = parseInt(req.params.employeeId);
+    const emp = await db.get('SELECT id, name, role FROM users WHERE id = $1', [empId]);
+    if (!emp) return res.status(404).json({ error: 'Employee not found' });
+
+    const conversations = await db.all(`
+      SELECT
+        u.id as user_id, u.name, u.role, u.avatar_color, u.is_online, u.last_seen,
+        (SELECT content FROM messages WHERE
+          (sender_id = u.id AND receiver_id = $1) OR (sender_id = $1 AND receiver_id = u.id)
+          ORDER BY created_at DESC LIMIT 1
+        ) as last_message,
+        (SELECT created_at FROM messages WHERE
+          (sender_id = u.id AND receiver_id = $1) OR (sender_id = $1 AND receiver_id = u.id)
+          ORDER BY created_at DESC LIMIT 1
+        ) as last_message_at
+      FROM users u
+      WHERE u.id != $1 AND u.is_active = TRUE
+        AND EXISTS (
+          SELECT 1 FROM messages WHERE
+            (sender_id = u.id AND receiver_id = $1) OR (sender_id = $1 AND receiver_id = u.id)
+        )
+      ORDER BY last_message_at DESC NULLS LAST
+    `, [empId]);
+
+    res.json({ employee: emp, conversations });
+  } catch (err) {
+    console.error('spy conversations error:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+router.get('/spy/messages/:employeeId/:otherUserId', authenticate, requireRole('owner'), async (req, res) => {
+  try {
+    const empId = parseInt(req.params.employeeId);
+    const otherId = parseInt(req.params.otherUserId);
+
+    const messages = await db.all(`
+      SELECT m.*, u.name as sender_name, u.avatar_color as sender_color
+      FROM messages m
+      JOIN users u ON m.sender_id = u.id
+      WHERE (m.sender_id = $1 AND m.receiver_id = $2) OR (m.sender_id = $2 AND m.receiver_id = $1)
+      ORDER BY m.created_at ASC
+      LIMIT 500
+    `, [empId, otherId]);
+
+    const otherUser = await db.get('SELECT id, name, role, avatar_color FROM users WHERE id = $1', [otherId]);
+    const employee = await db.get('SELECT id, name, role, avatar_color FROM users WHERE id = $1', [empId]);
+
+    res.json({ messages, otherUser, employee });
+  } catch (err) {
+    console.error('spy messages error:', err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 

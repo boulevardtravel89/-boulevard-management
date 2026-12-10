@@ -19,6 +19,7 @@ import ContentScheduler from './pages/ContentScheduler';
 import Cashier from './pages/Cashier';
 import Payments from './pages/Payments';
 import Invoice from './pages/Invoice';
+import SpyChat from './pages/SpyChat';
 
 function PrivateRoute({ children }) {
   const { user, loading } = useAuth();
@@ -50,6 +51,9 @@ export default function App() {
         <Route path="cashier" element={<Cashier />} />
         <Route path="payments" element={<Payments />} />
         <Route path="invoice/:clientId" element={<Invoice />} />
+        <Route path="spy-chat" element={<SpyChat />} />
+        <Route path="spy-chat/:employeeId" element={<SpyChat />} />
+        <Route path="spy-chat/:employeeId/:otherUserId" element={<SpyChat />} />
         <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>
