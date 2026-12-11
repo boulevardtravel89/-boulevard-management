@@ -266,6 +266,44 @@ async function initDatabase() {
     `);
   } catch(e) { console.error('social_connections migration:', e.message); }
 
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS client_registry (
+        id SERIAL PRIMARY KEY,
+        client_id INTEGER,
+        name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        governorate TEXT,
+        destination TEXT,
+        service_type TEXT,
+        registered_by INTEGER REFERENCES users(id),
+        assigned_to INTEGER REFERENCES users(id),
+        registered_at TIMESTAMPTZ DEFAULT NOW(),
+        notes TEXT
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_client_registry_phone ON client_registry(phone);
+    `);
+
+    const registryCount = await db.get('SELECT COUNT(*) as cnt FROM client_registry');
+    if (parseInt(registryCount.cnt) === 0) {
+      const existingClients = await db.all(`
+        SELECT c.id, c.name, c.phone, c.governorate, c.destination, c.service_type,
+               c.created_by, c.assigned_to, c.created_at, c.notes
+        FROM clients c WHERE c.phone IS NOT NULL AND c.phone != ''
+      `);
+      for (const c of existingClients) {
+        try {
+          await db.run(
+            `INSERT INTO client_registry (client_id, name, phone, governorate, destination, service_type, registered_by, assigned_to, registered_at, notes)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+             ON CONFLICT (phone) DO NOTHING`,
+            [c.id, c.name, c.phone, c.governorate, c.destination, c.service_type, c.created_by, c.assigned_to, c.created_at, c.notes]
+          );
+        } catch(e) {}
+      }
+    }
+  } catch(e) { console.error('client_registry migration:', e.message); }
+
   const existingOwner = await db.get('SELECT id FROM users WHERE role = $1', ['owner']);
   if (!existingOwner) {
     const hashedPassword = bcrypt.hashSync('admin123', 10);

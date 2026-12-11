@@ -157,6 +157,27 @@ router.post('/', authenticate, async (req, res) => {
       return res.status(400).json({ error: 'الاسم ورقم التليفون مطلوبان' });
     }
 
+    const existing = await db.get(`
+      SELECT r.*, u.name as registered_by_name, a.name as assigned_to_name
+      FROM client_registry r
+      LEFT JOIN users u ON r.registered_by = u.id
+      LEFT JOIN users a ON r.assigned_to = a.id
+      WHERE r.phone = $1
+    `, [phone]);
+    if (existing && req.user.role !== 'owner') {
+      return res.status(409).json({
+        error: 'duplicate_phone',
+        message: `الرقم ده متسجل قبل كده تبع ${existing.assigned_to_name || existing.registered_by_name || 'موظف'}`,
+        registry: {
+          name: existing.name,
+          phone: existing.phone,
+          registered_by_name: existing.registered_by_name,
+          assigned_to_name: existing.assigned_to_name,
+          registered_at: existing.registered_at,
+        }
+      });
+    }
+
     const assignTo = req.user.role === 'sales' ? req.user.id : (assigned_to || req.user.id);
 
     const submissionDate = (paid_amount && parseFloat(paid_amount) > 0) ? new Date().toISOString().split('T')[0] : null;
@@ -184,6 +205,15 @@ router.post('/', authenticate, async (req, res) => {
 
     await db.run('INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES ($1, $2, $3, $4, $5)',
       [req.user.id, 'create_client', 'client', newId, `إضافة عميل: ${name}`]);
+
+    try {
+      await db.run(
+        `INSERT INTO client_registry (client_id, name, phone, governorate, destination, service_type, registered_by, assigned_to, notes)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         ON CONFLICT (phone) DO UPDATE SET client_id = $1, name = $2, assigned_to = $8`,
+        [newId, name, phone, governorate || null, destination || null, service_type || null, req.user.id, assignTo, notes || null]
+      );
+    } catch(e) { console.error('Registry log:', e.message); }
 
     const client = await db.get(`
       SELECT c.*, u.name as assigned_to_name

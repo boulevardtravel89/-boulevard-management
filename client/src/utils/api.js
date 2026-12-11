@@ -15,7 +15,10 @@ async function request(url, options = {}) {
   const data = await res.json();
 
   if (!res.ok) {
-    throw new Error(data.error || 'حدث خطأ');
+    const err = new Error(data.error || data.message || 'حدث خطأ');
+    if (data.registry) err.registry = data.registry;
+    if (data.error) err.code = data.error;
+    throw err;
   }
 
   return data;

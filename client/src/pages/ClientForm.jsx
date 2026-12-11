@@ -5,7 +5,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getGovernoratesList, getStatusOptions, getServiceTypes, COUNTRY_SERVICES } from '../utils/constants';
 import { getCountryList, normalizeArabic } from '../utils/countries';
-import { Save, ArrowRight, ArrowLeft, Search, ChevronDown, CalendarClock } from 'lucide-react';
+import { Save, ArrowRight, ArrowLeft, Search, ChevronDown, CalendarClock, AlertTriangle } from 'lucide-react';
 
 export default function ClientForm() {
   const { id } = useParams();
@@ -22,6 +22,7 @@ export default function ClientForm() {
   const [showFollowup, setShowFollowup] = useState(false);
   const [employees, setEmployees] = useState([]);
   const [error, setError] = useState('');
+  const [duplicateInfo, setDuplicateInfo] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -66,7 +67,11 @@ export default function ClientForm() {
         navigate(`/clients/${data.client.id}`);
       }
     } catch (err) {
-      setError(err.message);
+      if (err.code === 'duplicate_phone' && err.registry) {
+        setDuplicateInfo(err.registry);
+      } else {
+        setError(err.message);
+      }
     } finally {
       setSaving(false);
     }
@@ -107,6 +112,49 @@ export default function ClientForm() {
       </div>
 
       {error && <div className="error-msg">{error}</div>}
+
+      {duplicateInfo && (
+        <div style={{
+          background: '#FEF3C7', border: '2px solid #F59E0B', borderRadius: 14,
+          padding: '16px 18px', marginBottom: 16,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <AlertTriangle size={22} style={{ color: '#D97706', flexShrink: 0 }} />
+            <div style={{ fontWeight: 800, fontSize: 15, color: '#92400E' }}>
+              {lang === 'ar' ? 'الرقم ده متسجل قبل كده!' : 'This number is already registered!'}
+            </div>
+          </div>
+          <div style={{ background: '#FFF', borderRadius: 10, padding: '12px 14px', fontSize: 14 }}>
+            <div style={{ marginBottom: 6 }}>
+              <span style={{ color: '#6B7280' }}>{lang === 'ar' ? 'العميل:' : 'Client:'}</span>{' '}
+              <strong>{duplicateInfo.name}</strong>
+            </div>
+            <div style={{ marginBottom: 6 }}>
+              <span style={{ color: '#6B7280' }}>{lang === 'ar' ? 'الرقم:' : 'Phone:'}</span>{' '}
+              <strong dir="ltr" style={{ fontFamily: 'system-ui' }}>{duplicateInfo.phone}</strong>
+            </div>
+            <div style={{ marginBottom: 6 }}>
+              <span style={{ color: '#6B7280' }}>{lang === 'ar' ? 'سجّله:' : 'Registered by:'}</span>{' '}
+              <strong style={{ color: '#6366F1' }}>{duplicateInfo.registered_by_name || '—'}</strong>
+            </div>
+            <div style={{ marginBottom: 6 }}>
+              <span style={{ color: '#6B7280' }}>{lang === 'ar' ? 'تبع:' : 'Assigned to:'}</span>{' '}
+              <strong style={{ color: '#F59E0B' }}>{duplicateInfo.assigned_to_name || '—'}</strong>
+            </div>
+            {duplicateInfo.registered_at && (
+              <div>
+                <span style={{ color: '#6B7280' }}>{lang === 'ar' ? 'تاريخ التسجيل:' : 'Registered:'}</span>{' '}
+                <strong style={{ fontFamily: 'system-ui' }}>
+                  {new Date(duplicateInfo.registered_at).toLocaleDateString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                </strong>
+              </div>
+            )}
+          </div>
+          <div style={{ marginTop: 10, fontSize: 12, color: '#92400E', fontWeight: 600 }}>
+            {lang === 'ar' ? 'لازم ترجع للمالك الأول عشان يقدر يسجل الرقم ده.' : 'You must check with the owner before registering this number.'}
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="card card-body">
         <div className="form-row">

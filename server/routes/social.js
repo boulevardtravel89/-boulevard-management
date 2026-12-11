@@ -308,12 +308,48 @@ router.post('/conversations/:id/convert', authenticate, async (req, res) => {
     if (!conv) return res.status(404).json({ error: 'المحادثة غير موجودة' });
 
     const assignTo = conv.assigned_to || req.user.id;
+    const clientPhone = (phone || conv.contact_phone || '').replace(/[\s\- ]/g, '');
+
+    if (clientPhone) {
+      const existing = await db.get(`
+        SELECT r.*, u.name as registered_by_name, a.name as assigned_to_name
+        FROM client_registry r
+        LEFT JOIN users u ON r.registered_by = u.id
+        LEFT JOIN users a ON r.assigned_to = a.id
+        WHERE r.phone = $1
+      `, [clientPhone]);
+      if (existing && req.user.role !== 'owner') {
+        return res.status(409).json({
+          error: 'duplicate_phone',
+          message: `الرقم ده متسجل قبل كده تبع ${existing.assigned_to_name || existing.registered_by_name || 'موظف'}`,
+          registry: {
+            name: existing.name,
+            phone: existing.phone,
+            registered_by_name: existing.registered_by_name,
+            assigned_to_name: existing.assigned_to_name,
+            registered_at: existing.registered_at,
+          }
+        });
+      }
+    }
+
     const result = await db.run(
       `INSERT INTO clients (name, phone, governorate, destination, service_type, status, notes, assigned_to, created_by)
        VALUES ($1, $2, $3, $4, $5, 'new', $6, $7, $8) RETURNING id`,
-      [name || conv.contact_name, phone || conv.contact_phone || '', governorate || null, destination || null, service_type || null, notes || null, assignTo, req.user.id]
+      [name || conv.contact_name, clientPhone, governorate || null, destination || null, service_type || null, notes || null, assignTo, req.user.id]
     );
     const clientId = result.rows[0].id;
+
+    if (clientPhone) {
+      try {
+        await db.run(
+          `INSERT INTO client_registry (client_id, name, phone, governorate, destination, service_type, registered_by, assigned_to, notes)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           ON CONFLICT (phone) DO UPDATE SET client_id = $1, name = $2, assigned_to = $8`,
+          [clientId, name || conv.contact_name, clientPhone, governorate || null, destination || null, service_type || null, req.user.id, assignTo, notes || null]
+        );
+      } catch(e) { console.error('Registry log:', e.message); }
+    }
 
     await db.run('UPDATE social_conversations SET client_id = $1 WHERE id = $2', [clientId, convId]);
 
