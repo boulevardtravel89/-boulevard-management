@@ -93,6 +93,25 @@ router.post('/', authenticate, requireRole('owner'), async (req, res) => {
   }
 });
 
+router.put('/:id', authenticate, requireRole('owner'), async (req, res) => {
+  try {
+    const entry = await db.get('SELECT * FROM cashier_entries WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
+    if (!entry) return res.status(404).json({ error: 'غير موجود' });
+    const { amount, description, category } = req.body;
+    const newAmount = amount !== undefined ? parseFloat(amount) : entry.amount;
+    const newDesc = description !== undefined ? (description || null) : entry.description;
+    const newCat = category || entry.category;
+    if (newAmount <= 0) return res.status(400).json({ error: 'مبلغ غير صحيح' });
+    const updated = await db.run(
+      'UPDATE cashier_entries SET amount = $1, description = $2, category = $3 WHERE id = $4 RETURNING *',
+      [newAmount, newDesc, newCat, req.params.id]
+    );
+    res.json({ entry: updated.rows[0] });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
 router.delete('/:id', authenticate, requireRole('owner'), async (req, res) => {
   try {
     const entry = await db.get('SELECT * FROM cashier_entries WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);

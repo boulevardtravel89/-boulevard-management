@@ -7,7 +7,7 @@ import {
   UtensilsCrossed, Car, Home, Zap, ShoppingBag, Heart,
   Plane, Briefcase, DollarSign, Building,
   CreditCard, ArrowLeft, ArrowRight, X, Check, Coffee,
-  HandCoins, Gift, RotateCcw, User
+  HandCoins, Gift, RotateCcw, User, Landmark, Pencil
 } from 'lucide-react';
 
 const fmt = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n || 0);
@@ -25,6 +25,7 @@ const EXPENSE_CATS = [
   { key: 'tips', ar: 'إكرامية', en: 'Tips', icon: Gift, color: '#94A3B8' },
   { key: 'money_return', ar: 'رد فلوس', en: 'Money Return', icon: RotateCcw, color: '#F43F5E' },
   { key: 'personal', ar: 'مصاريف شخصية', en: 'Personal', icon: User, color: '#0EA5E9' },
+  { key: 'debts', ar: 'ديون', en: 'Debts', icon: Landmark, color: '#7C3AED' },
 ];
 
 const INCOME_CATS = [
@@ -54,6 +55,7 @@ export default function Cashier() {
   const [amount, setAmount] = useState('');
   const [desc, setDesc] = useState('');
   const [saving, setSaving] = useState(false);
+  const [editingEntry, setEditingEntry] = useState(null);
   const amountRef = useRef(null);
 
   useEffect(() => {
@@ -99,6 +101,32 @@ export default function Cashier() {
     try { await api.delete(`/cashier/${id}`); loadData(); } catch {}
   }
 
+  function handleStartEdit(entry) {
+    setEditingEntry(entry);
+    setSelectedCat(entry.category);
+    setAmount(String(entry.amount));
+    setDesc(entry.description || '');
+    setTimeout(() => amountRef.current?.focus(), 100);
+  }
+
+  async function handleUpdate() {
+    if (!editingEntry || !amount || parseFloat(amount) <= 0) return;
+    setSaving(true);
+    try {
+      await api.put(`/cashier/${editingEntry.id}`, {
+        amount: parseFloat(amount),
+        description: desc || null,
+        category: selectedCat,
+      });
+      setEditingEntry(null);
+      setSelectedCat(null);
+      setAmount('');
+      setDesc('');
+      await loadData();
+    } catch (err) { console.error(err); }
+    setSaving(false);
+  }
+
   function changeMonth(dir) {
     const [y, m] = month.split('-').map(Number);
     const d = new Date(y, m - 1 + dir, 1);
@@ -106,6 +134,10 @@ export default function Cashier() {
   }
 
   function handleCatClick(key) {
+    if (editingEntry) {
+      setSelectedCat(key);
+      return;
+    }
     if (selectedCat === key) {
       setSelectedCat(null);
       setFilterCat(null);
@@ -221,7 +253,7 @@ export default function Cashier() {
         ].map(x => (
           <button
             key={x.t}
-            onClick={() => { setTab(x.t); setSelectedCat(null); setFilterCat(null); setAmount(''); setDesc(''); }}
+            onClick={() => { setTab(x.t); setSelectedCat(null); setFilterCat(null); setAmount(''); setDesc(''); setEditingEntry(null); }}
             style={{
               flex: 1, padding: '8px 0', border: 'none', cursor: 'pointer',
               fontWeight: 700, fontSize: 13,
@@ -285,6 +317,12 @@ export default function Cashier() {
           borderTop: '1px solid var(--border-light)',
           background: selCat.color + '06',
         }}>
+          {editingEntry && (
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#F59E0B', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
+              <Pencil size={12} />
+              {lang === 'ar' ? 'تعديل' : 'Editing'}
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <div style={{ position: 'relative', flex: 1 }}>
               <input
@@ -320,20 +358,20 @@ export default function Cashier() {
               }}
             />
             <button
-              onClick={handleSave}
+              onClick={editingEntry ? handleUpdate : handleSave}
               disabled={saving || !amount}
               style={{
                 width: 42, height: 42, borderRadius: 12, border: 'none', cursor: !amount ? 'default' : 'pointer',
-                background: !amount ? 'var(--border-light)' : selCat.color,
+                background: !amount ? 'var(--border-light)' : editingEntry ? '#F59E0B' : selCat.color,
                 color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 flexShrink: 0, opacity: saving ? 0.5 : 1,
-                boxShadow: amount ? `0 2px 10px ${selCat.color}40` : 'none',
+                boxShadow: amount ? `0 2px 10px ${editingEntry ? '#F59E0B' : selCat.color}40` : 'none',
               }}
             >
-              <Check size={20} />
+              {editingEntry ? <Pencil size={18} /> : <Check size={20} />}
             </button>
             <button
-              onClick={() => { setSelectedCat(null); setAmount(''); setDesc(''); setFilterCat(null); }}
+              onClick={() => { setSelectedCat(null); setAmount(''); setDesc(''); setFilterCat(null); setEditingEntry(null); }}
               style={{
                 width: 42, height: 42, borderRadius: 12, border: '1px solid var(--border-light)',
                 background: 'var(--card-bg)', color: 'var(--text-lighter)',
@@ -456,6 +494,12 @@ export default function Cashier() {
                         }}>
                           {fmt(entry.amount)}
                         </span>
+                        <button onClick={() => handleStartEdit(entry)} style={{
+                          background: 'none', border: 'none', cursor: 'pointer', padding: 3,
+                          color: 'var(--text-lighter)', opacity: 0.4,
+                        }}>
+                          <Pencil size={13} />
+                        </button>
                         <button onClick={() => handleDelete(entry.id)} style={{
                           background: 'none', border: 'none', cursor: 'pointer', padding: 3,
                           color: 'var(--text-lighter)', opacity: 0.35,
