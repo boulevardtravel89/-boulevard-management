@@ -75,13 +75,18 @@ export default function SpyChat() {
   const roleLabel = (role) => role === 'moderator' ? (lang === 'ar' ? 'مديرة' : 'Moderator') : role === 'owner' ? (lang === 'ar' ? 'مالك' : 'Owner') : (lang === 'ar' ? 'مبيعات' : 'Sales');
 
   const phoneRegex = /(\+?[\d٠-٩۰-۹][\d٠-٩۰-۹\s\-]{7,15}[\d٠-٩۰-۹])/g;
-  function renderContent(content) {
+  function renderContent(content, isSent) {
     const parts = content.split(phoneRegex);
     if (parts.length === 1) return content;
     return parts.map((part, i) => {
       if (phoneRegex.test(part)) {
         phoneRegex.lastIndex = 0;
-        return <span key={i} style={{ fontWeight: 700, direction: 'ltr', display: 'inline-block', color: 'var(--primary)' }}>{part.trim()}</span>;
+        return <span key={i} style={{
+          fontWeight: 700, direction: 'ltr', display: 'inline-block',
+          color: isSent ? '#fff' : 'var(--primary)',
+          textDecoration: 'underline', textDecorationStyle: 'dotted',
+          textUnderlineOffset: 3,
+        }}>{part.trim()}</span>;
       }
       phoneRegex.lastIndex = 0;
       return part;
@@ -302,7 +307,7 @@ export default function SpyChat() {
                     </span>
                   </div>
                   <div className={`message-bubble ${isFromEmployee ? 'sent' : 'received'}`}>
-                    {renderContent(m.content)}
+                    {renderContent(m.content, isFromEmployee)}
                   </div>
                   <div className="message-time">
                     {formatTime(m.created_at, lang)}
