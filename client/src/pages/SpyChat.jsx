@@ -4,10 +4,8 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import { formatTime, timeAgo } from '../utils/constants';
-import { ArrowRight, ArrowLeft, Eye, MessageCircle, Users } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Eye, MessageCircle, Users, Check, CheckCheck } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
-
-const fmt = (n) => new Intl.NumberFormat('en-US').format(n || 0);
 
 export default function SpyChat() {
   const { employeeId, otherUserId } = useParams();
@@ -75,18 +73,23 @@ export default function SpyChat() {
   const roleLabel = (role) => role === 'moderator' ? (lang === 'ar' ? 'مديرة' : 'Moderator') : role === 'owner' ? (lang === 'ar' ? 'مالك' : 'Owner') : (lang === 'ar' ? 'مبيعات' : 'Sales');
 
   const phoneRegex = /(\+?[\d٠-٩۰-۹][\d٠-٩۰-۹\s\-]{7,15}[\d٠-٩۰-۹])/g;
-  function renderContent(content, isSent) {
+  function hasPhone(content) {
+    phoneRegex.lastIndex = 0;
+    const result = phoneRegex.test(content);
+    phoneRegex.lastIndex = 0;
+    return result;
+  }
+  function renderContent(content) {
     const parts = content.split(phoneRegex);
     if (parts.length === 1) return content;
     return parts.map((part, i) => {
       if (phoneRegex.test(part)) {
         phoneRegex.lastIndex = 0;
-        return <span key={i} style={{
-          fontWeight: 700, direction: 'ltr', display: 'inline-block',
-          color: isSent ? '#fff' : 'var(--primary)',
-          textDecoration: 'underline', textDecorationStyle: 'dotted',
-          textUnderlineOffset: 3,
-        }}>{part.trim()}</span>;
+        return (
+          <div key={i} style={{ margin: '6px 0' }}>
+            <PhoneActions phone={part.trim()} size="small" />
+          </div>
+        );
       }
       phoneRegex.lastIndex = 0;
       return part;
@@ -230,7 +233,7 @@ export default function SpyChat() {
     );
   }
 
-  // Step 3: View messages between employee and another user
+  // Step 3: View messages - same as regular chat
   return (
     <div className="chat-layout has-thread" style={{ margin: '-24px -28px' }}>
       <div className="chat-thread" style={{ display: 'flex', flex: 1 }}>
@@ -288,6 +291,7 @@ export default function SpyChat() {
           ) : (
             messages.map((m, i) => {
               const isFromEmployee = m.sender_id === parseInt(employeeId);
+              const phoneMsg = hasPhone(m.content);
               return (
                 <div key={m.id || i} style={{
                   display: 'flex', flexDirection: 'column',
@@ -295,23 +299,34 @@ export default function SpyChat() {
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2, paddingInlineStart: 4 }}>
                     <div style={{
-                      width: 16, height: 16, borderRadius: 8,
+                      width: 18, height: 18, borderRadius: 9,
                       background: m.sender_color || '#6366f1',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 7, fontWeight: 700, color: '#fff',
+                      fontSize: 8, fontWeight: 700, color: '#fff',
                     }}>
                       {initials(m.sender_name)}
                     </div>
-                    <span style={{ fontSize: 10, fontWeight: 600, color: m.sender_color || 'var(--primary)' }}>
+                    <span style={{ fontSize: 11, fontWeight: 600, color: m.sender_color || 'var(--primary)' }}>
                       {m.sender_name}
                     </span>
                   </div>
-                  <div className={`message-bubble ${isFromEmployee ? 'sent' : 'received'}`}>
-                    {renderContent(m.content, isFromEmployee)}
+                  <div className={`message-bubble ${isFromEmployee ? 'sent' : 'received'}`}
+                    style={phoneMsg ? {
+                      background: 'transparent',
+                      color: 'var(--text)',
+                      border: 'none',
+                      padding: '4px 0',
+                    } : undefined}
+                  >
+                    {renderContent(m.content)}
                   </div>
-                  <div className="message-time">
+                  <div className="message-time" style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                     {formatTime(m.created_at, lang)}
-                    {m.is_read && <span style={{ marginInlineStart: 4, fontSize: 9, color: '#34b7f1' }}>✓✓</span>}
+                    {m.is_read ? (
+                      <CheckCheck size={14} color="#34b7f1" style={{ flexShrink: 0 }} />
+                    ) : (
+                      <Check size={14} color="#999" style={{ flexShrink: 0 }} />
+                    )}
                   </div>
                 </div>
               );
