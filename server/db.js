@@ -453,6 +453,12 @@ async function initDatabase() {
     await pool.query(`UPDATE selling_prices SET currency = 'EGP' WHERE currency != 'EGP'`);
   } catch(e) { console.error('selling_prices currency conversion:', e.message); }
 
+  // Fix payment amount 60 -> 60000 (data entry issue)
+  try {
+    const fixed = await pool.query(`UPDATE payments SET amount = 60000 WHERE amount = 60`);
+    if (fixed.rowCount > 0) console.log(`Fixed ${fixed.rowCount} payment(s): 60 -> 60000`);
+  } catch(e) { console.error('Fix payment amount:', e.message); }
+
   try {
     await pool.query(`
       UPDATE clients SET submission_date = (SELECT MIN(p.payment_date) FROM payments p WHERE p.client_id = clients.id)
