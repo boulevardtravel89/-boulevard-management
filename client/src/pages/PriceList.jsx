@@ -2,18 +2,8 @@ import { useState, useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
-import { COUNTRY_SERVICES, COUNTRY_CURRENCIES, formatMoney } from '../utils/constants';
-import { ChevronDown, ChevronUp, Globe, ArrowLeftRight, Check, Pencil, X } from 'lucide-react';
-
-const EXCHANGE_RATES = {
-  'AED': 15.30,
-  'SAR': 13.30,
-  'BHD': 132.50,
-  'OMR': 129.80,
-  'QAR': 13.70,
-  'USD': 50.00,
-  'EUR': 55.00,
-};
+import { COUNTRY_SERVICES, formatMoney } from '../utils/constants';
+import { ChevronDown, ChevronUp, Globe, Check, Pencil, X } from 'lucide-react';
 
 export default function PriceList() {
   const { lang } = useLanguage();
@@ -31,7 +21,7 @@ export default function PriceList() {
       const data = await api.get('/accounts/selling-prices');
       const map = {};
       for (const p of data.prices) {
-        map[`${p.country}|||${p.service_name}`] = { price: parseFloat(p.price) || 0, currency: p.currency || 'EGP', exchange_rate: parseFloat(p.exchange_rate) || 1 };
+        map[`${p.country}|||${p.service_name}`] = parseFloat(p.price) || 0;
       }
       setPrices(map);
     } catch (err) { console.error(err); }
@@ -43,7 +33,7 @@ export default function PriceList() {
     setSaving(key);
     try {
       await api.post('/accounts/selling-prices', { country, service_name: serviceName, price: parseFloat(price) || 0 });
-      setPrices(prev => ({ ...prev, [key]: { ...prev[key], price: parseFloat(price) || 0 } }));
+      setPrices(prev => ({ ...prev, [key]: parseFloat(price) || 0 }));
     } catch (err) { console.error(err); }
     setSaving(null);
     setEditing(null);
@@ -60,23 +50,6 @@ export default function PriceList() {
         <h2 style={{ fontSize: 20, fontWeight: 700 }}>{lang === 'ar' ? 'قائمة الأسعار' : 'Price List'}</h2>
       </div>
 
-      {/* Exchange Rates */}
-      <div style={{ padding: '12px 16px', background: 'linear-gradient(135deg, #1E2A3A 0%, #2A3A4E 100%)', borderRadius: 12, marginBottom: 20, color: '#fff' }}>
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10, opacity: 0.8, display: 'flex', alignItems: 'center', gap: 6 }}>
-          <ArrowLeftRight size={14} />
-          {lang === 'ar' ? 'أسعار الصرف' : 'Exchange Rates'}
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {Object.entries(EXCHANGE_RATES).map(([code, rate]) => (
-            <div key={code} style={{ background: 'rgba(255,255,255,0.1)', borderRadius: 8, padding: '6px 12px', fontSize: 12 }}>
-              <span style={{ fontWeight: 700, color: '#93c5fd' }}>1 {code}</span>
-              <span style={{ color: '#94A3B8', margin: '0 4px' }}>=</span>
-              <span style={{ fontWeight: 700, color: '#6ee7b7' }}>{formatMoney(rate)} {lang === 'ar' ? 'ج.م' : 'EGP'}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {isOwner && (
         <div style={{ padding: '10px 14px', background: '#FEF3C7', borderRadius: 10, marginBottom: 16, fontSize: 12, color: '#92400E', lineHeight: 1.6 }}>
           {lang === 'ar' ? 'اضغط على أي سعر لتعديله. الموظفين بيشوفوا الأسعار دي.' : 'Tap any price to edit. Employees see these prices.'}
@@ -86,12 +59,9 @@ export default function PriceList() {
       {/* Countries */}
       {COUNTRY_SERVICES.map(cs => {
         const isOpen = expanded === cs.country;
-        const foreignCur = COUNTRY_CURRENCIES[cs.country];
-        const curCode = foreignCur?.code;
 
         const pricedCount = cs.services.filter(svc => {
-          const info = prices[`${cs.country}|||${svc}`];
-          return info && info.price > 0;
+          return (prices[`${cs.country}|||${svc}`] || 0) > 0;
         }).length;
 
         return (
@@ -124,8 +94,8 @@ export default function PriceList() {
               <div style={{ borderTop: '1px solid var(--border-light)' }}>
                 {cs.services.map((svc, idx) => {
                   const key = `${cs.country}|||${svc}`;
-                  const info = prices[key];
-                  const hasPrice = info && info.price > 0;
+                  const price = prices[key] || 0;
+                  const hasPrice = price > 0;
                   const isEditing = editing === key;
 
                   return (
@@ -138,7 +108,7 @@ export default function PriceList() {
 
                       {isEditing ? (
                         <EditPrice
-                          defaultPrice={info?.price || 0}
+                          defaultPrice={price}
                           onSave={(val) => savePrice(cs.country, svc, val)}
                           onCancel={() => setEditing(null)}
                           saving={saving === key}
@@ -151,7 +121,7 @@ export default function PriceList() {
                         >
                           {hasPrice ? (
                             <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end' }}>
-                              {formatMoney(info.price)} {lang === 'ar' ? 'ج.م' : 'EGP'}
+                              {formatMoney(price)} {lang === 'ar' ? 'ج.م' : 'EGP'}
                               {isOwner && <Pencil size={11} style={{ color: 'var(--text-lighter)' }} />}
                             </div>
                           ) : (
