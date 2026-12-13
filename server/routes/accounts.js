@@ -193,26 +193,28 @@ router.get('/owner-summary', authenticate, async (req, res) => {
         const serviceCostEgp = priceMap[`${c.destination}|||${c.service_type}`] || serviceOnlyMap[c.service_type] || 0;
         const totalCost = serviceCostEgp + c.extra_costs;
         const sellPrice = c.total_amount || 0;
+        const isPriced = sellPrice > 0;
         return {
           ...c,
           service_cost: serviceCostEgp,
           owner_cost: totalCost,
           client_remaining: sellPrice - c.client_paid,
-          profit: sellPrice - totalCost,
+          profit: isPriced ? sellPrice - totalCost : 0,
         };
       });
 
       if (data.length === 0) continue;
 
+      const pricedClients = data.filter(c => (c.total_amount || 0) > 0);
       byEmployee.push({
         employee: emp,
         clients: data,
         totals: {
-          totalServiceCost: data.reduce((s, c) => s + (c.total_amount || 0), 0),
-          totalClientPaid: data.reduce((s, c) => s + c.client_paid, 0),
-          totalClientRemaining: data.reduce((s, c) => s + c.client_remaining, 0),
-          totalOwnerCost: data.reduce((s, c) => s + c.owner_cost, 0),
-          totalProfit: data.reduce((s, c) => s + c.profit, 0),
+          totalServiceCost: pricedClients.reduce((s, c) => s + (c.total_amount || 0), 0),
+          totalClientPaid: pricedClients.reduce((s, c) => s + c.client_paid, 0),
+          totalClientRemaining: pricedClients.reduce((s, c) => s + c.client_remaining, 0),
+          totalOwnerCost: pricedClients.reduce((s, c) => s + c.owner_cost, 0),
+          totalProfit: pricedClients.reduce((s, c) => s + c.profit, 0),
           clientCount: data.length,
         },
       });
@@ -347,9 +349,12 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
       if (!monthMap[c.month]) monthMap[c.month] = { clients: new Set(), revenue: 0, owner_cost: 0 };
       if (monthMap[c.month].clients.has(c.id)) continue;
       monthMap[c.month].clients.add(c.id);
-      const serviceCostEgp = priceMap[`${c.destination}|||${c.service_type}`] || serviceOnlyMap[c.service_type] || 0;
-      monthMap[c.month].revenue += (c.total_amount || 0);
-      monthMap[c.month].owner_cost += serviceCostEgp + c.extra_costs;
+      const sellPrice = c.total_amount || 0;
+      if (sellPrice > 0) {
+        const serviceCostEgp = priceMap[`${c.destination}|||${c.service_type}`] || serviceOnlyMap[c.service_type] || 0;
+        monthMap[c.month].revenue += sellPrice;
+        monthMap[c.month].owner_cost += serviceCostEgp + c.extra_costs;
+      }
     }
 
     const result = Object.entries(monthMap)
