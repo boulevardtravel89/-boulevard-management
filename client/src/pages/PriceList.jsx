@@ -3,7 +3,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import { COUNTRY_SERVICES, COUNTRY_CURRENCIES, formatMoney } from '../utils/constants';
-import { ChevronDown, ChevronUp, Globe, ArrowLeftRight, Check, Pencil } from 'lucide-react';
+import { ChevronDown, ChevronUp, Globe, ArrowLeftRight, Check, Pencil, X } from 'lucide-react';
 
 const EXCHANGE_RATES = {
   'AED': 15.30,
@@ -31,19 +31,19 @@ export default function PriceList() {
       const data = await api.get('/accounts/selling-prices');
       const map = {};
       for (const p of data.prices) {
-        map[`${p.country}|||${p.service_name}`] = { price: p.price, currency: p.currency };
+        map[`${p.country}|||${p.service_name}`] = { price: parseFloat(p.price) || 0, currency: p.currency || 'EGP', exchange_rate: parseFloat(p.exchange_rate) || 1 };
       }
       setPrices(map);
     } catch (err) { console.error(err); }
     setLoading(false);
   }
 
-  async function savePrice(country, serviceName, price, currency) {
+  async function savePrice(country, serviceName, price) {
     const key = `${country}|||${serviceName}`;
     setSaving(key);
     try {
-      await api.post('/accounts/selling-prices', { country, service_name: serviceName, price: parseFloat(price) || 0, currency });
-      setPrices(prev => ({ ...prev, [key]: { price: parseFloat(price) || 0, currency } }));
+      await api.post('/accounts/selling-prices', { country, service_name: serviceName, price: parseFloat(price) || 0 });
+      setPrices(prev => ({ ...prev, [key]: { ...prev[key], price: parseFloat(price) || 0 } }));
     } catch (err) { console.error(err); }
     setSaving(null);
     setEditing(null);
@@ -79,7 +79,7 @@ export default function PriceList() {
 
       {isOwner && (
         <div style={{ padding: '10px 14px', background: '#FEF3C7', borderRadius: 10, marginBottom: 16, fontSize: 12, color: '#92400E', lineHeight: 1.6 }}>
-          {lang === 'ar' ? 'اضغط على أي سعر لتعديله. الأسعار دي اللي الموظفين بيشوفوها.' : 'Tap any price to edit it. These are the prices employees see.'}
+          {lang === 'ar' ? 'اضغط على أي سعر لتعديله. الموظفين بيشوفوا الأسعار دي.' : 'Tap any price to edit. Employees see these prices.'}
         </div>
       )}
 
@@ -87,10 +87,9 @@ export default function PriceList() {
       {COUNTRY_SERVICES.map(cs => {
         const isOpen = expanded === cs.country;
         const foreignCur = COUNTRY_CURRENCIES[cs.country];
-        const defaultCur = foreignCur?.code || 'EGP';
-        const rate = EXCHANGE_RATES[defaultCur] || 1;
+        const curCode = foreignCur?.code;
 
-        const countryPriceCount = cs.services.filter(svc => {
+        const pricedCount = cs.services.filter(svc => {
           const info = prices[`${cs.country}|||${svc}`];
           return info && info.price > 0;
         }).length;
@@ -110,14 +109,9 @@ export default function PriceList() {
                   <div style={{ fontWeight: 700, fontSize: 15 }}>{cs.country}</div>
                   <div style={{ fontSize: 12, color: 'var(--text-light)' }}>
                     {cs.services.length} {lang === 'ar' ? 'خدمة' : 'services'}
-                    {countryPriceCount > 0 && (
+                    {pricedCount > 0 && (
                       <span style={{ marginInlineStart: 6, color: '#22c55e', fontWeight: 600 }}>
-                        ({countryPriceCount} {lang === 'ar' ? 'مسعّرة' : 'priced'})
-                      </span>
-                    )}
-                    {defaultCur !== 'EGP' && (
-                      <span style={{ marginInlineStart: 8, color: 'var(--primary)', fontWeight: 600 }}>
-                        {defaultCur} = {formatMoney(rate)} {lang === 'ar' ? 'ج.م' : 'EGP'}
+                        ({pricedCount} {lang === 'ar' ? 'مسعّرة' : 'priced'})
                       </span>
                     )}
                   </div>
@@ -132,9 +126,6 @@ export default function PriceList() {
                   const key = `${cs.country}|||${svc}`;
                   const info = prices[key];
                   const hasPrice = info && info.price > 0;
-                  const svcCur = info?.currency || defaultCur;
-                  const svcRate = EXCHANGE_RATES[svcCur] || 1;
-                  const egpPrice = hasPrice ? info.price * (svcCur !== 'EGP' ? svcRate : 1) : 0;
                   const isEditing = editing === key;
 
                   return (
@@ -148,12 +139,10 @@ export default function PriceList() {
                       {isEditing ? (
                         <EditPrice
                           defaultPrice={info?.price || 0}
-                          currency={svcCur}
-                          onSave={(val) => savePrice(cs.country, svc, val, svcCur !== 'EGP' ? svcCur : defaultCur)}
+                          onSave={(val) => savePrice(cs.country, svc, val)}
                           onCancel={() => setEditing(null)}
                           saving={saving === key}
                           lang={lang}
-                          curLabel={svcCur !== 'EGP' ? svcCur : (lang === 'ar' ? 'ج.م' : 'EGP')}
                         />
                       ) : (
                         <div
@@ -161,17 +150,10 @@ export default function PriceList() {
                           style={{ textAlign: 'end', cursor: isOwner ? 'pointer' : 'default', minWidth: 80 }}
                         >
                           {hasPrice ? (
-                            <>
-                              <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end' }}>
-                                {formatMoney(info.price)} {svcCur !== 'EGP' ? svcCur : (lang === 'ar' ? 'ج.م' : 'EGP')}
-                                {isOwner && <Pencil size={11} style={{ color: 'var(--text-lighter)' }} />}
-                              </div>
-                              {svcCur !== 'EGP' && svcRate > 1 && (
-                                <div style={{ fontSize: 11, color: '#22c55e', fontWeight: 600 }}>
-                                  = {formatMoney(egpPrice)} {lang === 'ar' ? 'ج.م' : 'EGP'}
-                                </div>
-                              )}
-                            </>
+                            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end' }}>
+                              {formatMoney(info.price)} {lang === 'ar' ? 'ج.م' : 'EGP'}
+                              {isOwner && <Pencil size={11} style={{ color: 'var(--text-lighter)' }} />}
+                            </div>
                           ) : (
                             <span style={{ fontSize: 12, color: 'var(--text-lighter)', display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end' }}>
                               {isOwner ? (
@@ -195,7 +177,7 @@ export default function PriceList() {
   );
 }
 
-function EditPrice({ defaultPrice, onSave, onCancel, saving, lang, curLabel }) {
+function EditPrice({ defaultPrice, onSave, onCancel, saving, lang }) {
   const [val, setVal] = useState(defaultPrice > 0 ? String(defaultPrice) : '');
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }} onClick={e => e.stopPropagation()}>
@@ -208,13 +190,13 @@ function EditPrice({ defaultPrice, onSave, onCancel, saving, lang, curLabel }) {
         placeholder="0"
         dir="ltr"
         style={{
-          width: 90, padding: '6px 8px', borderRadius: 8,
+          width: 100, padding: '6px 8px', borderRadius: 8,
           border: '2px solid var(--primary)', fontSize: 14,
           textAlign: 'center', fontWeight: 700, outline: 'none',
         }}
         onKeyDown={e => { if (e.key === 'Enter') onSave(val); if (e.key === 'Escape') onCancel(); }}
       />
-      <span style={{ fontSize: 11, color: 'var(--text-light)', fontWeight: 600 }}>{curLabel}</span>
+      <span style={{ fontSize: 11, color: 'var(--text-light)', fontWeight: 600 }}>{lang === 'ar' ? 'ج.م' : 'EGP'}</span>
       <button
         onClick={() => onSave(val)}
         disabled={saving}
@@ -226,6 +208,16 @@ function EditPrice({ defaultPrice, onSave, onCancel, saving, lang, curLabel }) {
         }}
       >
         <Check size={16} />
+      </button>
+      <button
+        onClick={onCancel}
+        style={{
+          width: 32, height: 32, borderRadius: 8, border: '1px solid var(--border-light)',
+          background: 'transparent', color: 'var(--text-light)', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}
+      >
+        <X size={16} />
       </button>
     </div>
   );

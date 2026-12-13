@@ -457,7 +457,7 @@ router.post('/service-prices/bulk-rate', authenticate, async (req, res) => {
 
 router.get('/selling-prices', authenticate, async (req, res) => {
   try {
-    const prices = await db.all('SELECT country, service_name, price, currency FROM selling_prices');
+    const prices = await db.all('SELECT country, service_name, cost_price as price, currency, exchange_rate FROM service_prices ORDER BY country, service_name');
     res.json({ prices });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -467,15 +467,18 @@ router.get('/selling-prices', authenticate, async (req, res) => {
 router.post('/selling-prices', authenticate, async (req, res) => {
   if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
   try {
-    const { country, service_name, price, currency } = req.body;
+    const { country, service_name, price } = req.body;
     if (!country || !service_name) return res.status(400).json({ error: 'Missing fields' });
+    const existing = await db.get('SELECT currency, exchange_rate FROM service_prices WHERE country = $1 LIMIT 1', [country]);
+    const cur = existing?.currency || 'EGP';
+    const rate = existing?.exchange_rate || 1;
     const result = await db.get(
-      `INSERT INTO selling_prices (country, service_name, price, currency, updated_at)
-       VALUES ($1, $2, $3, $4, NOW())
+      `INSERT INTO service_prices (country, service_name, cost_price, currency, exchange_rate, updated_at)
+       VALUES ($1, $2, $3, $4, $5, NOW())
        ON CONFLICT (country, service_name)
-       DO UPDATE SET price = $3, currency = $4, updated_at = NOW()
+       DO UPDATE SET cost_price = $3, updated_at = NOW()
        RETURNING *`,
-      [country, service_name, parseFloat(price) || 0, currency || 'EGP']
+      [country, service_name, parseFloat(price) || 0, cur, rate]
     );
     res.json({ price: result });
   } catch (err) {
