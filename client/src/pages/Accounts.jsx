@@ -448,10 +448,12 @@ export default function Accounts() {
       {tab === 'invoices' && (
         <>
           <div style={{ marginBottom: 16, padding: '12px 16px', background: '#EFF6FF', borderRadius: 10, fontSize: 13, color: '#1E40AF', lineHeight: 1.6 }}>
-            {lang === 'ar' ? 'كل فواتير العملاء مرتبة حسب الموظف. اضغط على أي فاتورة لعرضها أو مشاركتها.' : 'All client invoices organized by employee. Click any invoice to view or share.'}
+            {lang === 'ar' ? 'فواتير العملاء اللي دفعوا، مرتبة حسب الموظف. اضغط على أي فاتورة لعرضها أو مشاركتها.' : 'Invoices for clients who paid, organized by employee. Click any to view or share.'}
           </div>
           {accounts.map((acc, idx) => {
             const empColor = acc.employee.avatar_color || EMP_COLORS[idx % EMP_COLORS.length];
+            const paidClients = acc.clients.filter(c => parseFloat(c.paid_amount) > 0);
+            if (paidClients.length === 0) return null;
             return (
               <div key={acc.employee.id} className="card" style={{ marginBottom: 16, overflow: 'hidden', borderInlineStart: `4px solid ${empColor}` }}>
                 <div style={{ padding: '12px 16px', background: 'var(--bg)', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -460,30 +462,26 @@ export default function Accounts() {
                   </div>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>{acc.employee.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{acc.clients.length} {lang === 'ar' ? 'عميل' : 'clients'}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{paidClients.length} {lang === 'ar' ? 'فاتورة' : 'invoices'}</div>
                   </div>
                 </div>
-                {acc.clients.length === 0 ? (
-                  <div style={{ padding: 16, textAlign: 'center', color: 'var(--text-light)', fontSize: 13 }}>{lang === 'ar' ? 'لا يوجد عملاء' : 'No clients'}</div>
-                ) : (
-                  <div style={{ padding: 0 }}>
-                    {acc.clients.map(c => (
-                      <div key={c.id} onClick={() => navigate(`/invoice/${c.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', borderBottom: '1px solid var(--border-light)', cursor: 'pointer', transition: 'background 0.15s' }} onMouseEnter={e => e.currentTarget.style.background = 'var(--primary-lighter, #EFF6FF)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                        <FileText size={18} style={{ color: '#2563EB', flexShrink: 0 }} />
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontWeight: 600, fontSize: 14 }}>{c.name}</div>
-                          <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.destination || '-'} &middot; {c.service_type || '-'}</div>
-                        </div>
-                        <div style={{ textAlign: 'end', flexShrink: 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: '#1E293B', fontFamily: 'system-ui' }}>{formatMoney(c.total_amount, lang)} {lang === 'ar' ? 'ج.م' : 'EGP'}</div>
-                          <div style={{ fontSize: 11, color: c.remaining > 0 ? '#e25b5b' : '#22c55e', fontWeight: 600 }}>
-                            {c.remaining > 0 ? `${lang === 'ar' ? 'متبقي' : 'Left'}: ${formatMoney(c.remaining, lang)}` : (lang === 'ar' ? 'مسدد بالكامل' : 'Fully paid')}
-                          </div>
+                <div style={{ padding: 0 }}>
+                  {paidClients.map(c => (
+                    <div key={c.id} onClick={() => navigate(`/invoice/${c.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', borderBottom: '1px solid var(--border-light)', cursor: 'pointer', transition: 'background 0.15s' }} onMouseEnter={e => e.currentTarget.style.background = 'var(--primary-lighter, #EFF6FF)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
+                      <FileText size={18} style={{ color: '#2563EB', flexShrink: 0 }} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontWeight: 600, fontSize: 14 }}>{c.name}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.destination || '-'} &middot; {c.service_type || '-'}</div>
+                      </div>
+                      <div style={{ textAlign: 'end', flexShrink: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: '#1E293B', fontFamily: 'system-ui' }}>{formatMoney(c.total_amount, lang)} {lang === 'ar' ? 'ج.م' : 'EGP'}</div>
+                        <div style={{ fontSize: 11, color: c.remaining > 0 ? '#e25b5b' : '#22c55e', fontWeight: 600 }}>
+                          {c.remaining > 0 ? `${lang === 'ar' ? 'متبقي' : 'Left'}: ${formatMoney(c.remaining, lang)}` : (lang === 'ar' ? 'مسدد بالكامل' : 'Fully paid')}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
+                    </div>
+                  ))}
+                </div>
               </div>
             );
           })}
