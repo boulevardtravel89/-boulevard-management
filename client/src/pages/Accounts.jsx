@@ -4,13 +4,15 @@ import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { formatMoney, formatDate } from '../utils/constants';
-import { Calculator, Plus, ChevronDown, ChevronUp, Trash2, X, Wallet, TrendingUp, Clock, Lock, DollarSign, ArrowUpDown, Users, Tag, Check } from 'lucide-react';
+import { Calculator, Plus, ChevronDown, ChevronUp, Trash2, X, Wallet, TrendingUp, Clock, Lock, DollarSign, ArrowUpDown, Users, Tag, Check, FileText } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { COUNTRY_SERVICES } from '../utils/constants';
 
 export default function Accounts() {
   const { user } = useAuth();
   const { dataVersion } = useSocket();
   const { t, lang, isRTL } = useLanguage();
+  const navigate = useNavigate();
   const [tab, setTab] = useState('employees');
   const [accounts, setAccounts] = useState([]);
   const [ownerData, setOwnerData] = useState(null);
@@ -134,6 +136,9 @@ export default function Accounts() {
           <button onClick={() => { setTab('pricing'); loadServicePrices(); }} style={{ flex: 1, padding: '10px 16px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600, background: tab === 'pricing' ? '#fff' : 'transparent', color: tab === 'pricing' ? '#D97706' : 'var(--text-light)', boxShadow: tab === 'pricing' ? 'var(--shadow-sm)' : 'none', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <Tag size={16} /> {lang === 'ar' ? 'تسعير الخدمات' : 'Service Pricing'}
           </button>
+          <button onClick={() => setTab('invoices')} style={{ flex: 1, padding: '10px 16px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600, background: tab === 'invoices' ? '#fff' : 'transparent', color: tab === 'invoices' ? '#2563EB' : 'var(--text-light)', boxShadow: tab === 'invoices' ? 'var(--shadow-sm)' : 'none', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <FileText size={16} /> {lang === 'ar' ? 'الفواتير' : 'Invoices'}
+          </button>
         </div>
       )}
 
@@ -207,9 +212,10 @@ export default function Accounts() {
                                   <td style={{ ...tdStyle, color: '#22c55e', fontWeight: 600 }}>{formatMoney(c.paid_amount, lang)}</td>
                                   <td style={{ ...tdStyle, color: c.remaining > 0 ? '#e25b5b' : '#22c55e', fontWeight: 600 }}>{formatMoney(c.remaining, lang)}</td>
                                   <td style={tdStyle}>
-                                    <div style={{ display: 'flex', gap: 6 }}>
+                                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                       <button className="btn btn-sm btn-primary" onClick={() => { setPaymentModal(c); setPayForm({ amount: '', payment_method: 'cash', payment_date: new Date().toISOString().split('T')[0], notes: '' }); }} style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4 }}><Plus size={14} /> {t('add_payment')}</button>
                                       <button className="btn btn-sm btn-outline" onClick={() => openPaymentHistory(c.id)} style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={14} /> {t('history')}</button>
+                                      <button className="btn btn-sm" onClick={() => navigate(`/invoice/${c.id}`)} style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4, background: '#EFF6FF', color: '#2563EB', border: '1px solid #BFDBFE', borderRadius: 6, cursor: 'pointer' }}><FileText size={14} /> {lang === 'ar' ? 'فاتورة' : 'Invoice'}</button>
                                     </div>
                                   </td>
                                 </tr>
@@ -435,6 +441,52 @@ export default function Accounts() {
               </div>
             </div>
           ))}
+        </>
+      )}
+
+      {/* ========== INVOICES TAB ========== */}
+      {tab === 'invoices' && (
+        <>
+          <div style={{ marginBottom: 16, padding: '12px 16px', background: '#EFF6FF', borderRadius: 10, fontSize: 13, color: '#1E40AF', lineHeight: 1.6 }}>
+            {lang === 'ar' ? 'كل فواتير العملاء مرتبة حسب الموظف. اضغط على أي فاتورة لعرضها أو مشاركتها.' : 'All client invoices organized by employee. Click any invoice to view or share.'}
+          </div>
+          {accounts.map((acc, idx) => {
+            const empColor = acc.employee.avatar_color || EMP_COLORS[idx % EMP_COLORS.length];
+            return (
+              <div key={acc.employee.id} className="card" style={{ marginBottom: 16, overflow: 'hidden', borderInlineStart: `4px solid ${empColor}` }}>
+                <div style={{ padding: '12px 16px', background: 'var(--bg)', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div className="avatar" style={{ background: empColor, width: 36, height: 36, fontSize: 12 }}>
+                    {acc.employee.name.split(' ').map(w => w[0]).join('').slice(0, 2)}
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 14 }}>{acc.employee.name}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{acc.clients.length} {lang === 'ar' ? 'عميل' : 'clients'}</div>
+                  </div>
+                </div>
+                {acc.clients.length === 0 ? (
+                  <div style={{ padding: 16, textAlign: 'center', color: 'var(--text-light)', fontSize: 13 }}>{lang === 'ar' ? 'لا يوجد عملاء' : 'No clients'}</div>
+                ) : (
+                  <div style={{ padding: 0 }}>
+                    {acc.clients.map(c => (
+                      <div key={c.id} onClick={() => navigate(`/invoice/${c.id}`)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', borderBottom: '1px solid var(--border-light)', cursor: 'pointer', transition: 'background 0.15s' }} onMouseEnter={e => e.currentTarget.style.background = 'var(--primary-lighter, #EFF6FF)'} onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
+                        <FileText size={18} style={{ color: '#2563EB', flexShrink: 0 }} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 600, fontSize: 14 }}>{c.name}</div>
+                          <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.destination || '-'} &middot; {c.service_type || '-'}</div>
+                        </div>
+                        <div style={{ textAlign: 'end', flexShrink: 0 }}>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: '#1E293B', fontFamily: 'system-ui' }}>{formatMoney(c.total_amount, lang)} {lang === 'ar' ? 'ج.م' : 'EGP'}</div>
+                          <div style={{ fontSize: 11, color: c.remaining > 0 ? '#e25b5b' : '#22c55e', fontWeight: 600 }}>
+                            {c.remaining > 0 ? `${lang === 'ar' ? 'متبقي' : 'Left'}: ${formatMoney(c.remaining, lang)}` : (lang === 'ar' ? 'مسدد بالكامل' : 'Fully paid')}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </>
       )}
 

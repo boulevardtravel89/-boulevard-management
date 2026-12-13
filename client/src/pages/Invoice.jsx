@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
-import { ArrowRight, ArrowLeft, Share2, Camera, Download, FileDown } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Share2, Camera, Download, FileDown, User } from 'lucide-react';
 
 const fmt = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n || 0);
 
@@ -217,6 +217,12 @@ export default function Invoice() {
               <div>
                 <div style={{ fontSize: 10, color: '#94A3B8' }}>{lang === 'ar' ? 'الخدمة' : 'Service'}</div>
                 <div style={{ fontSize: 13, fontWeight: 600, color: '#1E293B' }}>{client.service_type}</div>
+              </div>
+            )}
+            {(client.assigned_name || client.created_by_name) && (
+              <div>
+                <div style={{ fontSize: 10, color: '#94A3B8' }}>{lang === 'ar' ? 'الموظف المسؤول' : 'Agent'}</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: '#1E293B' }}>{client.assigned_name || client.created_by_name}</div>
               </div>
             )}
           </div>
