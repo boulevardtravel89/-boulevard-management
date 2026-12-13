@@ -201,7 +201,7 @@ router.get('/owner-summary', authenticate, async (req, res) => {
           service_cost: serviceCostEgp,
           owner_cost: totalCost,
           client_remaining: sellPrice > 0 ? sellPrice - c.client_paid : 0,
-          profit: canCalcProfit ? c.client_paid - totalCost : 0,
+          profit: canCalcProfit ? sellPrice - totalCost : 0,
           can_calc_profit: canCalcProfit,
         };
       });
@@ -350,13 +350,14 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
 
     const monthMap = {};
     for (const c of monthClients) {
-      if (!monthMap[c.month]) monthMap[c.month] = { clients: new Set(), collected: 0, owner_cost: 0 };
+      if (!monthMap[c.month]) monthMap[c.month] = { clients: new Set(), sellTotal: 0, owner_cost: 0 };
       if (monthMap[c.month].clients.has(c.id)) continue;
       monthMap[c.month].clients.add(c.id);
       const paid = c.client_paid || 0;
+      const sellPrice = c.total_amount || 0;
       const serviceCostEgp = priceMap[`${c.destination}|||${c.service_type}`] || serviceOnlyMap[c.service_type] || 0;
-      if (paid > 0 && serviceCostEgp > 0) {
-        monthMap[c.month].collected += paid;
+      if (paid > 0 && serviceCostEgp > 0 && sellPrice > 0) {
+        monthMap[c.month].sellTotal += sellPrice;
         monthMap[c.month].owner_cost += serviceCostEgp + c.extra_costs;
       }
     }
@@ -366,10 +367,10 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
       .map(([month, data]) => ({
         month,
         clients: data.clients.size,
-        revenue: data.collected,
+        revenue: data.sellTotal,
         owner_cost: data.owner_cost,
-        profit: data.collected - data.owner_cost,
-        margin: data.collected > 0 ? Math.round(((data.collected - data.owner_cost) / data.collected) * 100) : 0,
+        profit: data.sellTotal - data.owner_cost,
+        margin: data.sellTotal > 0 ? Math.round(((data.sellTotal - data.owner_cost) / data.sellTotal) * 100) : 0,
       }));
 
     res.json({ months: result });
