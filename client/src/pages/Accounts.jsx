@@ -270,11 +270,10 @@ export default function Accounts() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16 }}>
                 <StatBox label={t('total_clients')} value={ownerData.grandTotals.totalClients} />
-                <StatBox label={lang === 'ar' ? 'إجمالي سعر البيع' : 'Total Sell Price'} value={formatMoney(ownerData.grandTotals.totalServiceCost, lang)} color="#6ee7b7" />
+                <StatBox label={lang === 'ar' ? 'إجمالي المحصّل' : 'Total Collected'} value={formatMoney(ownerData.grandTotals.totalClientPaid, lang)} color="#6ee7b7" />
                 <StatBox label={lang === 'ar' ? 'متبقي على العملاء' : 'Client Remaining'} value={formatMoney(ownerData.grandTotals.totalClientRemaining, lang)} color="#fcd34d" />
                 <StatBox label={t('owner_costs_total')} value={formatMoney(ownerData.grandTotals.totalOwnerCost, lang)} color="#fca5a5" />
                 <StatBox label={t('profit_margin')} value={formatMoney(ownerData.grandTotals.totalProfit, lang)} color={ownerData.grandTotals.totalProfit >= 0 ? '#6ee7b7' : '#fca5a5'} />
-                <StatBox label={lang === 'ar' ? 'نسبة الربح' : 'Profit %'} value={ownerData.grandTotals.totalServiceCost > 0 ? Math.round(((ownerData.grandTotals.totalProfit) / ownerData.grandTotals.totalServiceCost) * 100) + '%' : '0%'} color={ownerData.grandTotals.totalProfit >= 0 ? '#6ee7b7' : '#fca5a5'} />
               </div>
             </div>
           </div>
@@ -293,7 +292,7 @@ export default function Accounts() {
                   <thead><tr style={{ background: 'var(--bg)' }}>
                     <th style={thStyle}>{lang === 'ar' ? 'الشهر' : 'Month'}</th>
                     <th style={thStyle}>{lang === 'ar' ? 'عملاء' : 'Clients'}</th>
-                    <th style={thStyle}>{lang === 'ar' ? 'سعر البيع' : 'Sell Price'}</th>
+                    <th style={thStyle}>{lang === 'ar' ? 'المحصّل' : 'Collected'}</th>
                     <th style={thStyle}>{lang === 'ar' ? 'تكلفتي' : 'My Costs'}</th>
                     <th style={thStyle}>{lang === 'ar' ? 'صافي الربح' : 'Net Profit'}</th>
                     <th style={thStyle}>{lang === 'ar' ? 'نسبة الربح' : 'Margin'}</th>
@@ -344,7 +343,7 @@ export default function Accounts() {
                   </div>
                   {/* Mini summary always visible */}
                   <div style={{ display: 'flex', gap: 16, marginTop: 10, flexWrap: 'wrap' }}>
-                    <MiniStat label={lang === 'ar' ? 'سعر البيع' : 'Sell Price'} value={formatMoney(totals.totalServiceCost, lang)} color="#22c55e" />
+                    <MiniStat label={lang === 'ar' ? 'المحصّل' : 'Collected'} value={formatMoney(totals.totalClientPaid, lang)} color="#22c55e" />
                     <MiniStat label={lang === 'ar' ? 'متبقي' : 'Remaining'} value={formatMoney(totals.totalClientRemaining, lang)} color="#e25b5b" />
                     <MiniStat label={t('owner_costs_total')} value={formatMoney(totals.totalOwnerCost, lang)} color="#f59e0b" />
                     <MiniStat label={t('profit_margin')} value={formatMoney(totals.totalProfit, lang)} color={totals.totalProfit >= 0 ? '#22c55e' : '#e25b5b'} />
@@ -368,11 +367,11 @@ export default function Accounts() {
                         </tr></thead>
                         <tbody>
                           {empGroup.clients.map(c => {
-                            const isPriced = (c.total_amount || 0) > 0;
+                            const hasPaid = c.client_paid > 0;
                             const canCalc = c.can_calc_profit;
-                            const profitPct = canCalc ? Math.round((c.profit / c.total_amount) * 100) : 0;
+                            const profitPct = canCalc && c.client_paid > 0 ? Math.round((c.profit / c.client_paid) * 100) : 0;
                             return (
-                            <tr key={c.id} style={{ borderBottom: '1px solid var(--border-light)', opacity: isPriced ? 1 : 0.6 }}>
+                            <tr key={c.id} style={{ borderBottom: '1px solid var(--border-light)', opacity: hasPaid || (c.total_amount || 0) > 0 ? 1 : 0.6 }}>
                               <td style={tdStyle}><div style={{ fontWeight: 600 }}>{c.name}</div><div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.phone}</div></td>
                               <td style={tdStyle}>
                                 <div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.destination || '-'}</div>
