@@ -441,10 +441,17 @@ async function initDatabase() {
       UPDATE service_prices SET currency = 'EGP', exchange_rate = 1 WHERE currency != 'EGP'
     `);
   } catch(e) { console.error('currency conversion migration:', e.message); }
-  // Convert selling_prices foreign currency to EGP
+  // Convert selling_prices foreign currency to EGP using exchange rates
   try {
+    const rates = { 'AED': 15.30, 'SAR': 13.30, 'BHD': 132.50, 'OMR': 129.80, 'QAR': 13.70, 'USD': 50.00, 'EUR': 55.00 };
+    for (const [cur, rate] of Object.entries(rates)) {
+      await pool.query(
+        `UPDATE selling_prices SET price = ROUND(price * $1), currency = 'EGP' WHERE currency = $2 AND price > 0`,
+        [rate, cur]
+      );
+    }
     await pool.query(`UPDATE selling_prices SET currency = 'EGP' WHERE currency != 'EGP'`);
-  } catch(e) {}
+  } catch(e) { console.error('selling_prices currency conversion:', e.message); }
 
   try {
     await pool.query(`
