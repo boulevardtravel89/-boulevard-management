@@ -21,6 +21,7 @@ import Payments from './pages/Payments';
 import Invoice from './pages/Invoice';
 import SpyChat from './pages/SpyChat';
 import ClientRegistry from './pages/ClientRegistry';
+import PriceList from './pages/PriceList';
 
 function PrivateRoute({ children }) {
   const { user, loading } = useAuth();
@@ -56,6 +57,7 @@ export default function App() {
         <Route path="spy-chat" element={<SpyChat />} />
         <Route path="spy-chat/:employeeId" element={<SpyChat />} />
         <Route path="spy-chat/:employeeId/:otherUserId" element={<SpyChat />} />
+        <Route path="price-list" element={<PriceList />} />
         <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>

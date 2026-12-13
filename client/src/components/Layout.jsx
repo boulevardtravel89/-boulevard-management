@@ -3,7 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings, Download, Inbox, Zap, CalendarCheck, Wallet, Banknote, Eye, Database } from 'lucide-react';
+import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings, Download, Inbox, Zap, CalendarCheck, Wallet, Banknote, Eye, Database, List } from 'lucide-react';
 import { api } from '../utils/api';
 import PullToRefresh from './PullToRefresh';
 import ToastNotification from './ToastNotification';
@@ -85,12 +85,14 @@ export default function Layout() {
       { path: '/payments', label: lang === 'ar' ? 'المدفوعات' : 'Payments', icon: Banknote },
       { path: '/cashier', label: lang === 'ar' ? 'الكاشير' : 'Cashier', icon: Wallet },
       { path: '/content', label: t('content_scheduler'), icon: CalendarCheck },
+      { path: '/price-list', label: lang === 'ar' ? 'قائمة الأسعار' : 'Price List', icon: List },
       { path: '/settings', label: t('settings'), icon: Settings },
     ],
     moderator: [
       { path: '/', label: t('home'), icon: LayoutDashboard },
       { path: '/inbox', label: lang === 'ar' ? 'صندوق الرسائل' : 'Inbox', icon: Inbox },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
+      { path: '/price-list', label: lang === 'ar' ? 'قائمة الأسعار' : 'Price List', icon: List },
       { path: '/settings', label: t('settings'), icon: Settings },
     ],
     sales: [
@@ -100,6 +102,7 @@ export default function Layout() {
       { path: '/followups', label: t('followups'), icon: CalendarClock },
       { path: '/accounts', label: t('accounts'), icon: Calculator },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
+      { path: '/price-list', label: lang === 'ar' ? 'قائمة الأسعار' : 'Price List', icon: List },
       { path: '/settings', label: t('settings'), icon: Settings },
     ],
   };
@@ -117,6 +120,7 @@ export default function Layout() {
     '/payments': lang === 'ar' ? 'المدفوعات' : 'Payments',
     '/cashier': lang === 'ar' ? 'الكاشير' : 'Cashier',
     '/content': t('content_scheduler'),
+    '/price-list': lang === 'ar' ? 'قائمة الأسعار' : 'Price List',
     '/settings': t('settings'),
   };
 
