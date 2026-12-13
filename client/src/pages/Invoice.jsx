@@ -320,7 +320,7 @@ export default function Invoice() {
                   {lang === 'ar' ? 'دفع جزئي' : 'PARTIAL'}
                 </div>
                 <div style={{ fontWeight: 800, fontSize: 9, color: '#DC2626', fontFamily: 'system-ui', marginTop: 1 }}>
-                  {lang === 'ar' ? 'دافع' : 'Paid'}: {fmt(paid)}
+                  {lang === 'ar' ? 'متبقي' : 'Left'}: {fmt(remaining)}
                 </div>
               </div>
             )}
