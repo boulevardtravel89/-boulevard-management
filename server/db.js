@@ -426,6 +426,22 @@ async function initDatabase() {
       );
     `);
   } catch(e) { console.error('selling_prices migration:', e.message); }
+
+  // Convert all foreign currency prices to EGP
+  try {
+    await pool.query(`
+      UPDATE service_prices
+      SET cost_price = ROUND(cost_price * exchange_rate),
+          currency = 'EGP',
+          exchange_rate = 1,
+          updated_at = NOW()
+      WHERE currency != 'EGP' AND exchange_rate > 1 AND cost_price > 0
+    `);
+    await pool.query(`
+      UPDATE service_prices SET currency = 'EGP', exchange_rate = 1 WHERE currency != 'EGP'
+    `);
+  } catch(e) { console.error('currency conversion migration:', e.message); }
+
   try {
     await pool.query(`
       UPDATE clients SET submission_date = (SELECT MIN(p.payment_date) FROM payments p WHERE p.client_id = clients.id)
