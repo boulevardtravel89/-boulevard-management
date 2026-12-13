@@ -169,10 +169,14 @@ router.get('/owner-summary', authenticate, async (req, res) => {
     const servicePrices = await db.all('SELECT country, service_name, cost_price, currency, exchange_rate FROM service_prices');
     const priceMap = {};
     const serviceOnlyMap = {};
+    const countryRateMap = {};
     for (const sp of servicePrices) {
       const egpCost = sp.currency === 'EGP' ? sp.cost_price : sp.cost_price * (sp.exchange_rate || 1);
       priceMap[`${sp.country}|||${sp.service_name}`] = egpCost;
       if (!serviceOnlyMap[sp.service_name]) serviceOnlyMap[sp.service_name] = egpCost;
+      if (sp.currency && sp.currency !== 'EGP' && sp.exchange_rate > 1) {
+        countryRateMap[sp.country] = sp.exchange_rate;
+      }
     }
 
     const byEmployee = [];
@@ -192,16 +196,20 @@ router.get('/owner-summary', authenticate, async (req, res) => {
       const data = unique.map(c => {
         const serviceCostEgp = priceMap[`${c.destination}|||${c.service_type}`] || serviceOnlyMap[c.service_type] || 0;
         const totalCost = serviceCostEgp + c.extra_costs;
-        const sellPrice = c.total_amount || 0;
+        const rawSellPrice = c.total_amount || 0;
+        const rate = countryRateMap[c.destination] || 1;
+        const sellPriceEgp = rawSellPrice * rate;
         const hasPaid = c.client_paid > 0;
         const hasServiceCost = serviceCostEgp > 0;
-        const canCalcProfit = hasPaid && hasServiceCost;
+        const canCalcProfit = hasPaid && hasServiceCost && sellPriceEgp > 0;
         return {
           ...c,
           service_cost: serviceCostEgp,
           owner_cost: totalCost,
-          client_remaining: sellPrice > 0 ? sellPrice - c.client_paid : 0,
-          profit: canCalcProfit ? sellPrice - totalCost : 0,
+          sell_price_egp: sellPriceEgp,
+          exchange_rate: rate,
+          client_remaining: rawSellPrice > 0 ? sellPriceEgp - c.client_paid : 0,
+          profit: canCalcProfit ? sellPriceEgp - totalCost : 0,
           can_calc_profit: canCalcProfit,
         };
       });
@@ -332,10 +340,14 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
     const servicePrices = await db.all('SELECT country, service_name, cost_price, currency, exchange_rate FROM service_prices');
     const priceMap = {};
     const serviceOnlyMap = {};
+    const countryRateMap2 = {};
     for (const sp of servicePrices) {
       const egpCost = sp.currency === 'EGP' ? sp.cost_price : sp.cost_price * (sp.exchange_rate || 1);
       priceMap[`${sp.country}|||${sp.service_name}`] = egpCost;
       if (!serviceOnlyMap[sp.service_name]) serviceOnlyMap[sp.service_name] = egpCost;
+      if (sp.currency && sp.currency !== 'EGP' && sp.exchange_rate > 1) {
+        countryRateMap2[sp.country] = sp.exchange_rate;
+      }
     }
 
     const monthClients = await db.all(`
@@ -354,10 +366,12 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
       if (monthMap[c.month].clients.has(c.id)) continue;
       monthMap[c.month].clients.add(c.id);
       const paid = c.client_paid || 0;
-      const sellPrice = c.total_amount || 0;
+      const rawSellPrice = c.total_amount || 0;
+      const rate = countryRateMap2[c.destination] || 1;
+      const sellPriceEgp = rawSellPrice * rate;
       const serviceCostEgp = priceMap[`${c.destination}|||${c.service_type}`] || serviceOnlyMap[c.service_type] || 0;
-      if (paid > 0 && serviceCostEgp > 0 && sellPrice > 0) {
-        monthMap[c.month].sellTotal += sellPrice;
+      if (paid > 0 && serviceCostEgp > 0 && sellPriceEgp > 0) {
+        monthMap[c.month].sellTotal += sellPriceEgp;
         monthMap[c.month].owner_cost += serviceCostEgp + c.extra_costs;
       }
     }

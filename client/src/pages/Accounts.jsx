@@ -372,7 +372,7 @@ export default function Accounts() {
                             const hasPaid = c.client_paid > 0;
                             const canCalc = c.can_calc_profit;
                             const isPriced = (c.total_amount || 0) > 0;
-                            const profitPct = canCalc && (c.total_amount || 0) > 0 ? Math.round((c.profit / c.total_amount) * 100) : 0;
+                            const profitPct = canCalc && c.sell_price_egp > 0 ? Math.round((c.profit / c.sell_price_egp) * 100) : 0;
                             return (
                             <tr key={c.id} style={{ borderBottom: '1px solid var(--border-light)', opacity: hasPaid || (c.total_amount || 0) > 0 ? 1 : 0.6 }}>
                               <td style={tdStyle}><div style={{ fontWeight: 600 }}>{c.name}</div><div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.phone}</div></td>
@@ -381,7 +381,12 @@ export default function Accounts() {
                                 <div style={{ fontSize: 12, fontWeight: 600 }}>{c.service_type || '-'}</div>
                               </td>
                               <td style={tdStyle}>
-                                {isPriced ? formatMoney(c.total_amount, lang) : <span style={{ fontSize: 11, color: 'var(--text-lighter)' }}>{lang === 'ar' ? 'غير مسعّر' : 'Not priced'}</span>}
+                                {isPriced ? (
+                                  <div>
+                                    <div>{formatMoney(c.sell_price_egp, lang)}</div>
+                                    {c.exchange_rate > 1 && <div style={{ fontSize: 10, color: 'var(--text-lighter)' }}>({formatMoney(c.total_amount, lang)} × {c.exchange_rate})</div>}
+                                  </div>
+                                ) : <span style={{ fontSize: 11, color: 'var(--text-lighter)' }}>{lang === 'ar' ? 'غير مسعّر' : 'Not priced'}</span>}
                               </td>
                               <td style={{ ...tdStyle, color: '#22c55e', fontWeight: 600 }}>{formatMoney(c.client_paid, lang)}</td>
                               <td style={{ ...tdStyle, color: c.service_cost > 0 ? '#D97706' : 'var(--text-lighter)', fontWeight: 600 }}>
