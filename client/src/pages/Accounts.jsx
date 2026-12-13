@@ -369,6 +369,7 @@ export default function Accounts() {
                           {empGroup.clients.map(c => {
                             const hasPaid = c.client_paid > 0;
                             const canCalc = c.can_calc_profit;
+                            const isPriced = (c.total_amount || 0) > 0;
                             const profitPct = canCalc && c.client_paid > 0 ? Math.round((c.profit / c.client_paid) * 100) : 0;
                             return (
                             <tr key={c.id} style={{ borderBottom: '1px solid var(--border-light)', opacity: hasPaid || (c.total_amount || 0) > 0 ? 1 : 0.6 }}>
