@@ -219,7 +219,7 @@ export default function Accounts() {
                       <div style={{ padding: 24, textAlign: 'center', color: 'var(--text-light)', fontSize: 14 }}>{t('no_clients')}</div>
                     ) : (
                       <>
-                        <div style={{ overflowX: 'auto' }}>
+                        <div style={{ overflow: 'auto', maxHeight: '65vh' }}>
                           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
                             <thead><tr style={{ background: 'var(--bg)' }}>
                               <th style={thStyle}>{t('client_name')}</th>
@@ -288,7 +288,7 @@ export default function Accounts() {
                   {lang === 'ar' ? 'الأرباح الشهرية' : 'Monthly Profits'}
                 </h3>
               </div>
-              <div style={{ overflowX: 'auto' }}>
+              <div style={{ overflow: 'auto', maxHeight: '50vh' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
                   <thead><tr style={{ background: 'var(--bg)' }}>
                     <th style={thStyle}>{lang === 'ar' ? 'الشهر' : 'Month'}</th>
@@ -353,7 +353,7 @@ export default function Accounts() {
 
                 {isExpanded && (
                   <div style={{ borderTop: '1px solid var(--border-light)' }}>
-                    <div style={{ overflowX: 'auto' }}>
+                    <div style={{ overflow: 'auto', maxHeight: '65vh' }}>
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
                         <thead><tr style={{ background: 'var(--bg)' }}>
                           <th style={thStyle}>{t('client_name')}</th>
@@ -663,5 +663,5 @@ function Modal({ onClose, title, children, wide }) {
   );
 }
 
-const thStyle = { padding: '10px 12px', textAlign: 'start', fontWeight: 600, fontSize: 13, color: 'var(--text-light)', whiteSpace: 'nowrap' };
+const thStyle = { padding: '10px 12px', textAlign: 'start', fontWeight: 600, fontSize: 13, color: 'var(--text-light)', whiteSpace: 'nowrap', position: 'sticky', top: 0, background: 'var(--bg)', zIndex: 2 };
 const tdStyle = { padding: '10px 12px', whiteSpace: 'nowrap' };
