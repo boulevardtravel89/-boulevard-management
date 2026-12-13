@@ -415,6 +415,19 @@ async function initDatabase() {
   try { await pool.query("ALTER TABLE service_prices ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC NOT NULL DEFAULT 1"); } catch(e) {}
   try {
     await pool.query(`
+      CREATE TABLE IF NOT EXISTS selling_prices (
+        id SERIAL PRIMARY KEY,
+        country TEXT NOT NULL,
+        service_name TEXT NOT NULL,
+        price NUMERIC NOT NULL DEFAULT 0,
+        currency TEXT NOT NULL DEFAULT 'EGP',
+        updated_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE(country, service_name)
+      );
+    `);
+  } catch(e) { console.error('selling_prices migration:', e.message); }
+  try {
+    await pool.query(`
       UPDATE clients SET submission_date = (SELECT MIN(p.payment_date) FROM payments p WHERE p.client_id = clients.id)
       WHERE submission_date IS NULL AND paid_amount > 0
     `);

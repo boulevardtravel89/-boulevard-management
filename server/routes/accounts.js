@@ -453,4 +453,34 @@ router.post('/service-prices/bulk-rate', authenticate, async (req, res) => {
   }
 });
 
+// === Selling Prices (public read, owner write) ===
+
+router.get('/selling-prices', authenticate, async (req, res) => {
+  try {
+    const prices = await db.all('SELECT country, service_name, price, currency FROM selling_prices');
+    res.json({ prices });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/selling-prices', authenticate, async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
+  try {
+    const { country, service_name, price, currency } = req.body;
+    if (!country || !service_name) return res.status(400).json({ error: 'Missing fields' });
+    const result = await db.get(
+      `INSERT INTO selling_prices (country, service_name, price, currency, updated_at)
+       VALUES ($1, $2, $3, $4, NOW())
+       ON CONFLICT (country, service_name)
+       DO UPDATE SET price = $3, currency = $4, updated_at = NOW()
+       RETURNING *`,
+      [country, service_name, parseFloat(price) || 0, currency || 'EGP']
+    );
+    res.json({ price: result });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

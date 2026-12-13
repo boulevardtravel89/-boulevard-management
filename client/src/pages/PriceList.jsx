@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
-import { COUNTRY_SERVICES, COUNTRY_CURRENCIES } from '../utils/constants';
-import { ChevronDown, ChevronUp, Globe, ArrowLeftRight } from 'lucide-react';
-
-const fmt = (n) => new Intl.NumberFormat('en-US').format(n || 0);
+import { useAuth } from '../contexts/AuthContext';
+import { api } from '../utils/api';
+import { COUNTRY_SERVICES, COUNTRY_CURRENCIES, formatMoney } from '../utils/constants';
+import { ChevronDown, ChevronUp, Globe, ArrowLeftRight, Check, Pencil } from 'lucide-react';
 
 const EXCHANGE_RATES = {
   'AED': 15.30,
@@ -15,46 +15,43 @@ const EXCHANGE_RATES = {
   'EUR': 55.00,
 };
 
-const SERVICE_PRICES = {
-  'حجز طيران وفندق|||حجز طيران': { price: 0, note: 'حسب الوجهة' },
-  'حجز طيران وفندق|||حجز فندق': { price: 0, note: 'حسب الفندق' },
-  'حجز طيران وفندق|||حجز طيران + فندق': { price: 0, note: 'حسب الوجهة والفندق' },
-  'الامارات|||سياحة 30 يوم': { price: 1200, currency: 'AED' },
-  'الامارات|||سياحة 60 يوم': { price: 1800, currency: 'AED' },
-  'الامارات|||سياحة 30 يوم متعددة': { price: 1500, currency: 'AED' },
-  'الامارات|||سياحة 60 يوم متعددة': { price: 2200, currency: 'AED' },
-  'السعودية|||تاشيرة سياحة 90 يوم': { price: 800, currency: 'SAR' },
-  'السعودية|||تأشيرة 90 يوم لمقيمي دول الخليج': { price: 600, currency: 'SAR' },
-  'السعودية|||تاشيرة عمرة 14 يوم': { price: 1000, currency: 'SAR' },
-  'السعودية|||تاشيرة عمرة 90 يوم': { price: 1200, currency: 'SAR' },
-  'السعودية|||باكج عمرة 8 ايام': { price: 3500, currency: 'SAR' },
-  'السعودية|||باكج عمرة 15 يوم': { price: 5000, currency: 'SAR' },
-  'البحرين|||سياحة 14 يوم سفرة واحدة': { price: 150, currency: 'BHD' },
-  'البحرين|||سياحة 30 يوم متعددة': { price: 200, currency: 'BHD' },
-  'البحرين|||سياحة 90 يوم متعددة': { price: 300, currency: 'BHD' },
-  'البحرين|||سياحة سنة متعددة': { price: 500, currency: 'BHD' },
-  'عمان|||سياحة 30 يوم': { price: 150, currency: 'OMR' },
-  'عمان|||سياحة 60 يوم': { price: 200, currency: 'OMR' },
-  'عمان|||اقامة 2 سنين': { price: 800, currency: 'OMR' },
-  'قطر|||سياحة 30 يوم': { price: 500, currency: 'QAR' },
-  'قطر|||سياحة 90 يوم': { price: 800, currency: 'QAR' },
-  'ارمينيا|||سياحة 21 يوم': { price: 450, currency: 'USD' },
-  'ارمينيا|||دعوة عمل 21 يوم': { price: 600, currency: 'USD' },
-  'ارمينيا|||دعوة عمل 120 يوم': { price: 900, currency: 'USD' },
-  'ارمينيا|||اقامة سنة من داخل الدولة': { price: 1500, currency: 'USD' },
-  'ارمينيا|||اقامة سنة من خارج الدولة': { price: 2000, currency: 'USD' },
-  'العراق|||سياحة سنة متعددة الدخول': { price: 300, currency: 'USD' },
-  'تركيا|||سياحة (تحت سن 16 وفوق 45)': { price: 350, currency: 'USD' },
-  'تركيا|||اوفلاين': { price: 500, currency: 'USD' },
-  'تركيا|||عقد عمل من السفارة': { price: 1200, currency: 'USD' },
-  'البانيا|||عقد عمل سنة': { price: 2000, currency: 'EUR' },
-  'البانيا|||تصريح دخول 6 شهور': { price: 800, currency: 'EUR' },
-  'بولندا|||عقد عمل سنة': { price: 2500, currency: 'EUR' },
-};
-
 export default function PriceList() {
   const { lang } = useLanguage();
+  const { user } = useAuth();
   const [expanded, setExpanded] = useState(null);
+  const [prices, setPrices] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(null);
+  const [saving, setSaving] = useState(null);
+
+  useEffect(() => { loadPrices(); }, []);
+
+  async function loadPrices() {
+    try {
+      const data = await api.get('/accounts/selling-prices');
+      const map = {};
+      for (const p of data.prices) {
+        map[`${p.country}|||${p.service_name}`] = { price: p.price, currency: p.currency };
+      }
+      setPrices(map);
+    } catch (err) { console.error(err); }
+    setLoading(false);
+  }
+
+  async function savePrice(country, serviceName, price, currency) {
+    const key = `${country}|||${serviceName}`;
+    setSaving(key);
+    try {
+      await api.post('/accounts/selling-prices', { country, service_name: serviceName, price: parseFloat(price) || 0, currency });
+      setPrices(prev => ({ ...prev, [key]: { price: parseFloat(price) || 0, currency } }));
+    } catch (err) { console.error(err); }
+    setSaving(null);
+    setEditing(null);
+  }
+
+  const isOwner = user?.role === 'owner';
+
+  if (loading) return <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-light)' }}>{lang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</div>;
 
   return (
     <div style={{ maxWidth: 700, margin: '0 auto' }}>
@@ -63,6 +60,7 @@ export default function PriceList() {
         <h2 style={{ fontSize: 20, fontWeight: 700 }}>{lang === 'ar' ? 'قائمة الأسعار' : 'Price List'}</h2>
       </div>
 
+      {/* Exchange Rates */}
       <div style={{ padding: '12px 16px', background: 'linear-gradient(135deg, #1E2A3A 0%, #2A3A4E 100%)', borderRadius: 12, marginBottom: 20, color: '#fff' }}>
         <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10, opacity: 0.8, display: 'flex', alignItems: 'center', gap: 6 }}>
           <ArrowLeftRight size={14} />
@@ -73,17 +71,29 @@ export default function PriceList() {
             <div key={code} style={{ background: 'rgba(255,255,255,0.1)', borderRadius: 8, padding: '6px 12px', fontSize: 12 }}>
               <span style={{ fontWeight: 700, color: '#93c5fd' }}>1 {code}</span>
               <span style={{ color: '#94A3B8', margin: '0 4px' }}>=</span>
-              <span style={{ fontWeight: 700, color: '#6ee7b7' }}>{fmt(rate)} {lang === 'ar' ? 'ج.م' : 'EGP'}</span>
+              <span style={{ fontWeight: 700, color: '#6ee7b7' }}>{formatMoney(rate)} {lang === 'ar' ? 'ج.م' : 'EGP'}</span>
             </div>
           ))}
         </div>
       </div>
 
+      {isOwner && (
+        <div style={{ padding: '10px 14px', background: '#FEF3C7', borderRadius: 10, marginBottom: 16, fontSize: 12, color: '#92400E', lineHeight: 1.6 }}>
+          {lang === 'ar' ? 'اضغط على أي سعر لتعديله. الأسعار دي اللي الموظفين بيشوفوها.' : 'Tap any price to edit it. These are the prices employees see.'}
+        </div>
+      )}
+
+      {/* Countries */}
       {COUNTRY_SERVICES.map(cs => {
         const isOpen = expanded === cs.country;
         const foreignCur = COUNTRY_CURRENCIES[cs.country];
-        const curCode = foreignCur?.code;
-        const rate = curCode ? EXCHANGE_RATES[curCode] || 1 : 1;
+        const defaultCur = foreignCur?.code || 'EGP';
+        const rate = EXCHANGE_RATES[defaultCur] || 1;
+
+        const countryPriceCount = cs.services.filter(svc => {
+          const info = prices[`${cs.country}|||${svc}`];
+          return info && info.price > 0;
+        }).length;
 
         return (
           <div key={cs.country} className="card" style={{ marginBottom: 12, overflow: 'hidden' }}>
@@ -100,9 +110,14 @@ export default function PriceList() {
                   <div style={{ fontWeight: 700, fontSize: 15 }}>{cs.country}</div>
                   <div style={{ fontSize: 12, color: 'var(--text-light)' }}>
                     {cs.services.length} {lang === 'ar' ? 'خدمة' : 'services'}
-                    {curCode && curCode !== 'EGP' && (
+                    {countryPriceCount > 0 && (
+                      <span style={{ marginInlineStart: 6, color: '#22c55e', fontWeight: 600 }}>
+                        ({countryPriceCount} {lang === 'ar' ? 'مسعّرة' : 'priced'})
+                      </span>
+                    )}
+                    {defaultCur !== 'EGP' && (
                       <span style={{ marginInlineStart: 8, color: 'var(--primary)', fontWeight: 600 }}>
-                        {curCode} ({fmt(rate)} {lang === 'ar' ? 'ج.م' : 'EGP'})
+                        {defaultCur} = {formatMoney(rate)} {lang === 'ar' ? 'ج.م' : 'EGP'}
                       </span>
                     )}
                   </div>
@@ -115,36 +130,59 @@ export default function PriceList() {
               <div style={{ borderTop: '1px solid var(--border-light)' }}>
                 {cs.services.map((svc, idx) => {
                   const key = `${cs.country}|||${svc}`;
-                  const info = SERVICE_PRICES[key];
-                  const svcCur = info?.currency;
-                  const svcRate = svcCur ? EXCHANGE_RATES[svcCur] || 1 : 1;
+                  const info = prices[key];
                   const hasPrice = info && info.price > 0;
-                  const egpPrice = hasPrice ? info.price * svcRate : 0;
+                  const svcCur = info?.currency || defaultCur;
+                  const svcRate = EXCHANGE_RATES[svcCur] || 1;
+                  const egpPrice = hasPrice ? info.price * (svcCur !== 'EGP' ? svcRate : 1) : 0;
+                  const isEditing = editing === key;
 
                   return (
                     <div key={svc} style={{
                       padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                       borderBottom: idx < cs.services.length - 1 ? '1px solid var(--border-light)' : 'none',
+                      gap: 10,
                     }}>
-                      <div style={{ flex: 1, fontSize: 14, fontWeight: 500 }}>{svc}</div>
-                      <div style={{ textAlign: 'end' }}>
-                        {hasPrice ? (
-                          <>
-                            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--primary)' }}>
-                              {fmt(info.price)} {svcCur || (lang === 'ar' ? 'ج.م' : 'EGP')}
-                            </div>
-                            {svcCur && svcRate > 1 && (
-                              <div style={{ fontSize: 11, color: '#22c55e', fontWeight: 600 }}>
-                                = {fmt(egpPrice)} {lang === 'ar' ? 'ج.م' : 'EGP'}
+                      <div style={{ flex: 1, fontSize: 14, fontWeight: 500, minWidth: 0 }}>{svc}</div>
+
+                      {isEditing ? (
+                        <EditPrice
+                          defaultPrice={info?.price || 0}
+                          currency={svcCur}
+                          onSave={(val) => savePrice(cs.country, svc, val, svcCur !== 'EGP' ? svcCur : defaultCur)}
+                          onCancel={() => setEditing(null)}
+                          saving={saving === key}
+                          lang={lang}
+                          curLabel={svcCur !== 'EGP' ? svcCur : (lang === 'ar' ? 'ج.م' : 'EGP')}
+                        />
+                      ) : (
+                        <div
+                          onClick={isOwner ? (e) => { e.stopPropagation(); setEditing(key); } : undefined}
+                          style={{ textAlign: 'end', cursor: isOwner ? 'pointer' : 'default', minWidth: 80 }}
+                        >
+                          {hasPrice ? (
+                            <>
+                              <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end' }}>
+                                {formatMoney(info.price)} {svcCur !== 'EGP' ? svcCur : (lang === 'ar' ? 'ج.م' : 'EGP')}
+                                {isOwner && <Pencil size={11} style={{ color: 'var(--text-lighter)' }} />}
                               </div>
-                            )}
-                          </>
-                        ) : (
-                          <span style={{ fontSize: 12, color: 'var(--text-lighter)', fontStyle: 'italic' }}>
-                            {info?.note || (lang === 'ar' ? 'حسب الطلب' : 'On request')}
-                          </span>
-                        )}
-                      </div>
+                              {svcCur !== 'EGP' && svcRate > 1 && (
+                                <div style={{ fontSize: 11, color: '#22c55e', fontWeight: 600 }}>
+                                  = {formatMoney(egpPrice)} {lang === 'ar' ? 'ج.م' : 'EGP'}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <span style={{ fontSize: 12, color: 'var(--text-lighter)', display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end' }}>
+                              {isOwner ? (
+                                <><Pencil size={11} /> {lang === 'ar' ? 'حدد السعر' : 'Set price'}</>
+                              ) : (
+                                <>{lang === 'ar' ? 'اسأل المدير' : 'Ask manager'}</>
+                              )}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -153,6 +191,42 @@ export default function PriceList() {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function EditPrice({ defaultPrice, onSave, onCancel, saving, lang, curLabel }) {
+  const [val, setVal] = useState(defaultPrice > 0 ? String(defaultPrice) : '');
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }} onClick={e => e.stopPropagation()}>
+      <input
+        type="text"
+        inputMode="decimal"
+        autoFocus
+        value={val}
+        onChange={e => setVal(e.target.value.replace(/[^0-9.]/g, ''))}
+        placeholder="0"
+        dir="ltr"
+        style={{
+          width: 90, padding: '6px 8px', borderRadius: 8,
+          border: '2px solid var(--primary)', fontSize: 14,
+          textAlign: 'center', fontWeight: 700, outline: 'none',
+        }}
+        onKeyDown={e => { if (e.key === 'Enter') onSave(val); if (e.key === 'Escape') onCancel(); }}
+      />
+      <span style={{ fontSize: 11, color: 'var(--text-light)', fontWeight: 600 }}>{curLabel}</span>
+      <button
+        onClick={() => onSave(val)}
+        disabled={saving}
+        style={{
+          width: 32, height: 32, borderRadius: 8, border: 'none',
+          background: 'var(--primary)', color: '#fff', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          opacity: saving ? 0.5 : 1,
+        }}
+      >
+        <Check size={16} />
+      </button>
     </div>
   );
 }
