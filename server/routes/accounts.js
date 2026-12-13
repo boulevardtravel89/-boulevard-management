@@ -193,18 +193,22 @@ router.get('/owner-summary', authenticate, async (req, res) => {
         const serviceCostEgp = priceMap[`${c.destination}|||${c.service_type}`] || serviceOnlyMap[c.service_type] || 0;
         const totalCost = serviceCostEgp + c.extra_costs;
         const sellPrice = c.total_amount || 0;
-        const isPriced = sellPrice > 0;
+        const hasSellPrice = sellPrice > 0;
+        const hasServiceCost = serviceCostEgp > 0;
+        const canCalcProfit = hasSellPrice && hasServiceCost;
         return {
           ...c,
           service_cost: serviceCostEgp,
           owner_cost: totalCost,
-          client_remaining: sellPrice - c.client_paid,
-          profit: isPriced ? sellPrice - totalCost : 0,
+          client_remaining: hasSellPrice ? sellPrice - c.client_paid : 0,
+          profit: canCalcProfit ? sellPrice - totalCost : 0,
+          can_calc_profit: canCalcProfit,
         };
       });
 
       if (data.length === 0) continue;
 
+      const calculable = data.filter(c => c.can_calc_profit);
       const pricedClients = data.filter(c => (c.total_amount || 0) > 0);
       byEmployee.push({
         employee: emp,
@@ -213,9 +217,11 @@ router.get('/owner-summary', authenticate, async (req, res) => {
           totalServiceCost: pricedClients.reduce((s, c) => s + (c.total_amount || 0), 0),
           totalClientPaid: pricedClients.reduce((s, c) => s + c.client_paid, 0),
           totalClientRemaining: pricedClients.reduce((s, c) => s + c.client_remaining, 0),
-          totalOwnerCost: pricedClients.reduce((s, c) => s + c.owner_cost, 0),
-          totalProfit: pricedClients.reduce((s, c) => s + c.profit, 0),
+          totalOwnerCost: calculable.reduce((s, c) => s + c.owner_cost, 0),
+          totalProfit: calculable.reduce((s, c) => s + c.profit, 0),
           clientCount: data.length,
+          calculableCount: calculable.length,
+          pricedCount: pricedClients.length,
         },
       });
     }
@@ -350,8 +356,8 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
       if (monthMap[c.month].clients.has(c.id)) continue;
       monthMap[c.month].clients.add(c.id);
       const sellPrice = c.total_amount || 0;
-      if (sellPrice > 0) {
-        const serviceCostEgp = priceMap[`${c.destination}|||${c.service_type}`] || serviceOnlyMap[c.service_type] || 0;
+      const serviceCostEgp = priceMap[`${c.destination}|||${c.service_type}`] || serviceOnlyMap[c.service_type] || 0;
+      if (sellPrice > 0 && serviceCostEgp > 0) {
         monthMap[c.month].revenue += sellPrice;
         monthMap[c.month].owner_cost += serviceCostEgp + c.extra_costs;
       }

@@ -369,7 +369,8 @@ export default function Accounts() {
                         <tbody>
                           {empGroup.clients.map(c => {
                             const isPriced = (c.total_amount || 0) > 0;
-                            const profitPct = isPriced ? Math.round((c.profit / c.total_amount) * 100) : 0;
+                            const canCalc = c.can_calc_profit;
+                            const profitPct = canCalc ? Math.round((c.profit / c.total_amount) * 100) : 0;
                             return (
                             <tr key={c.id} style={{ borderBottom: '1px solid var(--border-light)', opacity: isPriced ? 1 : 0.6 }}>
                               <td style={tdStyle}><div style={{ fontWeight: 600 }}>{c.name}</div><div style={{ fontSize: 12, color: 'var(--text-light)' }}>{c.phone}</div></td>
@@ -385,10 +386,10 @@ export default function Accounts() {
                                 {c.service_cost > 0 ? formatMoney(c.service_cost, lang) : <span style={{ fontSize: 11 }}>{lang === 'ar' ? 'غير مسعّر' : 'Not priced'}</span>}
                               </td>
                               <td style={{ ...tdStyle, color: '#f59e0b', fontWeight: 600 }}>{c.extra_costs > 0 ? formatMoney(c.extra_costs, lang) : '0'}</td>
-                              <td style={{ ...tdStyle, fontWeight: 700, color: !isPriced ? 'var(--text-lighter)' : c.profit >= 0 ? '#22c55e' : '#e25b5b' }}>
-                                {isPriced ? formatMoney(c.profit, lang) : '-'}
+                              <td style={{ ...tdStyle, fontWeight: 700, color: !canCalc ? 'var(--text-lighter)' : c.profit >= 0 ? '#22c55e' : '#e25b5b' }}>
+                                {canCalc ? formatMoney(c.profit, lang) : '-'}
                               </td>
-                              <td style={tdStyle}><span style={{ background: !isPriced ? '#f3f4f6' : profitPct >= 0 ? '#dcfce7' : '#fef2f2', color: !isPriced ? '#9ca3af' : profitPct >= 0 ? '#166534' : '#991b1b', padding: '2px 8px', borderRadius: 10, fontWeight: 700, fontSize: 12 }}>{isPriced ? `${profitPct}%` : '-'}</span></td>
+                              <td style={tdStyle}><span style={{ background: !canCalc ? '#f3f4f6' : profitPct >= 0 ? '#dcfce7' : '#fef2f2', color: !canCalc ? '#9ca3af' : profitPct >= 0 ? '#166534' : '#991b1b', padding: '2px 8px', borderRadius: 10, fontWeight: 700, fontSize: 12 }}>{canCalc ? `${profitPct}%` : '-'}</span></td>
                               <td style={tdStyle}>
                                 <div style={{ display: 'flex', gap: 6 }}>
                                   <button className="btn btn-sm" onClick={() => { setCostModal(c); setCostForm({ amount: '', description: '', payment_date: new Date().toISOString().split('T')[0], notes: '' }); }} style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4, background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d', borderRadius: 6, cursor: 'pointer' }}><Plus size={14} /> {t('add_cost')}</button>
