@@ -34,6 +34,7 @@ export default function Invoice() {
 
   async function captureInvoice() {
     if (!invoiceRef.current) return null;
+    await document.fonts.ready;
     const canvas = await html2canvas(invoiceRef.current, {
       scale: 2,
       backgroundColor: '#ffffff',
@@ -171,6 +172,7 @@ export default function Invoice() {
         background: '#ffffff', borderRadius: 16, overflow: 'hidden',
         border: '1px solid #E2E8F0', boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
         fontFamily: "'Cairo', sans-serif",
+        direction: isRTL ? 'rtl' : 'ltr',
       }}>
         {/* Header */}
         <div style={{
@@ -183,7 +185,7 @@ export default function Invoice() {
             <img src="/header-logo.png" alt="بوليڤارد للرحلات - Boulevard Travels" style={{ height: 40, width: 'auto' }} />
           </div>
           <div style={{ textAlign: 'end' }}>
-            <div style={{ fontSize: 10, color: '#64748B', fontWeight: 700, letterSpacing: 1, marginBottom: 2 }}>
+            <div style={{ fontSize: 10, color: '#64748B', fontWeight: 700, marginBottom: 2 }}>
               {lang === 'ar' ? 'إيصال دفع' : 'PAYMENT RECEIPT'}
             </div>
             <div style={{ fontSize: 13, fontWeight: 700, fontFamily: 'system-ui', color: '#E2E8F0' }}>{invoiceNumber}</div>
@@ -193,7 +195,7 @@ export default function Invoice() {
 
         {/* Client Info */}
         <div style={{ padding: '16px 24px', borderBottom: '1px solid #F1F5F9' }}>
-          <div style={{ fontSize: 10, color: '#94A3B8', fontWeight: 700, letterSpacing: 1, marginBottom: 8 }}>
+          <div style={{ fontSize: 10, color: '#94A3B8', fontWeight: 700, marginBottom: 8 }}>
             {lang === 'ar' ? 'بيانات العميل' : 'CLIENT DETAILS'}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 16px' }}>
@@ -222,7 +224,7 @@ export default function Invoice() {
 
         {/* Payment Summary */}
         <div style={{ padding: '16px 24px', borderBottom: '1px solid #F1F5F9' }}>
-          <div style={{ fontSize: 10, color: '#94A3B8', fontWeight: 700, letterSpacing: 1, marginBottom: 10 }}>
+          <div style={{ fontSize: 10, color: '#94A3B8', fontWeight: 700, marginBottom: 10 }}>
             {lang === 'ar' ? 'ملخص الدفع' : 'PAYMENT SUMMARY'}
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px dashed #E2E8F0' }}>
@@ -244,7 +246,7 @@ export default function Invoice() {
         {/* Payment History */}
         {payments.length > 0 && (
           <div style={{ padding: '16px 24px', borderBottom: '1px solid #F1F5F9' }}>
-            <div style={{ fontSize: 10, color: '#94A3B8', fontWeight: 700, letterSpacing: 1, marginBottom: 10 }}>
+            <div style={{ fontSize: 10, color: '#94A3B8', fontWeight: 700, marginBottom: 10 }}>
               {lang === 'ar' ? 'سجل الدفعات' : 'PAYMENT HISTORY'}
             </div>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
@@ -258,8 +260,14 @@ export default function Invoice() {
               </thead>
               <tbody>
                 {payments.map((p, idx) => {
-                  const pDate = new Date(p.payment_date + 'T00:00:00');
-                  const pDateStr = pDate.toLocaleDateString('ar-u-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' });
+                  let pDateStr = '-';
+                  if (p.payment_date) {
+                    const dateVal = typeof p.payment_date === 'string' ? p.payment_date.split('T')[0] : p.payment_date;
+                    const pDate = new Date(dateVal + 'T00:00:00');
+                    if (!isNaN(pDate.getTime())) {
+                      pDateStr = pDate.toLocaleDateString('ar-u-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' });
+                    }
+                  }
                   return (
                     <tr key={p.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
                       <td style={{ padding: '8px 0', color: '#64748B', fontFamily: 'system-ui' }}>{idx + 1}</td>
@@ -302,7 +310,7 @@ export default function Invoice() {
                 transform: 'rotate(5deg)',
                 opacity: 0.85,
               }}>
-                <div style={{ fontWeight: 900, fontSize: 10, color: '#DC2626', letterSpacing: 0.3 }}>
+                <div style={{ fontWeight: 900, fontSize: 10, color: '#DC2626' }}>
                   {lang === 'ar' ? 'دفع جزئي' : 'PARTIAL'}
                 </div>
                 <div style={{ fontWeight: 800, fontSize: 9, color: '#DC2626', fontFamily: 'system-ui', marginTop: 1 }}>
