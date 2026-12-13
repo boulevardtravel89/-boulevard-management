@@ -413,7 +413,7 @@ router.post('/service-prices', authenticate, async (req, res) => {
 
 router.get('/selling-prices', authenticate, async (req, res) => {
   try {
-    const prices = await db.all('SELECT country, service_name, cost_price as price FROM service_prices ORDER BY country, service_name');
+    const prices = await db.all('SELECT country, service_name, price FROM selling_prices ORDER BY country, service_name');
     res.json({ prices });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -426,10 +426,10 @@ router.post('/selling-prices', authenticate, async (req, res) => {
     const { country, service_name, price } = req.body;
     if (!country || !service_name) return res.status(400).json({ error: 'Missing fields' });
     const result = await db.get(
-      `INSERT INTO service_prices (country, service_name, cost_price, currency, exchange_rate, updated_at)
-       VALUES ($1, $2, $3, 'EGP', 1, NOW())
+      `INSERT INTO selling_prices (country, service_name, price, currency, updated_at)
+       VALUES ($1, $2, $3, 'EGP', NOW())
        ON CONFLICT (country, service_name)
-       DO UPDATE SET cost_price = $3, currency = 'EGP', exchange_rate = 1, updated_at = NOW()
+       DO UPDATE SET price = $3, currency = 'EGP', updated_at = NOW()
        RETURNING *`,
       [country, service_name, parseFloat(price) || 0]
     );

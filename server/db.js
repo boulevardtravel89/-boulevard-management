@@ -441,6 +441,10 @@ async function initDatabase() {
       UPDATE service_prices SET currency = 'EGP', exchange_rate = 1 WHERE currency != 'EGP'
     `);
   } catch(e) { console.error('currency conversion migration:', e.message); }
+  // Convert selling_prices foreign currency to EGP
+  try {
+    await pool.query(`UPDATE selling_prices SET currency = 'EGP' WHERE currency != 'EGP'`);
+  } catch(e) {}
 
   try {
     await pool.query(`
