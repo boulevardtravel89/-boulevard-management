@@ -15,8 +15,9 @@ router.get('/today', authenticate, async (req, res) => {
         FROM follow_ups f
         JOIN clients c ON f.client_id = c.id
         JOIN users u ON f.user_id = u.id
-        WHERE f.follow_up_date = CURRENT_DATE
-        ORDER BY f.is_completed ASC, u.name, c.name
+        WHERE (f.follow_up_date <= CURRENT_DATE AND f.is_completed = FALSE)
+           OR (f.follow_up_date = CURRENT_DATE AND f.is_completed = TRUE)
+        ORDER BY f.is_completed ASC, f.follow_up_date ASC, u.name, c.name
       `);
     } else {
       followups = await db.all(`
@@ -24,8 +25,10 @@ router.get('/today', authenticate, async (req, res) => {
           c.status as client_status, c.service_type
         FROM follow_ups f
         JOIN clients c ON f.client_id = c.id
-        WHERE f.user_id = $1 AND f.follow_up_date = CURRENT_DATE
-        ORDER BY f.is_completed ASC, c.name
+        WHERE f.user_id = $1
+          AND ((f.follow_up_date <= CURRENT_DATE AND f.is_completed = FALSE)
+            OR (f.follow_up_date = CURRENT_DATE AND f.is_completed = TRUE))
+        ORDER BY f.is_completed ASC, f.follow_up_date ASC, c.name
       `, [req.user.id]);
     }
     res.json({ followups });

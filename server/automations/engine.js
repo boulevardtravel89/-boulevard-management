@@ -153,7 +153,8 @@ async function runDailySummary(rule) {
   const newClients = await db.get('SELECT COUNT(*) as count FROM clients WHERE created_at >= CURRENT_DATE');
   const payments = await db.get('SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total FROM payments WHERE payment_date = CURRENT_DATE');
   const followupsCompleted = await db.get('SELECT COUNT(*) as count FROM follow_ups WHERE follow_up_date = CURRENT_DATE AND is_completed = TRUE');
-  const followupsPending = await db.get('SELECT COUNT(*) as count FROM follow_ups WHERE follow_up_date = CURRENT_DATE AND is_completed = FALSE');
+  const followupsPending = await db.get('SELECT COUNT(*) as count FROM follow_ups WHERE follow_up_date <= CURRENT_DATE AND is_completed = FALSE');
+  const followupsOverdue = await db.get('SELECT COUNT(*) as count FROM follow_ups WHERE follow_up_date < CURRENT_DATE AND is_completed = FALSE');
   const activeClients = await db.get("SELECT COUNT(*) as count FROM clients WHERE status NOT IN ('completed', 'cancelled', 'lost')");
 
   const ownerIds = await getOwnerIds();
@@ -165,7 +166,7 @@ async function runDailySummary(rule) {
 🆕 عملاء جدد: ${newClients.count}
 💰 مدفوعات اليوم: ${payments.count} (${Math.round(payments.total).toLocaleString('en-US')} ج.م)
 ✅ متابعات مكتملة: ${followupsCompleted.count}
-⏳ متابعات معلقة: ${followupsPending.count}
+⏳ متابعات معلقة: ${followupsPending.count}${parseInt(followupsOverdue.count) > 0 ? ` (${followupsOverdue.count} متأخرة)` : ''}
 👥 عملاء نشطين: ${activeClients.count}`;
 
   await db.run(
@@ -251,10 +252,11 @@ async function runFollowupCompletion(rule) {
   if (alreadyRan) return { action: 'followup_completion', skipped: true, reason: 'already_ran' };
 
   const pending = await db.all(`
-    SELECT f.user_id, u.name as user_name, COUNT(*) as count
+    SELECT f.user_id, u.name as user_name, COUNT(*) as total,
+      SUM(CASE WHEN f.follow_up_date < CURRENT_DATE THEN 1 ELSE 0 END) as overdue
     FROM follow_ups f
     JOIN users u ON f.user_id = u.id
-    WHERE f.follow_up_date = CURRENT_DATE AND f.is_completed = FALSE
+    WHERE f.follow_up_date <= CURRENT_DATE AND f.is_completed = FALSE
     GROUP BY f.user_id, u.name
   `);
 
@@ -262,7 +264,8 @@ async function runFollowupCompletion(rule) {
   let count = 0;
 
   for (const item of pending) {
-    const msg = `⚠️ تذكير: ${item.user_name} لديه ${item.count} متابعات لم تكتمل اليوم`;
+    const overdueText = parseInt(item.overdue) > 0 ? ` (${item.overdue} متأخرة)` : '';
+    const msg = `⚠️ تذكير: ${item.user_name} لديه ${item.total} متابعات معلقة${overdueText}`;
     for (const ownerId of ownerIds) {
       await sendOwnerNotification(ownerId, msg);
     }

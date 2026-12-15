@@ -78,6 +78,8 @@ export default function FollowUps() {
   const todayStr = new Date().toISOString().split('T')[0];
   const Arrow = isRTL ? ChevronLeft : ChevronRight;
   const totalPending = followups.filter(f => !f.is_completed).length;
+  const overdueCount = followups.filter(f => !f.is_completed && f.follow_up_date && f.follow_up_date.split('T')[0] < todayStr).length;
+  const todayCount = totalPending - overdueCount;
 
   return (
     <div>
@@ -123,16 +125,32 @@ export default function FollowUps() {
             <div style={{ fontSize: 22, fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>
               {new Intl.NumberFormat('en-US').format(totalPending)}
               <span style={{ fontSize: 14, fontWeight: 500, opacity: 0.8, marginInlineStart: 6 }}>
-                {lang === 'ar' ? 'متابعة اليوم' : 'follow-ups today'}
+                {lang === 'ar' ? 'متابعة معلقة' : 'pending follow-ups'}
               </span>
             </div>
-            {totalPending !== followups.length && (
-              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>
-                {lang === 'ar'
-                  ? `${new Intl.NumberFormat('en-US').format(followups.length - totalPending)} مكتملة`
-                  : `${new Intl.NumberFormat('en-US').format(followups.length - totalPending)} completed`}
-              </div>
-            )}
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', marginTop: 2, display: 'flex', gap: 12 }}>
+              {overdueCount > 0 && (
+                <span style={{ color: '#ff6b6b' }}>
+                  {lang === 'ar'
+                    ? `${new Intl.NumberFormat('en-US').format(overdueCount)} متأخرة`
+                    : `${new Intl.NumberFormat('en-US').format(overdueCount)} overdue`}
+                </span>
+              )}
+              {todayCount > 0 && (
+                <span>
+                  {lang === 'ar'
+                    ? `${new Intl.NumberFormat('en-US').format(todayCount)} اليوم`
+                    : `${new Intl.NumberFormat('en-US').format(todayCount)} today`}
+                </span>
+              )}
+              {totalPending !== followups.length && (
+                <span>
+                  {lang === 'ar'
+                    ? `${new Intl.NumberFormat('en-US').format(followups.length - totalPending)} مكتملة`
+                    : `${new Intl.NumberFormat('en-US').format(followups.length - totalPending)} completed`}
+                </span>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -267,19 +285,36 @@ export default function FollowUps() {
               <h3>{lang === 'ar' ? 'لا توجد متابعات' : 'No follow-ups'}</h3>
             </div>
           ) : (
-            filteredFollowups.map(f => (
-              <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px', borderBottom: '1px solid var(--border-light)', cursor: 'pointer' }}>
+            filteredFollowups.map(f => {
+              const fDateStr = f.follow_up_date ? f.follow_up_date.split('T')[0] : '';
+              const isOverdue = !f.is_completed && fDateStr < todayStr;
+              return (
+              <div key={f.id} style={{
+                display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px',
+                borderBottom: '1px solid var(--border-light)', cursor: 'pointer',
+                borderInlineStart: isOverdue ? '3px solid #ff4444' : 'none',
+                background: isOverdue ? 'rgba(255, 68, 68, 0.04)' : 'transparent',
+              }}>
                 {f.is_completed ? (
                   <CheckCircle size={22} color="var(--success)" />
-                ) : f.follow_up_date === todayStr ? (
-                  <AlertTriangle size={22} color="var(--warning)" />
+                ) : isOverdue ? (
+                  <AlertTriangle size={22} color="#ff4444" />
                 ) : (
-                  <Clock size={22} color="var(--primary)" />
+                  <AlertTriangle size={22} color="var(--warning)" />
                 )}
                 <div style={{ flex: 1 }} onClick={() => navigate(`/clients/${f.client_id}`)}>
                   <div style={{ fontWeight: 600, fontSize: 14 }}>
                     {f.client_name}
                     {f.client_status && <span className={`status-badge status-${f.client_status}`} style={{ marginInlineStart: 8, fontSize: 11 }}>{getStatusLabel(f.client_status, lang)}</span>}
+                    {isOverdue && (
+                      <span style={{
+                        marginInlineStart: 8, fontSize: 10, fontWeight: 700,
+                        background: '#ff4444', color: '#fff', padding: '2px 6px',
+                        borderRadius: 6, verticalAlign: 'middle',
+                      }}>
+                        {lang === 'ar' ? 'متأخرة' : 'Overdue'}
+                      </span>
+                    )}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-light)', display: 'flex', gap: 12, marginTop: 2, flexWrap: 'wrap' }}>
                     <span dir="ltr">{toEnglishNumerals(f.client_phone)}</span>
@@ -324,7 +359,8 @@ export default function FollowUps() {
                 )}
                 <Arrow size={16} color="var(--text-lighter)" />
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
