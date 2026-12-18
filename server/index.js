@@ -52,7 +52,9 @@ app.use('/api/payments', paymentsRoutes);
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/registry', registryRoutes);
 
-app.get('/api/health', (req, res) => res.json({ ok: true }));
+let dbReady = false;
+
+app.get('/api/health', (req, res) => res.json({ ok: true, db: dbReady }));
 
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, '../client/dist')));
@@ -63,34 +65,35 @@ if (process.env.NODE_ENV === 'production') {
 
 const PORT = process.env.PORT || 3001;
 
-async function startWithRetry(maxRetries = 5) {
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      await db.initDatabase();
-      server.listen(PORT, () => {
-        console.log(`Boulevard Management Server running on port ${PORT}`);
+server.listen(PORT, () => {
+  console.log(`Boulevard Management Server running on port ${PORT}`);
+
+  if (process.env.RENDER_EXTERNAL_URL) {
+    const url = process.env.RENDER_EXTERNAL_URL + '/api/health';
+    setInterval(() => {
+      require('https').get(url, () => {}).on('error', () => {});
+    }, 14 * 60 * 1000);
+  }
+
+  (async function initWithRetry() {
+    for (let attempt = 1; attempt <= 10; attempt++) {
+      try {
+        await db.initDatabase();
+        dbReady = true;
+        console.log('Database initialized successfully');
         startAutomationEngine(io);
         startContentNotifier(io);
-        if (process.env.RENDER_EXTERNAL_URL) {
-          const url = process.env.RENDER_EXTERNAL_URL + '/api/health';
-          setInterval(() => {
-            require('https').get(url, () => {}).on('error', () => {});
-          }, 14 * 60 * 1000);
+        return;
+      } catch (err) {
+        console.error(`Database init attempt ${attempt}/10 failed:`, err.message);
+        if (attempt < 10) {
+          const delay = Math.min(attempt * 2000, 10000);
+          console.log(`Retrying in ${delay / 1000}s...`);
+          await new Promise(r => setTimeout(r, delay));
+        } else {
+          console.error('All database connection attempts failed. Server running without DB.');
         }
-      });
-      return;
-    } catch (err) {
-      console.error(`Database init attempt ${attempt}/${maxRetries} failed:`, err.message);
-      if (attempt < maxRetries) {
-        const delay = attempt * 3000;
-        console.log(`Retrying in ${delay / 1000}s...`);
-        await new Promise(r => setTimeout(r, delay));
-      } else {
-        console.error('All database connection attempts failed, exiting.');
-        process.exit(1);
       }
     }
-  }
-}
-
-startWithRetry();
+  })();
+});
