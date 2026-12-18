@@ -77,6 +77,24 @@ router.get('/summary', authenticate, requireRole('owner'), async (req, res) => {
   }
 });
 
+router.get('/suggestions', authenticate, requireRole('owner'), async (req, res) => {
+  try {
+    const { category } = req.query;
+    let query, params;
+    if (category) {
+      query = `SELECT DISTINCT description FROM cashier_entries WHERE user_id = $1 AND category = $2 AND description IS NOT NULL AND description != '' ORDER BY description`;
+      params = [req.user.id, category];
+    } else {
+      query = `SELECT DISTINCT description FROM cashier_entries WHERE user_id = $1 AND description IS NOT NULL AND description != '' ORDER BY description`;
+      params = [req.user.id];
+    }
+    const rows = await db.all(query, params);
+    res.json({ suggestions: rows.map(r => r.description) });
+  } catch (err) {
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
 router.post('/', authenticate, requireRole('owner'), async (req, res) => {
   try {
     const { type, category, amount, description, entry_date } = req.body;

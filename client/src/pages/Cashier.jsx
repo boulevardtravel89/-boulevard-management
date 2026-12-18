@@ -58,7 +58,12 @@ export default function Cashier() {
   const [desc, setDesc] = useState('');
   const [saving, setSaving] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [filteredSuggestions, setFilteredSuggestions] = useState([]);
   const amountRef = useRef(null);
+  const descRef = useRef(null);
+  const suggestionsRef = useRef(null);
 
   useEffect(() => {
     document.body.classList.add('cashier-open');
@@ -66,6 +71,43 @@ export default function Cashier() {
   }, []);
 
   useEffect(() => { loadData(); }, [month]);
+
+  useEffect(() => {
+    if (selectedCat) {
+      api.get(`/cashier/suggestions?category=${selectedCat}`).then(r => setSuggestions(r.suggestions || [])).catch(() => {});
+    } else {
+      setSuggestions([]);
+    }
+    setShowSuggestions(false);
+  }, [selectedCat]);
+
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (suggestionsRef.current && !suggestionsRef.current.contains(e.target) &&
+          descRef.current && !descRef.current.contains(e.target)) {
+        setShowSuggestions(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
+    return () => { document.removeEventListener('mousedown', handleClickOutside); document.removeEventListener('touchstart', handleClickOutside); };
+  }, []);
+
+  function handleDescChange(val) {
+    setDesc(val);
+    if (val.trim() && suggestions.length > 0) {
+      const filtered = suggestions.filter(s => s.includes(val.trim()));
+      setFilteredSuggestions(filtered);
+      setShowSuggestions(filtered.length > 0);
+    } else {
+      setShowSuggestions(false);
+    }
+  }
+
+  function pickSuggestion(s) {
+    setDesc(s);
+    setShowSuggestions(false);
+  }
 
   async function loadData() {
     setLoading(true);
@@ -84,6 +126,7 @@ export default function Cashier() {
     if (!selectedCat || !amount || parseFloat(amount) <= 0) return;
     setSaving(true);
     try {
+      const savedDesc = desc;
       await api.post('/cashier', {
         type: tab,
         category: selectedCat,
@@ -91,9 +134,11 @@ export default function Cashier() {
         description: desc || null,
         entry_date: new Date().toISOString().split('T')[0],
       });
+      if (savedDesc && !suggestions.includes(savedDesc)) setSuggestions(prev => [...prev, savedDesc].sort());
       setSelectedCat(null);
       setAmount('');
       setDesc('');
+      setShowSuggestions(false);
       await loadData();
     } catch (err) { console.error(err); }
     setSaving(false);
@@ -348,17 +393,46 @@ export default function Cashier() {
                 {lang === 'ar' ? 'ج.م' : 'EGP'}
               </span>
             </div>
-            <input
-              type="text"
-              value={desc}
-              onChange={e => setDesc(e.target.value)}
-              placeholder={lang === 'ar' ? 'وصف' : 'Note'}
-              style={{
-                flex: 0.7, padding: '10px', borderRadius: 10,
-                border: '1px solid var(--border-light)', background: 'var(--card-bg)',
-                fontSize: 12, color: 'var(--text)', outline: 'none', boxSizing: 'border-box',
-              }}
-            />
+            <div style={{ flex: 0.7, position: 'relative' }}>
+              <input
+                ref={descRef}
+                type="text"
+                value={desc}
+                onChange={e => handleDescChange(e.target.value)}
+                onFocus={() => { if (desc.trim() && filteredSuggestions.length > 0) setShowSuggestions(true); }}
+                placeholder={lang === 'ar' ? 'وصف' : 'Note'}
+                autoComplete="off"
+                style={{
+                  width: '100%', padding: '10px', borderRadius: 10,
+                  border: '1px solid var(--border-light)', background: 'var(--card-bg)',
+                  fontSize: 12, color: 'var(--text)', outline: 'none', boxSizing: 'border-box',
+                }}
+              />
+              {showSuggestions && filteredSuggestions.length > 0 && (
+                <div ref={suggestionsRef} style={{
+                  position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 100,
+                  background: 'var(--card-bg)', border: '1px solid var(--border-light)',
+                  borderRadius: 10, marginTop: 4, maxHeight: 150, overflowY: 'auto',
+                  boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
+                }}>
+                  {filteredSuggestions.map((s, i) => (
+                    <div
+                      key={i}
+                      onClick={() => pickSuggestion(s)}
+                      style={{
+                        padding: '9px 12px', fontSize: 12, fontWeight: 500,
+                        color: 'var(--text)', cursor: 'pointer',
+                        borderBottom: i < filteredSuggestions.length - 1 ? '1px solid var(--border-light)' : 'none',
+                      }}
+                      onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-hover, rgba(0,0,0,0.04))'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                    >
+                      {s}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             <button
               onClick={editingEntry ? handleUpdate : handleSave}
               disabled={saving || !amount}
