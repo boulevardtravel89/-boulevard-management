@@ -63,19 +63,34 @@ if (process.env.NODE_ENV === 'production') {
 
 const PORT = process.env.PORT || 3001;
 
-db.initDatabase().then(() => {
-  server.listen(PORT, () => {
-    console.log(`Boulevard Management Server running on port ${PORT}`);
-    startAutomationEngine(io);
-    startContentNotifier(io);
-    if (process.env.RENDER_EXTERNAL_URL) {
-      const url = process.env.RENDER_EXTERNAL_URL + '/api/health';
-      setInterval(() => {
-        require('https').get(url, () => {}).on('error', () => {});
-      }, 14 * 60 * 1000);
+async function startWithRetry(maxRetries = 5) {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      await db.initDatabase();
+      server.listen(PORT, () => {
+        console.log(`Boulevard Management Server running on port ${PORT}`);
+        startAutomationEngine(io);
+        startContentNotifier(io);
+        if (process.env.RENDER_EXTERNAL_URL) {
+          const url = process.env.RENDER_EXTERNAL_URL + '/api/health';
+          setInterval(() => {
+            require('https').get(url, () => {}).on('error', () => {});
+          }, 14 * 60 * 1000);
+        }
+      });
+      return;
+    } catch (err) {
+      console.error(`Database init attempt ${attempt}/${maxRetries} failed:`, err.message);
+      if (attempt < maxRetries) {
+        const delay = attempt * 3000;
+        console.log(`Retrying in ${delay / 1000}s...`);
+        await new Promise(r => setTimeout(r, delay));
+      } else {
+        console.error('All database connection attempts failed, exiting.');
+        process.exit(1);
+      }
     }
-  });
-}).catch(err => {
-  console.error('Failed to initialize database:', err);
-  process.exit(1);
-});
+  }
+}
+
+startWithRetry();
