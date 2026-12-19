@@ -11,7 +11,7 @@ if (!process.env.DATABASE_URL) {
 let pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
-  connectionTimeoutMillis: 15000,
+  connectionTimeoutMillis: 8000,
   idleTimeoutMillis: 60000,
   max: 10,
 });
@@ -52,7 +52,7 @@ const db = {
     pool = new pg.Pool({
       connectionString: newUrl,
       ssl: { rejectUnauthorized: false },
-      connectionTimeoutMillis: 15000,
+      connectionTimeoutMillis: 8000,
       idleTimeoutMillis: 60000,
       max: 10,
     });
