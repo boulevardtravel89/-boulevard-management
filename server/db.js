@@ -59,6 +59,7 @@ const db = {
     pool.on('error', (err) => {
       console.error('Database pool error:', err.message);
     });
+    db.pool = pool;
     oldPool.end().catch(() => {});
   }
 };
