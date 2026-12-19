@@ -58,13 +58,14 @@ app.use('/api/registry', registryRoutes);
 let dbReady = false;
 let lastDbError = null;
 
+let activeDbHost = 'none';
 app.get('/api/health', async (req, res) => {
   const dbUrl = process.env.DATABASE_URL;
   const hasDbUrl = !!dbUrl;
   const dbHost = dbUrl ? dbUrl.replace(/^.*@/, '').replace(/\/.*$/, '').replace(/:.*$/, '') : 'none';
   const fbUrl = process.env.FALLBACK_DATABASE_URL;
   const fbHost = fbUrl ? fbUrl.replace(/^.*@/, '').replace(/\/.*$/, '').replace(/:.*$/, '') : 'none';
-  res.json({ ok: true, db: dbReady, dbStatus: dbReady ? 'connected' : 'not_initialized', hasDbUrl, dbHost, fallbackHost: fbHost, lastDbError });
+  res.json({ ok: true, db: dbReady, dbStatus: dbReady ? 'connected' : 'not_initialized', activeDbHost, hasDbUrl, dbHost, fallbackHost: fbHost, lastDbError });
 });
 
 app.get('/api/db-diag', async (req, res) => {
@@ -241,6 +242,7 @@ server.listen(PORT, () => {
       await db.initDatabase();
       dbReady = true;
       lastDbError = null;
+      activeDbHost = host;
       console.log(`DB CONNECTED via ${label} (${host})`);
       startAutomationEngine(io);
       startContentNotifier(io);
@@ -257,7 +259,8 @@ server.listen(PORT, () => {
       try {
         await db.initDatabase();
         dbReady = true;
-        console.log('Database initialized successfully');
+        activeDbHost = (process.env.DATABASE_URL || '').replace(/^.*@/, '').replace(/\/.*$/, '').replace(/:.*$/, '');
+        console.log('Database initialized successfully via primary');
         startAutomationEngine(io);
         startContentNotifier(io);
         return;
