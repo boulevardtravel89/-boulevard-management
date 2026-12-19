@@ -4,25 +4,48 @@ const bcrypt = require('bcryptjs');
 pg.types.setTypeParser(20, parseInt);
 pg.types.setTypeParser(1700, parseFloat);
 
+if (!process.env.DATABASE_URL) {
+  console.error('FATAL: DATABASE_URL environment variable is not set!');
+}
+
 const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
-  connectionTimeoutMillis: 10000,
-  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 15000,
+  idleTimeoutMillis: 60000,
   max: 10,
+});
+
+pool.on('error', (err) => {
+  console.error('Database pool error:', err.message);
 });
 
 const db = {
   async get(text, params = []) {
-    const result = await pool.query(text, params);
-    return result.rows[0] || null;
+    try {
+      const result = await pool.query(text, params);
+      return result.rows[0] || null;
+    } catch (err) {
+      console.error('DB query error:', err.message, 'Query:', text.substring(0, 80));
+      throw err;
+    }
   },
   async all(text, params = []) {
-    const result = await pool.query(text, params);
-    return result.rows;
+    try {
+      const result = await pool.query(text, params);
+      return result.rows;
+    } catch (err) {
+      console.error('DB query error:', err.message, 'Query:', text.substring(0, 80));
+      throw err;
+    }
   },
   async run(text, params = []) {
-    return pool.query(text, params);
+    try {
+      return await pool.query(text, params);
+    } catch (err) {
+      console.error('DB query error:', err.message, 'Query:', text.substring(0, 80));
+      throw err;
+    }
   }
 };
 

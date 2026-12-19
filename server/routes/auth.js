@@ -36,7 +36,11 @@ router.post('/login', async (req, res) => {
     const { password: _, ...userWithoutPassword } = user;
     res.json({ token, user: userWithoutPassword });
   } catch (err) {
-    res.status(500).json({ error: 'خطأ في الخادم' });
+    console.error('Login error:', err.message, err.code);
+    const msg = err.code === 'ECONNREFUSED' || err.code === 'ETIMEDOUT' || err.code === '57P01'
+      ? 'جاري تشغيل قاعدة البيانات، حاول مرة أخرى بعد ثواني'
+      : 'خطأ في الخادم';
+    res.status(500).json({ error: msg });
   }
 });
 

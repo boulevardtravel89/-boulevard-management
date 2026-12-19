@@ -54,7 +54,21 @@ app.use('/api/registry', registryRoutes);
 
 let dbReady = false;
 
-app.get('/api/health', (req, res) => res.json({ ok: true, db: dbReady }));
+app.get('/api/health', async (req, res) => {
+  let dbStatus = 'not_initialized';
+  if (dbReady) {
+    try {
+      await db.get('SELECT 1');
+      dbStatus = 'connected';
+    } catch (e) {
+      dbStatus = 'error: ' + e.message;
+    }
+  }
+  const dbUrl = process.env.DATABASE_URL;
+  const hasDbUrl = !!dbUrl;
+  const dbHost = dbUrl ? dbUrl.replace(/^.*@/, '').replace(/\/.*$/, '').replace(/:.*$/, '') : 'none';
+  res.json({ ok: true, db: dbReady, dbStatus, hasDbUrl, dbHost });
+});
 
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, '../client/dist')));
