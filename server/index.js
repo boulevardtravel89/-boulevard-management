@@ -77,17 +77,32 @@ app.get('/api/db-retry', async (req, res) => {
   } catch (err) {
     lastDbError = err.message;
   }
-  if (process.env.FALLBACK_DATABASE_URL) {
+  const fbUrl = process.env.FALLBACK_DATABASE_URL;
+  if (fbUrl) {
+    const urlsToTry = [fbUrl];
     try {
-      db.switchPool(process.env.FALLBACK_DATABASE_URL);
-      await db.initDatabase();
-      dbReady = true;
-      lastDbError = null;
-      startAutomationEngine(io);
-      startContentNotifier(io);
-      return res.json({ status: 'connected_via_fallback' });
-    } catch (err) {
-      lastDbError = err.message;
+      const parsed = new URL(fbUrl);
+      if (parsed.username.startsWith('postgres.') && parsed.hostname.includes('supabase')) {
+        const ref = parsed.username.replace('postgres.', '');
+        urlsToTry.push(`postgresql://postgres:${parsed.password}@db.${ref}.supabase.co:5432/postgres`);
+      }
+      if (parsed.hostname.startsWith('db.') && parsed.hostname.includes('supabase')) {
+        const ref = parsed.hostname.replace('db.', '').replace('.supabase.co', '');
+        urlsToTry.push(`postgresql://postgres.${ref}:${parsed.password}@aws-0-ca-central-1.pooler.supabase.com:6543/postgres`);
+      }
+    } catch (e) {}
+    for (const url of urlsToTry) {
+      try {
+        db.switchPool(url);
+        await db.initDatabase();
+        dbReady = true;
+        lastDbError = null;
+        startAutomationEngine(io);
+        startContentNotifier(io);
+        return res.json({ status: 'connected_via_fallback' });
+      } catch (err) {
+        lastDbError = err.message;
+      }
     }
   }
   res.json({ status: 'failed', error: lastDbError });
@@ -140,18 +155,38 @@ server.listen(PORT, () => {
       }
     }
     console.error('Primary DB failed after 3 attempts. Trying FALLBACK_DATABASE_URL...');
-    if (process.env.FALLBACK_DATABASE_URL) {
+    const fbUrl = process.env.FALLBACK_DATABASE_URL;
+    if (fbUrl) {
+      const urlsToTry = [fbUrl];
       try {
-        db.switchPool(process.env.FALLBACK_DATABASE_URL);
-        await db.initDatabase();
-        dbReady = true;
-        lastDbError = null;
-        console.log('Connected to FALLBACK database successfully');
-        startAutomationEngine(io);
-        startContentNotifier(io);
-      } catch (err) {
-        lastDbError = err.message;
-        console.error('Fallback DB also failed:', err.message);
+        const parsed = new URL(fbUrl);
+        if (parsed.username.startsWith('postgres.') && parsed.hostname.includes('supabase')) {
+          const ref = parsed.username.replace('postgres.', '');
+          const directUrl = `postgresql://postgres:${parsed.password}@db.${ref}.supabase.co:5432/postgres`;
+          urlsToTry.push(directUrl);
+        }
+        if (parsed.hostname.startsWith('db.') && parsed.hostname.includes('supabase')) {
+          const ref = parsed.hostname.replace('db.', '').replace('.supabase.co', '');
+          const poolerUrl = `postgresql://postgres.${ref}:${parsed.password}@aws-0-ca-central-1.pooler.supabase.com:6543/postgres`;
+          urlsToTry.push(poolerUrl);
+        }
+      } catch (e) {}
+      for (const url of urlsToTry) {
+        const host = url.replace(/^.*@/, '').replace(/\/.*$/, '');
+        console.log(`Trying fallback: ${host}...`);
+        try {
+          db.switchPool(url);
+          await db.initDatabase();
+          dbReady = true;
+          lastDbError = null;
+          console.log('Connected to FALLBACK database successfully via', host);
+          startAutomationEngine(io);
+          startContentNotifier(io);
+          break;
+        } catch (err) {
+          lastDbError = err.message;
+          console.error(`Fallback ${host} failed:`, err.message);
+        }
       }
     } else {
       console.error('No FALLBACK_DATABASE_URL set. Server running without DB.');
