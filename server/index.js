@@ -68,20 +68,27 @@ app.get('/api/health', async (req, res) => {
 });
 
 app.get('/api/db-diag', async (req, res) => {
+  const pg = require('pg');
   const fbUrl = process.env.FALLBACK_DATABASE_URL;
   const primaryUrl = process.env.DATABASE_URL;
   const results = [];
-  if (primaryUrl) {
-    const host = primaryUrl.replace(/^.*@/, '').replace(/\/.*$/, '').replace(/:.*$/, '');
+
+  async function testUrl(name, url) {
+    const host = url.replace(/^.*@/, '').replace(/\/.*$/, '');
+    const tmpPool = new pg.Pool({ connectionString: url, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 6000, max: 1 });
     try {
-      db.switchPool(primaryUrl);
-      await db.pool.query('SELECT 1');
-      results.push({ name: 'primary', host, status: 'OK' });
-      return res.json({ connected: 'primary', host, results });
+      await tmpPool.query('SELECT 1');
+      results.push({ name, host, status: 'OK' });
+      tmpPool.end().catch(() => {});
+      return true;
     } catch (err) {
-      results.push({ name: 'primary', host, error: err.message, code: err.code });
+      results.push({ name, host, error: err.message, code: err.code });
+      tmpPool.end().catch(() => {});
+      return false;
     }
   }
+
+  if (primaryUrl) await testUrl('primary', primaryUrl);
   if (!fbUrl) return res.json({ error: 'no FALLBACK_DATABASE_URL', results });
   let ref = null;
   try {
@@ -93,48 +100,28 @@ app.get('/api/db-diag', async (req, res) => {
       const rawPass = fbUrl.match(/:([^@]+)@/)?.[1]?.split(':').pop() || encodedPass;
       for (let cluster = 0; cluster <= 9; cluster++) {
         const host = `aws-${cluster}-ca-central-1.pooler.supabase.com:6543`;
-        const urlRaw = `postgresql://postgres.${ref}:${rawPass}@${host}/postgres`;
-        try {
-          db.switchPool(urlRaw);
-          await db.pool.query('SELECT 1');
-          results.push({ name: `pooler-ca-c${cluster}`, host, status: 'OK' });
-          if (primaryUrl) db.switchPool(primaryUrl);
+        if (await testUrl(`pooler-ca-c${cluster}`, `postgresql://postgres.${ref}:${rawPass}@${host}/postgres`))
           return res.json({ connected: `pooler-ca-c${cluster}`, host, ref, results });
-        } catch (err) {
-          results.push({ name: `pooler-ca-c${cluster}`, host, error: err.message, code: err.code });
-          if (err.code === '28P01' && rawPass !== encodedPass) {
-            const urlEnc = `postgresql://postgres.${ref}:${encodedPass}@${host}/postgres`;
-            try {
-              db.switchPool(urlEnc);
-              await db.pool.query('SELECT 1');
-              results.push({ name: `pooler-ca-c${cluster}-enc`, host, status: 'OK' });
-              if (primaryUrl) db.switchPool(primaryUrl);
-              return res.json({ connected: `pooler-ca-c${cluster}-enc`, host, ref, results });
-            } catch (err2) {
-              results.push({ name: `pooler-ca-c${cluster}-enc`, host, error: err2.message, code: err2.code });
-            }
-          }
-        }
-      }
-      const directUrl = `postgresql://postgres:${encodedPass}@db.${ref}.supabase.co:5432/postgres`;
-      try {
-        db.switchPool(directUrl);
-        await db.pool.query('SELECT 1');
-        results.push({ name: 'direct', host: `db.${ref}.supabase.co`, status: 'OK' });
-        return res.json({ connected: 'direct', ref, results });
-      } catch (err) {
-        results.push({ name: 'direct', host: `db.${ref}.supabase.co`, error: err.message, code: err.code });
+        if (results[results.length-1].code === 'ENOTFOUND') break;
       }
     }
   } catch (e) {
     results.push({ error: e.message });
   }
-  if (primaryUrl) db.switchPool(primaryUrl);
-  res.json({ ref, results });
+  res.json({ ref, dbReady, results });
 });
 
 app.get('/api/db-retry', async (req, res) => {
-  if (dbReady) return res.json({ status: 'already_connected' });
+  if (dbReady) {
+    try {
+      await db.pool.query('SELECT 1');
+      return res.json({ status: 'already_connected' });
+    } catch (err) {
+      dbReady = false;
+      lastDbError = err.message;
+      console.error('[db-retry] Pool broken, reconnecting...', err.message);
+    }
+  }
   try {
     db.switchPool(process.env.DATABASE_URL);
     await db.initDatabase();
