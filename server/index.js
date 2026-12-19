@@ -54,6 +54,7 @@ app.use('/api/invoices', invoiceRoutes);
 app.use('/api/registry', registryRoutes);
 
 let dbReady = false;
+let lastDbError = null;
 
 app.get('/api/health', async (req, res) => {
   let dbStatus = 'not_initialized';
@@ -68,7 +69,24 @@ app.get('/api/health', async (req, res) => {
   const dbUrl = process.env.DATABASE_URL;
   const hasDbUrl = !!dbUrl;
   const dbHost = dbUrl ? dbUrl.replace(/^.*@/, '').replace(/\/.*$/, '').replace(/:.*$/, '') : 'none';
-  res.json({ ok: true, db: dbReady, dbStatus, hasDbUrl, dbHost });
+  res.json({ ok: true, db: dbReady, dbStatus, hasDbUrl, dbHost, lastDbError });
+});
+
+app.get('/api/db-retry', async (req, res) => {
+  if (dbReady) return res.json({ status: 'already_connected' });
+  try {
+    await db.initDatabase();
+    dbReady = true;
+    lastDbError = null;
+    const { startAutomationEngine } = require('./automations/engine');
+    const io = req.app.get('io');
+    startAutomationEngine(io);
+    startContentNotifier(io);
+    res.json({ status: 'connected_now' });
+  } catch (err) {
+    lastDbError = err.message;
+    res.json({ status: 'failed', error: err.message });
+  }
 });
 
 app.use('/api', (req, res, next) => {
@@ -108,6 +126,7 @@ server.listen(PORT, () => {
         startContentNotifier(io);
         return;
       } catch (err) {
+        lastDbError = err.message;
         console.error(`Database init attempt ${attempt}/10 failed:`, err.message);
         if (attempt < 10) {
           const delay = Math.min(attempt * 2000, 10000);
