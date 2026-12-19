@@ -90,17 +90,17 @@ app.get('/api/db-diag', async (req, res) => {
     if (parsed.username.startsWith('postgres.')) ref = parsed.username.replace('postgres.', '');
     else if (parsed.hostname.startsWith('db.') && parsed.hostname.includes('supabase')) ref = parsed.hostname.replace('db.', '').replace('.supabase.co', '');
     if (ref) {
-      const regions = ['ca-central-1', 'us-east-1', 'us-east-2', 'us-west-1', 'us-west-2', 'eu-central-1'];
-      for (const region of regions) {
-        const url = `postgresql://postgres.${ref}:${encodedPass}@aws-0-${region}.pooler.supabase.com:6543/postgres`;
-        const host = `aws-0-${region}.pooler.supabase.com:6543`;
+      for (let cluster = 0; cluster <= 9; cluster++) {
+        const url = `postgresql://postgres.${ref}:${encodedPass}@aws-${cluster}-ca-central-1.pooler.supabase.com:6543/postgres`;
+        const host = `aws-${cluster}-ca-central-1.pooler.supabase.com:6543`;
         try {
           db.switchPool(url);
           await db.pool.query('SELECT 1');
-          results.push({ name: `pooler-${region}`, host, status: 'OK' });
-          return res.json({ connected: `pooler-${region}`, host, ref, results });
+          results.push({ name: `pooler-ca-c${cluster}`, host, status: 'OK' });
+          if (primaryUrl) db.switchPool(primaryUrl);
+          return res.json({ connected: `pooler-ca-c${cluster}`, host, ref, results });
         } catch (err) {
-          results.push({ name: `pooler-${region}`, host, error: err.message, code: err.code });
+          results.push({ name: `pooler-ca-c${cluster}`, host, error: err.message, code: err.code });
         }
       }
       const directUrl = `postgresql://postgres:${encodedPass}@db.${ref}.supabase.co:5432/postgres`;
@@ -142,9 +142,8 @@ app.get('/api/db-retry', async (req, res) => {
     if (parsed.username.startsWith('postgres.')) ref = parsed.username.replace('postgres.', '');
     else if (parsed.hostname.startsWith('db.') && parsed.hostname.includes('supabase')) ref = parsed.hostname.replace('db.', '').replace('.supabase.co', '');
     if (ref) {
-      const regions = ['ca-central-1', 'us-east-1', 'us-east-2', 'us-west-1', 'us-west-2', 'eu-central-1'];
-      for (const region of regions) {
-        const url = `postgresql://postgres.${ref}:${encodedPass}@aws-0-${region}.pooler.supabase.com:6543/postgres`;
+      for (let cluster = 0; cluster <= 9; cluster++) {
+        const url = `postgresql://postgres.${ref}:${encodedPass}@aws-${cluster}-ca-central-1.pooler.supabase.com:6543/postgres`;
         try {
           db.switchPool(url);
           await db.initDatabase();
@@ -152,22 +151,10 @@ app.get('/api/db-retry', async (req, res) => {
           lastDbError = null;
           startAutomationEngine(io);
           startContentNotifier(io);
-          return res.json({ status: `connected_pooler_${region}` });
+          return res.json({ status: `connected_pooler_ca_c${cluster}` });
         } catch (err) {
           lastDbError = err.message;
         }
-      }
-      try {
-        const directUrl = `postgresql://postgres:${encodedPass}@db.${ref}.supabase.co:5432/postgres`;
-        db.switchPool(directUrl);
-        await db.initDatabase();
-        dbReady = true;
-        lastDbError = null;
-        startAutomationEngine(io);
-        startContentNotifier(io);
-        return res.json({ status: 'connected_direct' });
-      } catch (err) {
-        lastDbError = err.message;
       }
     } else {
       try {
@@ -216,20 +203,17 @@ server.listen(PORT, () => {
   }
 
   function buildSupabaseUrls(ref, encodedPass) {
-    const regions = [
-      'ca-central-1', 'us-east-1', 'us-east-2', 'us-west-1', 'us-west-2',
-      'eu-west-1', 'eu-west-2', 'eu-central-1',
-      'ap-southeast-1', 'ap-northeast-1', 'ap-south-1', 'ap-southeast-2',
-      'sa-east-1'
-    ];
     const urls = [];
-    for (const region of regions) {
-      urls.push({ name: `pooler-tx-${region}`, url: `postgresql://postgres.${ref}:${encodedPass}@aws-0-${region}.pooler.supabase.com:6543/postgres` });
-      urls.push({ name: `pooler-sess-${region}`, url: `postgresql://postgres.${ref}:${encodedPass}@aws-0-${region}.pooler.supabase.com:5432/postgres` });
+    for (let cluster = 0; cluster <= 9; cluster++) {
+      urls.push({ name: `pooler-tx-ca-c${cluster}`, url: `postgresql://postgres.${ref}:${encodedPass}@aws-${cluster}-ca-central-1.pooler.supabase.com:6543/postgres` });
+    }
+    const otherRegions = ['us-east-1', 'us-east-2', 'us-west-1', 'us-west-2', 'eu-central-1'];
+    for (const region of otherRegions) {
+      for (let cluster = 0; cluster <= 2; cluster++) {
+        urls.push({ name: `pooler-tx-${region}-c${cluster}`, url: `postgresql://postgres.${ref}:${encodedPass}@aws-${cluster}-${region}.pooler.supabase.com:6543/postgres` });
+      }
     }
     urls.push({ name: 'direct', url: `postgresql://postgres:${encodedPass}@db.${ref}.supabase.co:5432/postgres` });
-    urls.push({ name: 'project-pooler-tx', url: `postgresql://postgres.${ref}:${encodedPass}@${ref}.pooler.supabase.com:6543/postgres` });
-    urls.push({ name: 'project-pooler-sess', url: `postgresql://postgres.${ref}:${encodedPass}@${ref}.pooler.supabase.com:5432/postgres` });
     return urls;
   }
 
@@ -287,14 +271,9 @@ server.listen(PORT, () => {
     if (fbUrl) {
       const { ref, encodedPass } = getSupabaseRef(fbUrl);
       if (ref) {
-        const priorityUrls = [
-          { name: 'pooler-tx-ca', url: `postgresql://postgres.${ref}:${encodedPass}@aws-0-ca-central-1.pooler.supabase.com:6543/postgres` },
-          { name: 'pooler-sess-ca', url: `postgresql://postgres.${ref}:${encodedPass}@aws-0-ca-central-1.pooler.supabase.com:5432/postgres` },
-          { name: 'pooler-tx-us-east-1', url: `postgresql://postgres.${ref}:${encodedPass}@aws-0-us-east-1.pooler.supabase.com:6543/postgres` },
-          { name: 'direct', url: `postgresql://postgres:${encodedPass}@db.${ref}.supabase.co:5432/postgres` },
-        ];
-        for (const { name, url } of priorityUrls) {
-          if (await tryConnect(url, name)) return;
+        for (let cluster = 0; cluster <= 9; cluster++) {
+          const url = `postgresql://postgres.${ref}:${encodedPass}@aws-${cluster}-ca-central-1.pooler.supabase.com:6543/postgres`;
+          if (await tryConnect(url, `pooler-ca-c${cluster}`)) return;
         }
       } else {
         if (await tryConnect(fbUrl, 'fallback-raw')) return;
