@@ -113,7 +113,8 @@ app.get('/api/db-diag', async (req, res) => {
 });
 
 app.get('/api/db-retry', async (req, res) => {
-  if (dbReady) {
+  const forcePrimary = req.query.force === 'primary';
+  if (dbReady && !forcePrimary) {
     try {
       await db.pool.query('SELECT 1');
       return res.json({ status: 'already_connected' });
@@ -123,6 +124,7 @@ app.get('/api/db-retry', async (req, res) => {
       console.error('[db-retry] Pool broken, reconnecting...', err.message);
     }
   }
+  if (forcePrimary) console.log('[db-retry] Force switching to primary DATABASE_URL...');
   try {
     db.switchPool(process.env.DATABASE_URL);
     await db.initDatabase();
@@ -130,9 +132,11 @@ app.get('/api/db-retry', async (req, res) => {
     lastDbError = null;
     startAutomationEngine(io);
     startContentNotifier(io);
-    return res.json({ status: 'connected_primary' });
+    activeDbHost = (process.env.DATABASE_URL || '').replace(/^.*@/, '').replace(/\/.*$/, '').replace(/:.*$/, '');
+    return res.json({ status: 'connected_primary', host: activeDbHost });
   } catch (err) {
     lastDbError = err.message;
+    if (forcePrimary) return res.json({ status: 'primary_failed', error: err.message });
   }
   const fbUrl = process.env.FALLBACK_DATABASE_URL;
   if (!fbUrl) return res.json({ status: 'failed', error: lastDbError });
