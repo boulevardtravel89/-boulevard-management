@@ -313,9 +313,9 @@ async function runAllRules() {
 
 function startAutomationEngine(io) {
   ioRef = io;
-  console.log('Automation engine started');
-  setTimeout(() => runAllRules(), 10000);
-  setInterval(() => runAllRules(), 60000);
+  console.log('Automation engine started (30-min interval)');
+  setTimeout(() => runAllRules(), 30000);
+  setInterval(() => runAllRules(), 30 * 60 * 1000);
 }
 
 module.exports = { startAutomationEngine, runSingleRule };
