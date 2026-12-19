@@ -8,7 +8,7 @@ if (!process.env.DATABASE_URL) {
   console.error('FATAL: DATABASE_URL environment variable is not set!');
 }
 
-const pool = new pg.Pool({
+let pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
   connectionTimeoutMillis: 15000,
@@ -46,6 +46,20 @@ const db = {
       console.error('DB query error:', err.message, 'Query:', text.substring(0, 80));
       throw err;
     }
+  },
+  switchPool(newUrl) {
+    const oldPool = pool;
+    pool = new pg.Pool({
+      connectionString: newUrl,
+      ssl: { rejectUnauthorized: false },
+      connectionTimeoutMillis: 15000,
+      idleTimeoutMillis: 60000,
+      max: 10,
+    });
+    pool.on('error', (err) => {
+      console.error('Database pool error:', err.message);
+    });
+    oldPool.end().catch(() => {});
   }
 };
 

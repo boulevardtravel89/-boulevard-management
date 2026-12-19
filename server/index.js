@@ -69,15 +69,26 @@ app.get('/api/db-retry', async (req, res) => {
     await db.initDatabase();
     dbReady = true;
     lastDbError = null;
-    const { startAutomationEngine } = require('./automations/engine');
-    const io = req.app.get('io');
     startAutomationEngine(io);
     startContentNotifier(io);
-    res.json({ status: 'connected_now' });
+    return res.json({ status: 'connected_now' });
   } catch (err) {
     lastDbError = err.message;
-    res.json({ status: 'failed', error: err.message });
   }
+  if (process.env.FALLBACK_DATABASE_URL) {
+    try {
+      db.switchPool(process.env.FALLBACK_DATABASE_URL);
+      await db.initDatabase();
+      dbReady = true;
+      lastDbError = null;
+      startAutomationEngine(io);
+      startContentNotifier(io);
+      return res.json({ status: 'connected_via_fallback' });
+    } catch (err) {
+      lastDbError = err.message;
+    }
+  }
+  res.json({ status: 'failed', error: lastDbError });
 });
 
 app.use('/api', (req, res, next) => {
@@ -123,10 +134,25 @@ server.listen(PORT, () => {
           const delay = Math.min(attempt * 2000, 10000);
           console.log(`Retrying in ${delay / 1000}s...`);
           await new Promise(r => setTimeout(r, delay));
-        } else {
-          console.error('All database connection attempts failed. Server running without DB.');
         }
       }
+    }
+    console.error('Primary DB failed. Trying FALLBACK_DATABASE_URL...');
+    if (process.env.FALLBACK_DATABASE_URL) {
+      try {
+        db.switchPool(process.env.FALLBACK_DATABASE_URL);
+        await db.initDatabase();
+        dbReady = true;
+        lastDbError = null;
+        console.log('Connected to FALLBACK database successfully');
+        startAutomationEngine(io);
+        startContentNotifier(io);
+      } catch (err) {
+        lastDbError = err.message;
+        console.error('Fallback DB also failed:', err.message);
+      }
+    } else {
+      console.error('No FALLBACK_DATABASE_URL set. Server running without DB.');
     }
   })();
 });
