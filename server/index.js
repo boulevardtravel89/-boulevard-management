@@ -3,6 +3,7 @@ const http = require('http');
 const path = require('path');
 const cors = require('cors');
 require('dotenv').config();
+console.log('Boulevard server starting... v2');
 
 const db = require('./db');
 const { setupSocket } = require('./socket');
