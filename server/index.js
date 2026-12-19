@@ -90,17 +90,30 @@ app.get('/api/db-diag', async (req, res) => {
     if (parsed.username.startsWith('postgres.')) ref = parsed.username.replace('postgres.', '');
     else if (parsed.hostname.startsWith('db.') && parsed.hostname.includes('supabase')) ref = parsed.hostname.replace('db.', '').replace('.supabase.co', '');
     if (ref) {
+      const rawPass = fbUrl.match(/:([^@]+)@/)?.[1]?.split(':').pop() || encodedPass;
       for (let cluster = 0; cluster <= 9; cluster++) {
-        const url = `postgresql://postgres.${ref}:${encodedPass}@aws-${cluster}-ca-central-1.pooler.supabase.com:6543/postgres`;
         const host = `aws-${cluster}-ca-central-1.pooler.supabase.com:6543`;
+        const urlRaw = `postgresql://postgres.${ref}:${rawPass}@${host}/postgres`;
         try {
-          db.switchPool(url);
+          db.switchPool(urlRaw);
           await db.pool.query('SELECT 1');
           results.push({ name: `pooler-ca-c${cluster}`, host, status: 'OK' });
           if (primaryUrl) db.switchPool(primaryUrl);
           return res.json({ connected: `pooler-ca-c${cluster}`, host, ref, results });
         } catch (err) {
           results.push({ name: `pooler-ca-c${cluster}`, host, error: err.message, code: err.code });
+          if (err.code === '28P01' && rawPass !== encodedPass) {
+            const urlEnc = `postgresql://postgres.${ref}:${encodedPass}@${host}/postgres`;
+            try {
+              db.switchPool(urlEnc);
+              await db.pool.query('SELECT 1');
+              results.push({ name: `pooler-ca-c${cluster}-enc`, host, status: 'OK' });
+              if (primaryUrl) db.switchPool(primaryUrl);
+              return res.json({ connected: `pooler-ca-c${cluster}-enc`, host, ref, results });
+            } catch (err2) {
+              results.push({ name: `pooler-ca-c${cluster}-enc`, host, error: err2.message, code: err2.code });
+            }
+          }
         }
       }
       const directUrl = `postgresql://postgres:${encodedPass}@db.${ref}.supabase.co:5432/postgres`;
@@ -227,9 +240,10 @@ server.listen(PORT, () => {
       } else if (parsed.hostname.startsWith('db.') && parsed.hostname.includes('supabase')) {
         ref = parsed.hostname.replace('db.', '').replace('.supabase.co', '');
       }
-      return { ref, encodedPass };
+      const rawPass = fbUrl.match(/:([^@]+)@/)?.[1]?.split(':').pop() || encodedPass;
+      return { ref, encodedPass, rawPass };
     } catch (e) {
-      return { ref: null, encodedPass: null };
+      return { ref: null, encodedPass: null, rawPass: null };
     }
   }
 
@@ -269,11 +283,15 @@ server.listen(PORT, () => {
     console.error('Primary DB failed. Trying FALLBACK_DATABASE_URL...');
     const fbUrl = process.env.FALLBACK_DATABASE_URL;
     if (fbUrl) {
-      const { ref, encodedPass } = getSupabaseRef(fbUrl);
+      const { ref, encodedPass, rawPass } = getSupabaseRef(fbUrl);
       if (ref) {
         for (let cluster = 0; cluster <= 9; cluster++) {
-          const url = `postgresql://postgres.${ref}:${encodedPass}@aws-${cluster}-ca-central-1.pooler.supabase.com:6543/postgres`;
-          if (await tryConnect(url, `pooler-ca-c${cluster}`)) return;
+          const urlRaw = `postgresql://postgres.${ref}:${rawPass}@aws-${cluster}-ca-central-1.pooler.supabase.com:6543/postgres`;
+          if (await tryConnect(urlRaw, `pooler-ca-c${cluster}-raw`)) return;
+          if (rawPass !== encodedPass) {
+            const urlEnc = `postgresql://postgres.${ref}:${encodedPass}@aws-${cluster}-ca-central-1.pooler.supabase.com:6543/postgres`;
+            if (await tryConnect(urlEnc, `pooler-ca-c${cluster}-enc`)) return;
+          }
         }
       } else {
         if (await tryConnect(fbUrl, 'fallback-raw')) return;
