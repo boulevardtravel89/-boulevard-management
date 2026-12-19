@@ -60,7 +60,9 @@ app.get('/api/health', async (req, res) => {
   const dbUrl = process.env.DATABASE_URL;
   const hasDbUrl = !!dbUrl;
   const dbHost = dbUrl ? dbUrl.replace(/^.*@/, '').replace(/\/.*$/, '').replace(/:.*$/, '') : 'none';
-  res.json({ ok: true, db: dbReady, dbStatus: dbReady ? 'connected' : 'not_initialized', hasDbUrl, dbHost, lastDbError });
+  const fbUrl = process.env.FALLBACK_DATABASE_URL;
+  const fbHost = fbUrl ? fbUrl.replace(/^.*@/, '').replace(/\/.*$/, '').replace(/:.*$/, '') : 'none';
+  res.json({ ok: true, db: dbReady, dbStatus: dbReady ? 'connected' : 'not_initialized', hasDbUrl, dbHost, fallbackHost: fbHost, lastDbError });
 });
 
 app.get('/api/db-retry', async (req, res) => {
