@@ -70,6 +70,14 @@ app.get('/api/health', async (req, res) => {
   res.json({ ok: true, db: dbReady, dbStatus, hasDbUrl, dbHost });
 });
 
+app.use('/api', (req, res, next) => {
+  if (req.path === '/health') return next();
+  if (!dbReady) {
+    return res.status(503).json({ error: 'جاري تشغيل قاعدة البيانات، حاول مرة أخرى بعد ثواني' });
+  }
+  next();
+});
+
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, '../client/dist')));
   app.get('*', (req, res) => {
