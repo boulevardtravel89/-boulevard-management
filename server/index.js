@@ -119,7 +119,7 @@ server.listen(PORT, () => {
   }
 
   (async function initWithRetry() {
-    for (let attempt = 1; attempt <= 10; attempt++) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         await db.initDatabase();
         dbReady = true;
@@ -129,15 +129,15 @@ server.listen(PORT, () => {
         return;
       } catch (err) {
         lastDbError = err.message;
-        console.error(`Database init attempt ${attempt}/10 failed:`, err.message);
-        if (attempt < 10) {
-          const delay = Math.min(attempt * 2000, 10000);
+        console.error(`Database init attempt ${attempt}/3 failed:`, err.message);
+        if (attempt < 3) {
+          const delay = attempt * 2000;
           console.log(`Retrying in ${delay / 1000}s...`);
           await new Promise(r => setTimeout(r, delay));
         }
       }
     }
-    console.error('Primary DB failed. Trying FALLBACK_DATABASE_URL...');
+    console.error('Primary DB failed after 3 attempts. Trying FALLBACK_DATABASE_URL...');
     if (process.env.FALLBACK_DATABASE_URL) {
       try {
         db.switchPool(process.env.FALLBACK_DATABASE_URL);
