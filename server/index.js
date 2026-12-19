@@ -81,18 +81,30 @@ app.get('/api/db-retry', async (req, res) => {
   }
   const fbUrl = process.env.FALLBACK_DATABASE_URL;
   if (fbUrl) {
-    const urlsToTry = [fbUrl];
+    const urlsToTry = [];
     try {
       const parsed = new URL(fbUrl);
-      if (parsed.username.startsWith('postgres.') && parsed.hostname.includes('supabase')) {
-        const ref = parsed.username.replace('postgres.', '');
-        urlsToTry.push(`postgresql://postgres:${parsed.password}@db.${ref}.supabase.co:5432/postgres`);
+      let ref = null;
+      const encodedPass = encodeURIComponent(parsed.password);
+      if (parsed.username.startsWith('postgres.')) {
+        ref = parsed.username.replace('postgres.', '');
+      } else if (parsed.hostname.startsWith('db.') && parsed.hostname.includes('supabase')) {
+        ref = parsed.hostname.replace('db.', '').replace('.supabase.co', '');
       }
-      if (parsed.hostname.startsWith('db.') && parsed.hostname.includes('supabase')) {
-        const ref = parsed.hostname.replace('db.', '').replace('.supabase.co', '');
-        urlsToTry.push(`postgresql://postgres.${ref}:${parsed.password}@aws-0-ca-central-1.pooler.supabase.com:6543/postgres`);
+      if (ref) {
+        urlsToTry.push(
+          `postgresql://postgres.${ref}:${encodedPass}@aws-0-ca-central-1.pooler.supabase.com:6543/postgres`,
+          `postgresql://postgres.${ref}:${encodedPass}@aws-0-ca-central-1.pooler.supabase.com:5432/postgres`,
+          `postgresql://postgres:${encodedPass}@db.${ref}.supabase.co:5432/postgres`,
+          `postgresql://postgres.${ref}:${encodedPass}@${ref}.pooler.supabase.com:6543/postgres`,
+          `postgresql://postgres.${ref}:${encodedPass}@${ref}.pooler.supabase.com:5432/postgres`,
+        );
+      } else {
+        urlsToTry.push(fbUrl);
       }
-    } catch (e) {}
+    } catch (e) {
+      urlsToTry.push(fbUrl);
+    }
     for (const url of urlsToTry) {
       try {
         db.switchPool(url);
@@ -159,20 +171,30 @@ server.listen(PORT, () => {
     console.error('Primary DB failed after 3 attempts. Trying FALLBACK_DATABASE_URL...');
     const fbUrl = process.env.FALLBACK_DATABASE_URL;
     if (fbUrl) {
-      const urlsToTry = [fbUrl];
+      const urlsToTry = [];
       try {
         const parsed = new URL(fbUrl);
-        if (parsed.username.startsWith('postgres.') && parsed.hostname.includes('supabase')) {
-          const ref = parsed.username.replace('postgres.', '');
-          const directUrl = `postgresql://postgres:${parsed.password}@db.${ref}.supabase.co:5432/postgres`;
-          urlsToTry.push(directUrl);
+        let ref = null;
+        const encodedPass = encodeURIComponent(parsed.password);
+        if (parsed.username.startsWith('postgres.')) {
+          ref = parsed.username.replace('postgres.', '');
+        } else if (parsed.hostname.startsWith('db.') && parsed.hostname.includes('supabase')) {
+          ref = parsed.hostname.replace('db.', '').replace('.supabase.co', '');
         }
-        if (parsed.hostname.startsWith('db.') && parsed.hostname.includes('supabase')) {
-          const ref = parsed.hostname.replace('db.', '').replace('.supabase.co', '');
-          const poolerUrl = `postgresql://postgres.${ref}:${parsed.password}@aws-0-ca-central-1.pooler.supabase.com:6543/postgres`;
-          urlsToTry.push(poolerUrl);
+        if (ref) {
+          urlsToTry.push(
+            `postgresql://postgres.${ref}:${encodedPass}@aws-0-ca-central-1.pooler.supabase.com:6543/postgres`,
+            `postgresql://postgres.${ref}:${encodedPass}@aws-0-ca-central-1.pooler.supabase.com:5432/postgres`,
+            `postgresql://postgres:${encodedPass}@db.${ref}.supabase.co:5432/postgres`,
+            `postgresql://postgres.${ref}:${encodedPass}@${ref}.pooler.supabase.com:6543/postgres`,
+            `postgresql://postgres.${ref}:${encodedPass}@${ref}.pooler.supabase.com:5432/postgres`,
+          );
+        } else {
+          urlsToTry.push(fbUrl);
         }
-      } catch (e) {}
+      } catch (e) {
+        urlsToTry.push(fbUrl);
+      }
       for (const url of urlsToTry) {
         const host = url.replace(/^.*@/, '').replace(/\/.*$/, '');
         console.log(`Trying fallback: ${host}...`);
