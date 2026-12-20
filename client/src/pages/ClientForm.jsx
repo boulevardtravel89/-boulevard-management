@@ -279,17 +279,24 @@ export default function ClientForm() {
         <div className="form-row">
           <div className="form-group">
             <label className="form-label">{t('total_amount')}</label>
-            <input type="number" className="form-input" value={form.total_amount} onChange={e => handleChange('total_amount', e.target.value)} placeholder="0" dir="ltr" />
-            {form.service_type && (() => {
-              const match = COUNTRY_SERVICES.find(cs => cs.services.includes(form.service_type));
+            {(() => {
+              const match = form.service_type ? COUNTRY_SERVICES.find(cs => cs.services.includes(form.service_type) && (form.destination ? cs.country === form.destination : true)) || COUNTRY_SERVICES.find(cs => cs.services.includes(form.service_type)) : null;
               const catalogPrice = match ? (sellingPrices[`${match.country}|||${form.service_type}`] || 0) : 0;
-              if (catalogPrice > 0) return (
-                <div style={{ fontSize: 11, color: '#6366F1', marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <Tag size={10} />
-                  {lang === 'ar' ? 'سعر الكتالوج:' : 'Catalog:'} {formatMoney(catalogPrice)} {lang === 'ar' ? 'ج.م' : 'EGP'}
-                </div>
+              const locked = !isOwner && catalogPrice > 0 && !isEdit;
+              return (
+                <>
+                  <div style={{ position: 'relative' }}>
+                    <input type="number" className="form-input" value={form.total_amount} onChange={e => { if (!locked) handleChange('total_amount', e.target.value); }} placeholder="0" dir="ltr" readOnly={locked} style={locked ? { background: '#F3F4F6', cursor: 'not-allowed' } : {}} />
+                    {locked && <div style={{ position: 'absolute', top: 10, insetInlineEnd: 10, fontSize: 10, color: '#6366F1', fontWeight: 700, background: '#EEF2FF', padding: '2px 6px', borderRadius: 4 }}>{lang === 'ar' ? 'سعر محدد' : 'Fixed'}</div>}
+                  </div>
+                  {catalogPrice > 0 && (
+                    <div style={{ fontSize: 11, color: '#6366F1', marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <Tag size={10} />
+                      {lang === 'ar' ? 'سعر الخدمة:' : 'Service price:'} {formatMoney(catalogPrice)} {lang === 'ar' ? 'ج.م' : 'EGP'}
+                    </div>
+                  )}
+                </>
               );
-              return null;
             })()}
           </div>
           <div className="form-group">
@@ -307,8 +314,8 @@ export default function ClientForm() {
             <div style={{ background: remaining > 0 ? '#FFF8F0' : '#F0FFF4', borderRadius: 12, padding: '14px 18px', marginBottom: 8, border: `1px solid ${remaining > 0 ? '#FED7AA' : '#BBF7D0'}` }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <div style={{ display: 'flex', gap: 24, fontSize: 14 }}>
-                  <span>{t('total_amount')}: <strong dir="ltr">{total.toLocaleString('en-US')}</strong></span>
-                  <span>{t('paid_amount')}: <strong style={{ color: 'var(--success)' }} dir="ltr">{paid.toLocaleString('en-US')}</strong></span>
+                  <span>{t('total_amount')}: <strong dir="ltr">{formatMoney(total)}</strong></span>
+                  <span>{t('paid_amount')}: <strong style={{ color: 'var(--success)' }} dir="ltr">{formatMoney(paid)}</strong></span>
                 </div>
                 <span style={{ fontSize: 13, color: 'var(--text-light)' }}>{pct}%</span>
               </div>
@@ -317,7 +324,7 @@ export default function ClientForm() {
               </div>
               <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 16, color: remaining > 0 ? '#C2410C' : 'var(--success)' }}>
                 {remaining > 0
-                  ? `${lang === 'ar' ? 'المتبقي' : 'Remaining'}: ${remaining.toLocaleString('en-US')} ${t('egp')}`
+                  ? `${lang === 'ar' ? 'المتبقي' : 'Remaining'}: ${formatMoney(remaining)} ${t('egp')}`
                   : (lang === 'ar' ? 'تم الدفع بالكامل' : 'Fully Paid')}
               </div>
             </div>
