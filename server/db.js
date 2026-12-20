@@ -467,6 +467,7 @@ async function initDatabase() {
       );
     `);
   } catch(e) { console.error('selling_prices migration:', e.message); }
+  try { await pool.query("ALTER TABLE selling_prices ADD COLUMN IF NOT EXISTS corporate_price NUMERIC NOT NULL DEFAULT 0"); } catch(e) {}
 
   // Convert all foreign currency prices to EGP
   try {

@@ -413,7 +413,11 @@ router.post('/service-prices', authenticate, async (req, res) => {
 
 router.get('/selling-prices', authenticate, async (req, res) => {
   try {
-    const prices = await db.all('SELECT country, service_name, price FROM selling_prices ORDER BY country, service_name');
+    const prices = await db.all('SELECT country, service_name, price, corporate_price FROM selling_prices ORDER BY country, service_name');
+    if (req.user.role === 'owner') {
+      const costs = await db.all('SELECT country, service_name, cost_price FROM service_prices ORDER BY country, service_name');
+      return res.json({ prices, costs });
+    }
     res.json({ prices });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -423,16 +427,25 @@ router.get('/selling-prices', authenticate, async (req, res) => {
 router.post('/selling-prices', authenticate, async (req, res) => {
   if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
   try {
-    const { country, service_name, price } = req.body;
+    const { country, service_name, price, corporate_price, cost_price } = req.body;
     if (!country || !service_name) return res.status(400).json({ error: 'Missing fields' });
     const result = await db.get(
-      `INSERT INTO selling_prices (country, service_name, price, currency, updated_at)
-       VALUES ($1, $2, $3, 'EGP', NOW())
+      `INSERT INTO selling_prices (country, service_name, price, corporate_price, currency, updated_at)
+       VALUES ($1, $2, $3, $4, 'EGP', NOW())
        ON CONFLICT (country, service_name)
-       DO UPDATE SET price = $3, currency = 'EGP', updated_at = NOW()
+       DO UPDATE SET price = $3, corporate_price = $4, currency = 'EGP', updated_at = NOW()
        RETURNING *`,
-      [country, service_name, parseFloat(price) || 0]
+      [country, service_name, parseFloat(price) || 0, parseFloat(corporate_price) || 0]
     );
+    if (cost_price !== undefined) {
+      await db.get(
+        `INSERT INTO service_prices (country, service_name, cost_price, currency, exchange_rate, updated_at)
+         VALUES ($1, $2, $3, 'EGP', 1, NOW())
+         ON CONFLICT (country, service_name) DO UPDATE SET cost_price = $3, currency = 'EGP', exchange_rate = 1, updated_at = NOW()
+         RETURNING *`,
+        [country, service_name, parseFloat(cost_price) || 0]
+      );
+    }
     res.json({ price: result });
   } catch (err) {
     res.status(500).json({ error: err.message });

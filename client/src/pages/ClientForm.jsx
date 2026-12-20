@@ -25,12 +25,18 @@ export default function ClientForm() {
   const [duplicateInfo, setDuplicateInfo] = useState(null);
   const [saving, setSaving] = useState(false);
   const [sellingPrices, setSellingPrices] = useState({});
+  const [corpPrices, setCorpPrices] = useState({});
 
   useEffect(() => {
     api.get('/accounts/selling-prices').then(d => {
-      const map = {};
-      for (const p of d.prices) map[`${p.country}|||${p.service_name}`] = parseFloat(p.price) || 0;
-      setSellingPrices(map);
+      const cMap = {}, crMap = {};
+      for (const p of d.prices) {
+        const k = `${p.country}|||${p.service_name}`;
+        cMap[k] = parseFloat(p.price) || 0;
+        crMap[k] = parseFloat(p.corporate_price) || 0;
+      }
+      setSellingPrices(cMap);
+      setCorpPrices(crMap);
     }).catch(() => {});
     if (user.role === 'owner') {
       api.get('/users').then(d => setEmployees(d.users.filter(u => u.role === 'sales' || u.role === 'owner')));
@@ -238,6 +244,7 @@ export default function ClientForm() {
                         {cs.services.map(svc => {
                           const isSelected = form.service_type === svc;
                           const svcPrice = sellingPrices[`${cs.country}|||${svc}`] || 0;
+                          const svcCorpPrice = corpPrices[`${cs.country}|||${svc}`] || 0;
                           return (
                             <div
                               key={svc}
@@ -247,13 +254,18 @@ export default function ClientForm() {
                                 if (svcPrice > 0 && !isEdit) handleChange('total_amount', String(svcPrice));
                                 setShowServicePicker(false); setExpandedCountry(null);
                               }}
-                              style={{ padding: '11px 16px', paddingInlineStart: 52, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', background: isSelected ? '#F0FDF4' : 'transparent' }}
+                              style={{ padding: '11px 16px', paddingInlineStart: 52, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', background: isSelected ? '#F0FDF4' : 'transparent', gap: 6 }}
                             >
-                              <span style={{ fontSize: 14, color: isSelected ? '#166534' : 'var(--text)', fontWeight: isSelected ? 600 : 400 }}>{svc}</span>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span style={{ fontSize: 14, color: isSelected ? '#166534' : 'var(--text)', fontWeight: isSelected ? 600 : 400, flex: 1, minWidth: 0 }}>{svc}</span>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                                 {svcPrice > 0 && (
-                                  <span style={{ fontSize: 12, fontWeight: 700, color: '#6366F1', background: '#EEF2FF', padding: '2px 8px', borderRadius: 6, whiteSpace: 'nowrap', direction: 'ltr' }}>
-                                    {formatMoney(svcPrice)} {lang === 'ar' ? 'ج.م' : 'EGP'}
+                                  <span style={{ fontSize: 10, fontWeight: 700, color: '#2563EB', background: '#EFF6FF', padding: '2px 6px', borderRadius: 5, whiteSpace: 'nowrap', direction: 'ltr' }}>
+                                    {formatMoney(svcPrice)}
+                                  </span>
+                                )}
+                                {svcCorpPrice > 0 && (
+                                  <span style={{ fontSize: 10, fontWeight: 700, color: '#7C3AED', background: '#F5F3FF', padding: '2px 6px', borderRadius: 5, whiteSpace: 'nowrap', direction: 'ltr' }}>
+                                    {formatMoney(svcCorpPrice)}
                                   </span>
                                 )}
                                 {isSelected && <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><span style={{ color: '#fff', fontSize: 12 }}>&#10003;</span></span>}
