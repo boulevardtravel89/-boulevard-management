@@ -85,14 +85,14 @@ export default function Layout() {
       { path: '/payments', label: lang === 'ar' ? 'المدفوعات' : 'Payments', icon: Banknote },
       { path: '/cashier', label: lang === 'ar' ? 'الكاشير' : 'Cashier', icon: Wallet },
       { path: '/content', label: t('content_scheduler'), icon: CalendarCheck },
-      { path: '/price-list', label: lang === 'ar' ? 'قائمة الأسعار' : 'Price List', icon: List },
+      { path: '/price-list', label: lang === 'ar' ? 'أسعار الخدمات' : 'Service Prices', icon: List },
       { path: '/settings', label: t('settings'), icon: Settings },
     ],
     moderator: [
       { path: '/', label: t('home'), icon: LayoutDashboard },
       { path: '/inbox', label: lang === 'ar' ? 'صندوق الرسائل' : 'Inbox', icon: Inbox },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
-      { path: '/price-list', label: lang === 'ar' ? 'قائمة الأسعار' : 'Price List', icon: List },
+      { path: '/price-list', label: lang === 'ar' ? 'أسعار الخدمات' : 'Service Prices', icon: List },
       { path: '/settings', label: t('settings'), icon: Settings },
     ],
     sales: [
@@ -102,7 +102,7 @@ export default function Layout() {
       { path: '/followups', label: t('followups'), icon: CalendarClock },
       { path: '/accounts', label: t('accounts'), icon: Calculator },
       { path: '/chat', label: t('chat'), icon: MessageCircle },
-      { path: '/price-list', label: lang === 'ar' ? 'قائمة الأسعار' : 'Price List', icon: List },
+      { path: '/price-list', label: lang === 'ar' ? 'أسعار الخدمات' : 'Service Prices', icon: List },
       { path: '/settings', label: t('settings'), icon: Settings },
     ],
   };
@@ -120,7 +120,7 @@ export default function Layout() {
     '/payments': lang === 'ar' ? 'المدفوعات' : 'Payments',
     '/cashier': lang === 'ar' ? 'الكاشير' : 'Cashier',
     '/content': t('content_scheduler'),
-    '/price-list': lang === 'ar' ? 'قائمة الأسعار' : 'Price List',
+    '/price-list': lang === 'ar' ? 'أسعار الخدمات' : 'Service Prices',
     '/settings': t('settings'),
   };
 

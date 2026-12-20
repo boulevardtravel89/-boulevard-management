@@ -3,7 +3,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import { COUNTRY_SERVICES, formatMoney } from '../utils/constants';
-import { ChevronDown, ChevronUp, Globe, Check, Pencil, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Globe, Check, Pencil, X, Search, DollarSign } from 'lucide-react';
 
 export default function PriceList() {
   const { lang } = useLanguage();
@@ -13,6 +13,7 @@ export default function PriceList() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(null);
+  const [search, setSearch] = useState('');
 
   useEffect(() => { loadPrices(); }, []);
 
@@ -43,22 +44,53 @@ export default function PriceList() {
 
   if (loading) return <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-light)' }}>{lang === 'ar' ? 'جاري التحميل...' : 'Loading...'}</div>;
 
+  const totalServices = COUNTRY_SERVICES.reduce((acc, cs) => acc + cs.services.length, 0);
+  const totalPriced = COUNTRY_SERVICES.reduce((acc, cs) => acc + cs.services.filter(svc => (prices[`${cs.country}|||${svc}`] || 0) > 0).length, 0);
+
+  const filteredCountries = search
+    ? COUNTRY_SERVICES.filter(cs =>
+        cs.country.includes(search) || cs.services.some(svc => svc.includes(search))
+      )
+    : COUNTRY_SERVICES;
+
   return (
     <div style={{ maxWidth: 700, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-        <Globe size={24} style={{ color: 'var(--primary)' }} />
-        <h2 style={{ fontSize: 20, fontWeight: 700 }}>{lang === 'ar' ? 'قائمة الأسعار' : 'Price List'}</h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+        <DollarSign size={24} style={{ color: 'var(--primary)' }} />
+        <h2 style={{ fontSize: 20, fontWeight: 700 }}>{lang === 'ar' ? 'أسعار الخدمات' : 'Service Prices'}</h2>
+      </div>
+
+      <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+        <div style={{ flex: 1, minWidth: 140, background: 'var(--primary-lighter)', borderRadius: 12, padding: '12px 16px', textAlign: 'center' }}>
+          <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--primary)' }}>{new Intl.NumberFormat('en-US').format(totalServices)}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-light)', fontWeight: 600 }}>{lang === 'ar' ? 'إجمالي الخدمات' : 'Total Services'}</div>
+        </div>
+        <div style={{ flex: 1, minWidth: 140, background: totalPriced === totalServices ? '#F0FDF4' : '#FEF3C7', borderRadius: 12, padding: '12px 16px', textAlign: 'center' }}>
+          <div style={{ fontSize: 24, fontWeight: 800, color: totalPriced === totalServices ? '#16a34a' : '#D97706' }}>{new Intl.NumberFormat('en-US').format(totalPriced)}/{new Intl.NumberFormat('en-US').format(totalServices)}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-light)', fontWeight: 600 }}>{lang === 'ar' ? 'مسعّرة' : 'Priced'}</div>
+        </div>
+      </div>
+
+      <div style={{ position: 'relative', marginBottom: 16 }}>
+        <Search size={16} style={{ position: 'absolute', top: 12, insetInlineStart: 12, color: 'var(--text-lighter)' }} />
+        <input
+          type="text"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder={lang === 'ar' ? 'ابحث عن خدمة أو دولة...' : 'Search service or country...'}
+          className="form-input"
+          style={{ paddingInlineStart: 36 }}
+        />
       </div>
 
       {isOwner && (
         <div style={{ padding: '10px 14px', background: '#FEF3C7', borderRadius: 10, marginBottom: 16, fontSize: 12, color: '#92400E', lineHeight: 1.6 }}>
-          {lang === 'ar' ? 'اضغط على أي سعر لتعديله. الموظفين بيشوفوا الأسعار دي.' : 'Tap any price to edit. Employees see these prices.'}
+          {lang === 'ar' ? 'اضغط على أي سعر لتعديله. الموظفين بيشوفوا الأسعار دي بس مش هيقدروا يعدلوا.' : 'Tap any price to edit. Employees can only view these prices.'}
         </div>
       )}
 
-      {/* Countries */}
-      {COUNTRY_SERVICES.map(cs => {
-        const isOpen = expanded === cs.country;
+      {filteredCountries.map(cs => {
+        const isOpen = search ? true : expanded === cs.country;
 
         const pricedCount = cs.services.filter(svc => {
           return (prices[`${cs.country}|||${svc}`] || 0) > 0;
@@ -92,7 +124,7 @@ export default function PriceList() {
 
             {isOpen && (
               <div style={{ borderTop: '1px solid var(--border-light)' }}>
-                {cs.services.map((svc, idx) => {
+                {(search ? cs.services.filter(svc => svc.includes(search) || cs.country.includes(search)) : cs.services).map((svc, idx) => {
                   const key = `${cs.country}|||${svc}`;
                   const price = prices[key] || 0;
                   const hasPrice = price > 0;

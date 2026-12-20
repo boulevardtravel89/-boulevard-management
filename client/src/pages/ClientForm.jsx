@@ -3,9 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
-import { getGovernoratesList, getStatusOptions, getServiceTypes, COUNTRY_SERVICES } from '../utils/constants';
+import { getGovernoratesList, getStatusOptions, getServiceTypes, COUNTRY_SERVICES, formatMoney } from '../utils/constants';
 import { getCountryList, normalizeArabic } from '../utils/countries';
-import { Save, ArrowRight, ArrowLeft, Search, ChevronDown, CalendarClock, AlertTriangle } from 'lucide-react';
+import { Save, ArrowRight, ArrowLeft, Search, ChevronDown, CalendarClock, AlertTriangle, Tag } from 'lucide-react';
 
 export default function ClientForm() {
   const { id } = useParams();
@@ -24,8 +24,14 @@ export default function ClientForm() {
   const [error, setError] = useState('');
   const [duplicateInfo, setDuplicateInfo] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [sellingPrices, setSellingPrices] = useState({});
 
   useEffect(() => {
+    api.get('/accounts/selling-prices').then(d => {
+      const map = {};
+      for (const p of d.prices) map[`${p.country}|||${p.service_name}`] = parseFloat(p.price) || 0;
+      setSellingPrices(map);
+    }).catch(() => {});
     if (user.role === 'owner') {
       api.get('/users').then(d => setEmployees(d.users.filter(u => u.role === 'sales' || u.role === 'owner')));
     }
@@ -231,14 +237,27 @@ export default function ClientForm() {
                       <div style={{ background: '#F9FAFB' }}>
                         {cs.services.map(svc => {
                           const isSelected = form.service_type === svc;
+                          const svcPrice = sellingPrices[`${cs.country}|||${svc}`] || 0;
                           return (
                             <div
                               key={svc}
-                              onClick={() => { handleChange('service_type', svc); if (cs.country !== 'حجز طيران وفندق') { handleChange('destination', cs.country); setDestSearch(cs.country); } setShowServicePicker(false); setExpandedCountry(null); }}
+                              onClick={() => {
+                                handleChange('service_type', svc);
+                                if (cs.country !== 'حجز طيران وفندق') { handleChange('destination', cs.country); setDestSearch(cs.country); }
+                                if (svcPrice > 0 && !isEdit) handleChange('total_amount', String(svcPrice));
+                                setShowServicePicker(false); setExpandedCountry(null);
+                              }}
                               style={{ padding: '11px 16px', paddingInlineStart: 52, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #F3F4F6', background: isSelected ? '#F0FDF4' : 'transparent' }}
                             >
                               <span style={{ fontSize: 14, color: isSelected ? '#166534' : 'var(--text)', fontWeight: isSelected ? 600 : 400 }}>{svc}</span>
-                              {isSelected && <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><span style={{ color: '#fff', fontSize: 12 }}>&#10003;</span></span>}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                {svcPrice > 0 && (
+                                  <span style={{ fontSize: 12, fontWeight: 700, color: '#6366F1', background: '#EEF2FF', padding: '2px 8px', borderRadius: 6, whiteSpace: 'nowrap', direction: 'ltr' }}>
+                                    {formatMoney(svcPrice)} {lang === 'ar' ? 'ج.م' : 'EGP'}
+                                  </span>
+                                )}
+                                {isSelected && <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><span style={{ color: '#fff', fontSize: 12 }}>&#10003;</span></span>}
+                              </div>
                             </div>
                           );
                         })}
@@ -261,6 +280,17 @@ export default function ClientForm() {
           <div className="form-group">
             <label className="form-label">{t('total_amount')}</label>
             <input type="number" className="form-input" value={form.total_amount} onChange={e => handleChange('total_amount', e.target.value)} placeholder="0" dir="ltr" />
+            {form.service_type && (() => {
+              const match = COUNTRY_SERVICES.find(cs => cs.services.includes(form.service_type));
+              const catalogPrice = match ? (sellingPrices[`${match.country}|||${form.service_type}`] || 0) : 0;
+              if (catalogPrice > 0) return (
+                <div style={{ fontSize: 11, color: '#6366F1', marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <Tag size={10} />
+                  {lang === 'ar' ? 'سعر الكتالوج:' : 'Catalog:'} {formatMoney(catalogPrice)} {lang === 'ar' ? 'ج.م' : 'EGP'}
+                </div>
+              );
+              return null;
+            })()}
           </div>
           <div className="form-group">
             <label className="form-label">{t('paid_amount')}</label>
