@@ -294,7 +294,7 @@ export default function ClientForm() {
             {(() => {
               const match = form.service_type ? COUNTRY_SERVICES.find(cs => cs.services.includes(form.service_type) && (form.destination ? cs.country === form.destination : true)) || COUNTRY_SERVICES.find(cs => cs.services.includes(form.service_type)) : null;
               const catalogPrice = match ? (sellingPrices[`${match.country}|||${form.service_type}`] || 0) : 0;
-              const locked = !isOwner && catalogPrice > 0 && !isEdit;
+              const locked = user.role !== 'owner' && catalogPrice > 0 && !isEdit;
               return (
                 <>
                   <div style={{ position: 'relative' }}>
