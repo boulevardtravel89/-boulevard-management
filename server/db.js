@@ -553,6 +553,24 @@ async function initDatabase() {
   } catch(e) {}
 
   try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS receipts (
+        id SERIAL PRIMARY KEY,
+        client_id INTEGER REFERENCES clients(id) ON DELETE CASCADE,
+        amount NUMERIC NOT NULL DEFAULT 0,
+        image_data TEXT NOT NULL,
+        payment_method TEXT,
+        uploaded_by INTEGER REFERENCES users(id),
+        client_name TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_receipts_client ON receipts(client_id);
+      CREATE INDEX IF NOT EXISTS idx_receipts_created ON receipts(created_at);
+      CREATE INDEX IF NOT EXISTS idx_receipts_uploaded_by ON receipts(uploaded_by);
+    `);
+  } catch(e) { console.error('receipts migration:', e.message); }
+
+  try {
     const dupeUser = await db.get("SELECT id FROM users WHERE LOWER(TRIM(name)) = 'doha hani' AND role = 'sales' AND name != 'Doha Hani'");
     if (dupeUser) {
       const dupeId = dupeUser.id;

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'boulevard-v4';
+const CACHE_NAME = 'boulevard-v5';
 const STATIC_ASSETS = ['/logo.png', '/icon-192.png', '/icon-512.png', '/manifest.json'];
 
 self.addEventListener('install', event => {

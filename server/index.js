@@ -26,6 +26,7 @@ const cashierRoutes = require('./routes/cashier');
 const paymentsRoutes = require('./routes/payments');
 const invoiceRoutes = require('./routes/invoices');
 const registryRoutes = require('./routes/registry');
+const receiptRoutes = require('./routes/receipts');
 const { startAutomationEngine } = require('./automations/engine');
 
 const app = express();
@@ -36,7 +37,7 @@ const io = setupSocket(server);
 app.set('io', io);
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
@@ -54,6 +55,7 @@ app.use('/api/cashier', cashierRoutes);
 app.use('/api/payments', paymentsRoutes);
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/registry', registryRoutes);
+app.use('/api/receipts', express.json({ limit: '10mb' }), receiptRoutes);
 
 let dbReady = false;
 let lastDbError = null;

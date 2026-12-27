@@ -5,7 +5,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getGovernoratesList, getStatusOptions, getServiceTypes, COUNTRY_SERVICES, formatMoney } from '../utils/constants';
 import { getCountryList, normalizeArabic } from '../utils/countries';
-import { Save, ArrowRight, ArrowLeft, Search, ChevronDown, CalendarClock, AlertTriangle, Tag } from 'lucide-react';
+import { Save, ArrowRight, ArrowLeft, Search, ChevronDown, CalendarClock, AlertTriangle, Tag, Upload, Image, X } from 'lucide-react';
 
 export default function ClientForm() {
   const { id } = useParams();
@@ -26,6 +26,9 @@ export default function ClientForm() {
   const [saving, setSaving] = useState(false);
   const [sellingPrices, setSellingPrices] = useState({});
   const [corpPrices, setCorpPrices] = useState({});
+  const [receiptImage, setReceiptImage] = useState(null);
+  const [receiptPreview, setReceiptPreview] = useState(null);
+  const receiptInputRef = useRef(null);
 
   useEffect(() => {
     api.get('/accounts/selling-prices').then(d => {
@@ -57,6 +60,43 @@ export default function ClientForm() {
 
   const handleChange = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
 
+  const compressImage = (file) => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new window.Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX = 1200;
+          let w = img.width, h = img.height;
+          if (w > MAX || h > MAX) {
+            if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+            else { w = Math.round(w * MAX / h); h = MAX; }
+          }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.7));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleReceiptSelect = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const compressed = await compressImage(file);
+    setReceiptImage(compressed);
+    setReceiptPreview(compressed);
+  };
+
+  const removeReceipt = () => {
+    setReceiptImage(null);
+    setReceiptPreview(null);
+    if (receiptInputRef.current) receiptInputRef.current.value = '';
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -73,9 +113,31 @@ export default function ClientForm() {
       };
       if (isEdit) {
         await api.patch(`/clients/${id}`, payload);
+        if (receiptImage) {
+          try {
+            await api.post('/receipts', {
+              client_id: parseInt(id),
+              amount: parseFloat(form.paid_amount) || 0,
+              image_data: receiptImage,
+              payment_method: form.payment_method,
+              client_name: form.name,
+            });
+          } catch (re) { console.error('Receipt upload:', re); }
+        }
         navigate(`/clients/${id}`);
       } else {
         const data = await api.post('/clients', payload);
+        if (receiptImage) {
+          try {
+            await api.post('/receipts', {
+              client_id: data.client.id,
+              amount: parseFloat(form.paid_amount) || 0,
+              image_data: receiptImage,
+              payment_method: form.payment_method,
+              client_name: form.name,
+            });
+          } catch (re) { console.error('Receipt upload:', re); }
+        }
         navigate(`/clients/${data.client.id}`);
       }
     } catch (err) {
@@ -383,6 +445,77 @@ export default function ClientForm() {
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {parseFloat(form.paid_amount) > 0 && form.payment_method && form.payment_method !== 'cash' && (
+          <div style={{ marginBottom: 12 }}>
+            <label className="form-label" style={{ marginBottom: 10, fontSize: 14, fontWeight: 600 }}>
+              {lang === 'ar' ? 'تحميل الإيصال' : 'Upload Receipt'}
+            </label>
+            <input
+              ref={receiptInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleReceiptSelect}
+              style={{ display: 'none' }}
+            />
+            {!receiptPreview ? (
+              <button
+                type="button"
+                onClick={() => receiptInputRef.current?.click()}
+                style={{
+                  width: '100%', padding: '20px 16px', borderRadius: 12,
+                  border: '2px dashed #6366F1',
+                  background: '#EEF2FF', cursor: 'pointer',
+                  display: 'flex', flexDirection: 'column',
+                  alignItems: 'center', gap: 8,
+                  transition: 'all 0.15s',
+                }}
+              >
+                <div style={{
+                  width: 48, height: 48, borderRadius: '50%',
+                  background: '#6366F1', display: 'flex',
+                  alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <Upload size={22} color="#fff" />
+                </div>
+                <span style={{ fontSize: 14, fontWeight: 600, color: '#6366F1' }}>
+                  {lang === 'ar' ? 'اضغط لرفع صورة الإيصال' : 'Tap to upload receipt image'}
+                </span>
+                <span style={{ fontSize: 12, color: '#9CA3AF' }}>
+                  {lang === 'ar' ? 'صورة من الجاليري أو الكاميرا' : 'Photo from gallery or camera'}
+                </span>
+              </button>
+            ) : (
+              <div style={{ position: 'relative', borderRadius: 12, overflow: 'hidden', border: '2px solid #22c55e' }}>
+                <img
+                  src={receiptPreview}
+                  alt="Receipt"
+                  style={{ width: '100%', maxHeight: 300, objectFit: 'cover', display: 'block' }}
+                />
+                <div style={{
+                  position: 'absolute', top: 0, left: 0, right: 0,
+                  padding: '8px 12px', background: 'linear-gradient(to bottom, rgba(0,0,0,0.6), transparent)',
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                }}>
+                  <span style={{ color: '#fff', fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <Image size={14} /> {lang === 'ar' ? 'تم رفع الإيصال' : 'Receipt uploaded'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={removeReceipt}
+                    style={{
+                      background: 'rgba(239,68,68,0.9)', border: 'none', borderRadius: '50%',
+                      width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <X size={16} color="#fff" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
