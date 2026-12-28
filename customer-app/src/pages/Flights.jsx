@@ -238,7 +238,15 @@ export default function Flights() {
                         <p className="text-2xl font-black text-brand-700">{ourPrice.toLocaleString()}</p>
                         <p className="text-xs text-slate-400">{t('egp')} {t('perPerson')}</p>
                       </div>
-                      <button className="btn-primary text-sm !py-2 !px-5 mt-1">
+                      <button
+                        onClick={() => {
+                          const msg = isAr
+                            ? `مرحباً، أريد حجز رحلة:\n✈️ ${flight.airline.name}\n📍 ${flight.from} → ${flight.to}\n🕐 ${flight.departure} - ${flight.arrival}\n💰 ${ourPrice.toLocaleString()} ج.م\nرقم الرحلة: ${flight.airline.code}-${flight.id}0${flight.id}`
+                            : `Hello, I'd like to book a flight:\n✈️ ${flight.airline.name}\n📍 ${flight.from} → ${flight.to}\n🕐 ${flight.departure} - ${flight.arrival}\n💰 ${ourPrice.toLocaleString()} EGP\nFlight: ${flight.airline.code}-${flight.id}0${flight.id}`;
+                          window.open(`https://wa.me/201000000000?text=${encodeURIComponent(msg)}`, '_blank');
+                        }}
+                        className="btn-primary text-sm !py-2 !px-5 mt-1"
+                      >
                         {t('bookNow')}
                       </button>
                     </div>
