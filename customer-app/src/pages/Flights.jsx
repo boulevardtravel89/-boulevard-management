@@ -6,6 +6,8 @@ import {
 import { airlines } from '../data/destinations';
 import { useLang } from '../contexts/LanguageContext';
 import AirportInput from '../components/AirportInput';
+import BookingModal from '../components/BookingModal';
+import AirlineLogo from '../components/AirlineLogo';
 
 const MARKUP_PERCENT = 5;
 
@@ -30,6 +32,7 @@ export default function Flights() {
   const [tripType, setTripType] = useState('roundtrip');
   const [searched, setSearched] = useState(false);
   const [sortBy, setSortBy] = useState('price');
+  const [booking, setBooking] = useState(null);
   const { t, isAr } = useLang();
 
   const sorted = [...mockFlights].sort((a, b) => {
@@ -184,7 +187,7 @@ export default function Flights() {
                   <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                     {/* Airline */}
                     <div className="flex items-center gap-3 sm:w-40">
-                      <span className="text-2xl">{flight.airline.logo}</span>
+                      <AirlineLogo code={flight.airline.code} />
                       <div>
                         <p className="font-semibold text-slate-900 text-sm">{flight.airline.name}</p>
                         <p className="text-xs text-slate-400">{flight.airline.code}-{flight.id}0{flight.id}</p>
@@ -239,12 +242,7 @@ export default function Flights() {
                         <p className="text-xs text-slate-400">{t('egp')} {t('perPerson')}</p>
                       </div>
                       <button
-                        onClick={() => {
-                          const msg = isAr
-                            ? `مرحباً، أريد حجز رحلة:\n✈️ ${flight.airline.name}\n📍 ${flight.from} → ${flight.to}\n🕐 ${flight.departure} - ${flight.arrival}\n💰 ${ourPrice.toLocaleString()} ج.م\nرقم الرحلة: ${flight.airline.code}-${flight.id}0${flight.id}`
-                            : `Hello, I'd like to book a flight:\n✈️ ${flight.airline.name}\n📍 ${flight.from} → ${flight.to}\n🕐 ${flight.departure} - ${flight.arrival}\n💰 ${ourPrice.toLocaleString()} EGP\nFlight: ${flight.airline.code}-${flight.id}0${flight.id}`;
-                          window.open(`https://wa.me/201000000000?text=${encodeURIComponent(msg)}`, '_blank');
-                        }}
+                        onClick={() => setBooking({ ...flight, displayPrice: ourPrice })}
                         className="btn-primary text-sm !py-2 !px-5 mt-1"
                       >
                         {t('bookNow')}
@@ -285,13 +283,17 @@ export default function Flights() {
 
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mt-12">
             {airlines.slice(0, 5).map(a => (
-              <div key={a.code} className="bg-white rounded-xl p-4 text-center border border-slate-100">
-                <span className="text-3xl block mb-2">{a.logo}</span>
-                <p className="text-sm font-medium text-slate-700">{a.name}</p>
+              <div key={a.code} className="bg-white rounded-xl p-4 flex flex-col items-center border border-slate-100">
+                <AirlineLogo code={a.code} size="lg" />
+                <p className="text-sm font-medium text-slate-700 mt-2">{a.name}</p>
               </div>
             ))}
           </div>
         </div>
+      )}
+
+      {booking && (
+        <BookingModal item={booking} type="flight" onClose={() => setBooking(null)} />
       )}
     </div>
   );

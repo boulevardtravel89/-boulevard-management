@@ -4,6 +4,7 @@ import {
   Dumbbell, SortAsc, Heart
 } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
+import BookingModal from '../components/BookingModal';
 
 const mockHotels = [
   {
@@ -59,6 +60,7 @@ const mockHotels = [
 export default function Hotels() {
   const [searched, setSearched] = useState(false);
   const [sortBy, setSortBy] = useState('recommended');
+  const [booking, setBooking] = useState(null);
   const [liked, setLiked] = useState(new Set());
   const { t, isAr } = useLang();
 
@@ -200,12 +202,7 @@ export default function Hotels() {
                         <span className="text-xs text-slate-400 line-through">{hotel.originalPrice.toLocaleString()} {t('egp')}</span>
                         <div className="text-2xl font-black text-emerald-700">{hotel.price.toLocaleString()} <span className="text-sm font-normal text-slate-500">{t('egp')} {t('perNight')}</span></div>
                         <button
-                          onClick={() => {
-                            const msg = isAr
-                              ? `مرحباً، أريد حجز فندق:\n🏨 ${hotel.nameAr}\n📍 ${hotel.locationAr}\n💰 ${hotel.price.toLocaleString()} ج.م / ليلة\n⭐ ${hotel.stars} نجوم`
-                              : `Hello, I'd like to book a hotel:\n🏨 ${hotel.name}\n📍 ${hotel.location}\n💰 ${hotel.price.toLocaleString()} EGP/night\n⭐ ${hotel.stars} stars`;
-                            window.open(`https://wa.me/201000000000?text=${encodeURIComponent(msg)}`, '_blank');
-                          }}
+                          onClick={() => setBooking({ ...hotel, displayPrice: hotel.price })}
                           className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-6 rounded-xl text-sm transition-all mt-2"
                         >
                           {t('bookNow')}
@@ -226,6 +223,10 @@ export default function Hotels() {
           <h3 className="text-xl font-bold text-slate-400 mb-2">{t('findIdealHotel')}</h3>
           <p className="text-slate-400 text-sm">{t('enterDestDate')}</p>
         </div>
+      )}
+
+      {booking && (
+        <BookingModal item={booking} type="hotel" onClose={() => setBooking(null)} />
       )}
     </div>
   );
