@@ -1,6 +1,6 @@
 // Travelpayouts Affiliate Integration
 // Replace PARTNER_ID with your actual Travelpayouts marker/partner ID
-const PARTNER_ID = 'REPLACE_WITH_YOUR_ID';
+const PARTNER_ID = '627296';
 
 // Flight search - redirects to real booking with your affiliate commission
 export function searchFlightLink({ from, to, date, returnDate, passengers = 1, cabinClass = 'Y' }) {
