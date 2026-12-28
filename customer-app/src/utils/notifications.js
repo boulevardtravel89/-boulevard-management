@@ -23,7 +23,7 @@ export async function sendBookingNotification(booking) {
   const { passenger, item, price, id, type } = booking;
 
   const whatsappMsg = encodeURIComponent(
-    `*حجز جديد - بوليفارد ترافلز* 🛫\n\n` +
+    `*حجز جديد - بوليڤارد ترافلز* 🛫\n\n` +
     `رقم الحجز: ${id}\n` +
     `النوع: ${type === 'flight' ? 'طيران' : type === 'hotel' ? 'فندق' : 'نقل'}\n` +
     `الاسم: ${passenger.firstName} ${passenger.lastName}\n` +

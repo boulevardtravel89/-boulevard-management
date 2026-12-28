@@ -313,7 +313,7 @@ export default function BookingModal({ item, type = 'flight', onClose }) {
               <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
                 <p className="text-xs text-blue-700">
                   {isAr
-                    ? 'بالضغط على "تأكيد الحجز" أنت توافق على شروط وأحكام بوليفارد ترافلز. سيتم التواصل معك لإتمام الدفع والتأكيد النهائي.'
+                    ? 'بالضغط على "تأكيد الحجز" أنت توافق على شروط وأحكام بوليڤارد ترافلز. سيتم التواصل معك لإتمام الدفع والتأكيد النهائي.'
                     : 'By clicking "Confirm Booking" you agree to Boulevard Travels terms. We will contact you to complete payment and final confirmation.'
                   }
                 </p>

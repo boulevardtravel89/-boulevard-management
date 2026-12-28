@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'Boulevard Travels - بوليفارد ترافلز',
+        name: 'Boulevard Travels - بوليڤارد ترافلز',
         short_name: 'Boulevard',
         description: 'احجز رحلاتك وفنادقك وتأشيراتك بأفضل الأسعار - Book flights, hotels & visas at the best prices',
         theme_color: '#1e40af',

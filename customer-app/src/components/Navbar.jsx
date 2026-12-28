@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Globe, LogIn, LogOut, Languages, UserCircle } from 'lucide-react';
+import { Menu, X, LogIn, LogOut, Languages, UserCircle, Plane } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -28,8 +28,9 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16 sm:h-20">
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl gradient-brand flex items-center justify-center">
-              <Globe className="w-6 h-6 text-white" />
+            <div className="w-10 h-10 rounded-xl gradient-brand flex items-center justify-center relative overflow-hidden">
+              <span className="text-white font-black text-lg leading-none tracking-tighter">BT</span>
+              <Plane className="w-3 h-3 text-blue-200 absolute top-1 right-1 rotate-[-30deg]" />
             </div>
             <div>
               <h1 className={`text-lg font-bold leading-tight ${isHome ? 'text-white' : 'text-slate-900'}`}>

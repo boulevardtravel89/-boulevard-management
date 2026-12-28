@@ -14,7 +14,7 @@ export const translations = {
   // Hero
   heroTag: { ar: 'احجز رحلتك القادمة بأفضل الأسعار', en: 'Book your next trip at the best prices' },
   heroTitle1: { ar: 'سافر مع', en: 'Travel with' },
-  heroBrand: { ar: ' بوليفارد', en: ' Boulevard' },
+  heroBrand: { ar: ' بوليڤارد', en: ' Boulevard' },
   heroTitle2: { ar: 'واستمتع بتجربة لا تُنسى', en: 'and enjoy an unforgettable experience' },
   heroSub: { ar: 'طيران • فنادق • تأشيرات • باقات سفر — كل ما تحتاجه في مكان واحد', en: 'Flights • Hotels • Visas • Packages — Everything you need in one place' },
 
@@ -68,7 +68,7 @@ export const translations = {
   more: { ar: 'أكثر', en: 'more' },
 
   // Why
-  whyBoulevard: { ar: 'لماذا بوليفارد؟', en: 'Why Boulevard?' },
+  whyBoulevard: { ar: 'لماذا بوليڤارد؟', en: 'Why Boulevard?' },
   whyDesc: { ar: 'نضمن لك تجربة سفر استثنائية', en: 'We guarantee you an exceptional travel experience' },
   secureBooking: { ar: 'حجز آمن 100%', en: '100% Secure Booking' },
   secureBookingDesc: { ar: 'بيانات مشفرة ودفع آمن', en: 'Encrypted data & secure payment' },
@@ -93,7 +93,7 @@ export const translations = {
   all: { ar: 'الكل', en: 'All' },
 
   // Register
-  welcomeToBoulevard: { ar: 'مرحباً بك في بوليفارد', en: 'Welcome to Boulevard' },
+  welcomeToBoulevard: { ar: 'مرحباً بك في بوليڤارد', en: 'Welcome to Boulevard' },
   chooseAccountType: { ar: 'اختر نوع الحساب المناسب لك', en: 'Choose the account type that suits you' },
   personalAccount: { ar: 'حساب أشخاص', en: 'Personal Account' },
   personalAccountDesc: { ar: 'للأفراد والعائلات - احجز رحلاتك وتأشيراتك بسهولة', en: 'For individuals & families - Book your trips easily' },
@@ -201,7 +201,7 @@ export const translations = {
   // Footer
   footerDesc: { ar: 'شريكك الموثوق في عالم السفر والسياحة. نقدم أفضل خدمات حجز الطيران والفنادق والتأشيرات بأسعار منافسة.', en: 'Your trusted partner in travel & tourism. We provide the best flight, hotel & visa booking services at competitive prices.' },
   quickLinks: { ar: 'روابط مهمة', en: 'Quick Links' },
-  aboutBoulevard: { ar: 'عن بوليفارد', en: 'About Boulevard' },
+  aboutBoulevard: { ar: 'عن بوليڤارد', en: 'About Boulevard' },
   contactUs: { ar: 'تواصل معنا', en: 'Contact Us' },
   whatsappAvailable: { ar: 'واتساب: متاح 24/7', en: 'WhatsApp: Available 24/7' },
   allRightsReserved: { ar: 'جميع الحقوق محفوظة', en: 'All rights reserved' },

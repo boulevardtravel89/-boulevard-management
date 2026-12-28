@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, Globe, User, Building2, CheckCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, User, Building2, CheckCircle } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -69,7 +69,7 @@ export default function Login() {
       <div className="max-w-md w-full animate-fade-in">
         <div className="text-center mb-8">
           <div className="w-16 h-16 rounded-2xl gradient-brand flex items-center justify-center mx-auto mb-4">
-            <Globe className="w-9 h-9 text-white" />
+            <span className="text-white font-black text-2xl tracking-tighter">BT</span>
           </div>
           <h1 className="text-3xl font-black text-slate-900 mb-2">{t('welcomeBack')}</h1>
           <p className="text-slate-500">{t('loginToContinue')}</p>

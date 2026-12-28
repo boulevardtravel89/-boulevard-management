@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Globe, Phone, Mail, MapPin, Facebook, Instagram, MessageCircle } from 'lucide-react';
+import { Phone, Mail, MapPin, Facebook, Instagram, MessageCircle } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 
 export default function Footer() {
@@ -12,7 +12,7 @@ export default function Footer() {
           <div>
             <div className="flex items-center gap-2 mb-4">
               <div className="w-10 h-10 rounded-xl gradient-brand flex items-center justify-center">
-                <Globe className="w-6 h-6 text-white" />
+                <span className="text-white font-black text-lg tracking-tighter">BT</span>
               </div>
               <div>
                 <h3 className="text-lg font-bold">Boulevard</h3>

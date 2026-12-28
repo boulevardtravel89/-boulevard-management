@@ -263,7 +263,7 @@ export default function Flights() {
             <Headphones className="w-8 h-8 text-blue-500 shrink-0" />
             <div>
               <p className="font-semibold text-slate-800 text-sm">{isAr ? 'دعم 24/7' : '24/7 Support'}</p>
-              <p className="text-xs text-slate-500">{isAr ? 'فريق بوليفارد معاك' : 'Boulevard team with you'}</p>
+              <p className="text-xs text-slate-500">{isAr ? 'فريق بوليڤارد معاك' : 'Boulevard team with you'}</p>
             </div>
           </div>
         </div>

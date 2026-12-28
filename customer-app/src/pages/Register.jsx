@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
-  User, Building2, Mail, Lock, Phone, Globe, Eye, EyeOff,
+  User, Building2, Mail, Lock, Phone, Eye, EyeOff,
   MapPin, FileText, Users, ArrowRight, ArrowLeft, CheckCircle2, Briefcase
 } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
@@ -59,7 +59,7 @@ export default function Register() {
         <div className="max-w-2xl w-full animate-fade-in">
           <div className="text-center mb-10">
             <div className="w-16 h-16 rounded-2xl gradient-brand flex items-center justify-center mx-auto mb-4">
-              <Globe className="w-9 h-9 text-white" />
+              <span className="text-white font-black text-2xl tracking-tighter">BT</span>
             </div>
             <h1 className="text-3xl font-black text-slate-900 mb-2">{t('welcomeToBoulevard')}</h1>
             <p className="text-slate-500">{t('chooseAccountType')}</p>

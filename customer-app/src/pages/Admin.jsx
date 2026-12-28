@@ -221,7 +221,7 @@ export default function Admin() {
               <div className="flex gap-2 mt-3">
                 <a
                   href={`https://wa.me/${(selected.passenger?.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(
-                    `مرحباً ${selected.passenger?.firstName}، معك بوليفارد ترافلز بخصوص حجزك رقم ${selected.id}. `
+                    `مرحباً ${selected.passenger?.firstName}، معك بوليڤارد ترافلز بخصوص حجزك رقم ${selected.id}. `
                   )}`}
                   target="_blank" rel="noopener noreferrer"
                   className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl bg-green-500 text-white text-sm font-semibold hover:bg-green-600"
