@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, LogIn, LogOut, Languages, UserCircle, Plane } from 'lucide-react';
+import { Menu, X, LogIn, LogOut, Languages, UserCircle, Plane, Settings } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -9,7 +9,7 @@ export default function Navbar() {
   const location = useLocation();
   const isHome = location.pathname === '/';
   const { t, toggleLang, lang } = useLang();
-  const { isLoggedIn, user, logout } = useAuth();
+  const { isLoggedIn, user, logout, isAdmin } = useAuth();
 
   const links = [
     { to: '/', label: t('home') },
@@ -70,6 +70,17 @@ export default function Navbar() {
             </button>
             {isLoggedIn ? (
               <>
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
+                      isHome ? 'bg-amber-500/20 text-amber-200 hover:bg-amber-500/30' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                    }`}
+                  >
+                    <Settings className="w-4 h-4" />
+                    {lang === 'ar' ? 'لوحة التحكم' : 'Dashboard'}
+                  </Link>
+                )}
                 <Link
                   to="/profile"
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
@@ -147,6 +158,16 @@ export default function Navbar() {
             <hr className="my-2 border-slate-100" />
             {isLoggedIn ? (
               <>
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-amber-700 bg-amber-50"
+                  >
+                    <Settings className="w-5 h-5" />
+                    {lang === 'ar' ? 'لوحة التحكم' : 'Dashboard'}
+                  </Link>
+                )}
                 <Link
                   to="/profile"
                   onClick={() => setOpen(false)}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { BarChart3, Users, Plane, Building, Car, Clock, CheckCircle2, XCircle, AlertCircle, Trash2, Eye, TrendingUp, DollarSign, Calendar, MessageCircle, Phone as PhoneIcon, Mail } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 import { getBookings, updateBookingStatus, deleteBooking, getBookingStats } from '../utils/bookings';
 
 const statusColors = {
@@ -14,12 +15,17 @@ const typeIcons = { flight: Plane, hotel: Building, transfer: Car };
 
 export default function Admin() {
   const { isAr } = useLang();
+  const { isAdmin, isLoggedIn, verifyAdmin } = useAuth();
   const [bookings, setBookings] = useState([]);
   const [stats, setStats] = useState({});
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState(null);
   const [pin, setPin] = useState('');
   const [authed, setAuthed] = useState(false);
+
+  useEffect(() => {
+    if (isAdmin) setAuthed(true);
+  }, [isAdmin]);
 
   useEffect(() => {
     if (authed) refresh();
@@ -56,13 +62,13 @@ export default function Admin() {
             type="password"
             value={pin}
             onChange={e => setPin(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && pin === '2027') setAuthed(true); }}
+            onKeyDown={e => { if (e.key === 'Enter' && pin === '2027') { verifyAdmin(pin); setAuthed(true); } }}
             className="input-field text-center text-2xl tracking-[8px] mb-4"
             placeholder="••••"
             maxLength={4}
           />
           <button
-            onClick={() => { if (pin === '2027') setAuthed(true); }}
+            onClick={() => { if (pin === '2027') { verifyAdmin(pin); setAuthed(true); } }}
             className="btn-primary w-full"
           >
             {isAr ? 'دخول' : 'Enter'}
