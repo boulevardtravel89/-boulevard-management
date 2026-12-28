@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Plane, User, Mail, Phone, CreditCard, CheckCircle2, Download, Building, Globe } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import AirlineLogo from './AirlineLogo';
+import { saveBooking } from '../utils/bookings';
 
 const steps = ['details', 'review', 'confirmed'];
 
@@ -13,7 +14,7 @@ export default function BookingModal({ item, type = 'flight', onClose }) {
     firstNameEn: '', lastNameEn: '',
   });
   const [errors, setErrors] = useState({});
-  const [refNumber] = useState(() => 'BLV-' + Date.now().toString(36).toUpperCase().slice(-6) + Math.random().toString(36).slice(2, 5).toUpperCase());
+  const [savedBooking, setSavedBooking] = useState(null);
 
   function set(key, val) { setForm(f => ({ ...f, [key]: val })); setErrors(e => ({ ...e, [key]: '' })); }
 
@@ -29,8 +30,24 @@ export default function BookingModal({ item, type = 'flight', onClose }) {
 
   function handleNext() {
     if (step === 'details' && validate()) setStep('review');
-    else if (step === 'review') setStep('confirmed');
+    else if (step === 'review') {
+      const booking = saveBooking({
+        type,
+        passenger: { ...form },
+        item: {
+          name: type === 'flight' ? (item.airline?.name || '') : (item.name || item.nameAr || ''),
+          from: item.from, to: item.to,
+          departure: item.departure, arrival: item.arrival,
+          duration: item.duration,
+        },
+        price: item.displayPrice || item.price || 0,
+      });
+      setSavedBooking(booking);
+      setStep('confirmed');
+    }
   }
+
+  const refNumber = savedBooking?.id || 'BLV-000000';
 
   const flightSummary = type === 'flight' && item ? (
     <div className="bg-blue-50 rounded-xl p-4">

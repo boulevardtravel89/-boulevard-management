@@ -14,6 +14,8 @@ import Profile from './pages/Profile';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Transfers from './pages/Transfers';
+import Admin from './pages/Admin';
+import AIChatBot from './components/AIChatBot';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -38,11 +40,13 @@ export default function App() {
           <Route path="/packages" element={<Packages />} />
           <Route path="/packages/:id" element={<Packages />} />
           <Route path="/transfers" element={<Transfers />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
         </Routes>
         <Footer />
+        <AIChatBot />
       </div>
     </LanguageProvider>
   );
