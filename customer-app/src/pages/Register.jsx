@@ -201,12 +201,17 @@ export default function Register() {
                     <Briefcase className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <select className="input-field pr-10 appearance-none" onChange={e => updateForm('industry', e.target.value)}>
                       <option value="">{isAr ? 'اختر مجال العمل' : 'Select industry'}</option>
-                      <option value="trading">{isAr ? 'تجارة' : 'Trading'}</option>
+                      <option value="tourism">{isAr ? 'سياحة وسفر' : 'Tourism & Travel'}</option>
+                      <option value="travel-agency">{isAr ? 'وكالة سفر وحجوزات' : 'Travel Agency & Bookings'}</option>
+                      <option value="hospitality">{isAr ? 'فنادق وضيافة' : 'Hotels & Hospitality'}</option>
+                      <option value="transport">{isAr ? 'نقل وتوصيل' : 'Transport & Logistics'}</option>
+                      <option value="events">{isAr ? 'فعاليات ومؤتمرات' : 'Events & Conferences'}</option>
+                      <option value="trading">{isAr ? 'تجارة واستيراد' : 'Trading & Import'}</option>
                       <option value="tech">{isAr ? 'تكنولوجيا' : 'Technology'}</option>
-                      <option value="construction">{isAr ? 'مقاولات' : 'Construction'}</option>
-                      <option value="medical">{isAr ? 'طبي' : 'Medical'}</option>
-                      <option value="education">{isAr ? 'تعليم' : 'Education'}</option>
-                      <option value="government">{isAr ? 'حكومي' : 'Government'}</option>
+                      <option value="construction">{isAr ? 'مقاولات وعقارات' : 'Construction & Real Estate'}</option>
+                      <option value="medical">{isAr ? 'سياحة علاجية وطبي' : 'Medical Tourism & Healthcare'}</option>
+                      <option value="education">{isAr ? 'تعليم وبعثات' : 'Education & Study Abroad'}</option>
+                      <option value="government">{isAr ? 'جهة حكومية' : 'Government'}</option>
                       <option value="other">{isAr ? 'أخرى' : 'Other'}</option>
                     </select>
                   </div>
