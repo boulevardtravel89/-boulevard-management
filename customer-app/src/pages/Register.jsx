@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   User, Building2, Mail, Lock, Phone, Globe, Eye, EyeOff,
   MapPin, FileText, Users, ArrowRight, ArrowLeft, CheckCircle2, Briefcase
 } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Register() {
   const [searchParams] = useSearchParams();
@@ -13,10 +14,46 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [step, setStep] = useState(initialType ? 2 : 1);
   const [form, setForm] = useState({});
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const { t, isAr } = useLang();
+  const { register, isLoggedIn } = useAuth();
+  const navigate = useNavigate();
 
   const updateForm = (key, value) => setForm(prev => ({ ...prev, [key]: value }));
   const BackArrow = isAr ? ArrowRight : ArrowLeft;
+
+  function handleRegister(e) {
+    e.preventDefault();
+    setError('');
+    if (!form.email || !form.password) {
+      setError(isAr ? 'ادخل البريد الإلكتروني وكلمة المرور' : 'Enter email and password');
+      return;
+    }
+    if (!form.firstName) {
+      setError(isAr ? 'ادخل الاسم الأول' : 'Enter first name');
+      return;
+    }
+    if (form.password.length < 6) {
+      setError(isAr ? 'كلمة المرور لازم تكون 6 حروف على الأقل' : 'Password must be at least 6 characters');
+      return;
+    }
+    setLoading(true);
+    setTimeout(() => {
+      const result = register({ ...form, accountType });
+      setLoading(false);
+      if (result.success) {
+        navigate('/');
+      } else if (result.error === 'exists') {
+        setError(isAr ? 'البريد الإلكتروني ده مسجّل قبل كده' : 'This email is already registered');
+      }
+    }, 500);
+  }
+
+  if (isLoggedIn) {
+    navigate('/');
+    return null;
+  }
 
   if (step === 1 || !accountType) {
     return (
@@ -294,6 +331,12 @@ export default function Register() {
               <p className="text-xs text-slate-400 mt-1">{t('passwordMin')}</p>
             </div>
 
+            {error && (
+              <div className="bg-red-50 text-red-600 text-sm rounded-xl p-3 text-center font-medium">
+                {error}
+              </div>
+            )}
+
             <label className="flex items-start gap-2 cursor-pointer">
               <input type="checkbox" className="mt-1 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
               <span className="text-sm text-slate-600">
@@ -304,12 +347,19 @@ export default function Register() {
               </span>
             </label>
 
-            <button className={`w-full font-bold py-3.5 rounded-xl transition-all text-white text-lg ${
-              accountType === 'company'
-                ? 'bg-amber-500 hover:bg-amber-600'
-                : 'btn-primary'
-            }`}>
-              {t('createAccount')}
+            <button
+              onClick={handleRegister}
+              disabled={loading}
+              className={`w-full font-bold py-3.5 rounded-xl transition-all text-white text-lg ${
+                accountType === 'company' ? 'bg-amber-500 hover:bg-amber-600' : 'btn-primary'
+              } ${loading ? 'opacity-70' : ''}`}
+            >
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  {isAr ? 'جاري التسجيل...' : 'Creating account...'}
+                </span>
+              ) : t('createAccount')}
             </button>
           </div>
         </div>

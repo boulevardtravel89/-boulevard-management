@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Globe, LogIn, Languages } from 'lucide-react';
+import { Menu, X, Globe, LogIn, LogOut, Languages, UserCircle } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const isHome = location.pathname === '/';
   const { t, toggleLang, lang } = useLang();
+  const { isLoggedIn, user, logout } = useAuth();
 
   const links = [
     { to: '/', label: t('home') },
@@ -65,21 +67,46 @@ export default function Navbar() {
               <Languages className="w-4 h-4" />
               {lang === 'ar' ? 'EN' : 'عربي'}
             </button>
-            <Link
-              to="/login"
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-                isHome ? 'text-white hover:bg-white/10' : 'text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <LogIn className="w-4 h-4" />
-              {t('login')}
-            </Link>
-            <Link
-              to="/register"
-              className="btn-primary text-sm !py-2.5 !px-5"
-            >
-              {t('registerNow')}
-            </Link>
+            {isLoggedIn ? (
+              <>
+                <Link
+                  to="/profile"
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                    isHome ? 'text-white hover:bg-white/10' : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <UserCircle className="w-5 h-5" />
+                  {user?.firstName || (lang === 'ar' ? 'حسابي' : 'My Account')}
+                </Link>
+                <button
+                  onClick={logout}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                    isHome ? 'text-white hover:bg-white/10' : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <LogOut className="w-4 h-4" />
+                  {lang === 'ar' ? 'خروج' : 'Logout'}
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                    isHome ? 'text-white hover:bg-white/10' : 'text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  <LogIn className="w-4 h-4" />
+                  {t('login')}
+                </Link>
+                <Link
+                  to="/register"
+                  className="btn-primary text-sm !py-2.5 !px-5"
+                >
+                  {t('registerNow')}
+                </Link>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
@@ -117,21 +144,43 @@ export default function Navbar() {
               </Link>
             ))}
             <hr className="my-2 border-slate-100" />
-            <Link
-              to="/login"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <LogIn className="w-4 h-4" />
-              {t('loginTitle')}
-            </Link>
-            <Link
-              to="/register"
-              onClick={() => setOpen(false)}
-              className="block text-center btn-primary text-sm mt-2"
-            >
-              {t('createAccount')}
-            </Link>
+            {isLoggedIn ? (
+              <>
+                <Link
+                  to="/profile"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-brand-700 bg-brand-50"
+                >
+                  <UserCircle className="w-5 h-5" />
+                  {user?.firstName || (lang === 'ar' ? 'حسابي' : 'My Account')}
+                </Link>
+                <button
+                  onClick={() => { logout(); setOpen(false); }}
+                  className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50 w-full"
+                >
+                  <LogOut className="w-4 h-4" />
+                  {lang === 'ar' ? 'تسجيل خروج' : 'Logout'}
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <LogIn className="w-4 h-4" />
+                  {t('loginTitle')}
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setOpen(false)}
+                  className="block text-center btn-primary text-sm mt-2"
+                >
+                  {t('createAccount')}
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

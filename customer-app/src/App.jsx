@@ -1,6 +1,7 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { LanguageProvider } from './contexts/LanguageContext';
+import { AuthProvider } from './contexts/AuthContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import PromoBanner from './components/PromoBanner';
@@ -25,6 +26,7 @@ function ScrollToTop() {
 
 export default function App() {
   return (
+    <AuthProvider>
     <LanguageProvider>
       <div className="min-h-screen font-arabic">
         <PromoBanner />
@@ -49,5 +51,6 @@ export default function App() {
         <AIChatBot />
       </div>
     </LanguageProvider>
+    </AuthProvider>
   );
 }
