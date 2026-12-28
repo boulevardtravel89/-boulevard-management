@@ -1,43 +1,37 @@
-// Travelpayouts Affiliate Integration
-// Replace PARTNER_ID with your actual Travelpayouts marker/partner ID
 const PARTNER_ID = '627296';
 
-// Flight search - redirects to real booking with your affiliate commission
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const parts = dateStr.split('-');
+  return parts[2] + parts[1]; // DDMM format for Aviasales
+}
+
 export function searchFlightLink({ from, to, date, returnDate, adults = 1, children = 0, infants = 0, cabinClass = 'economy', stops = 'any' }) {
-  const departDate = date ? date.replace(/-/g, '') : '';
-  const retDate = returnDate ? returnDate.replace(/-/g, '') : '';
-  const route = `${from}${departDate}${to}${retDate}`;
+  const departDate = formatDate(date);
+  const retDate = formatDate(returnDate);
   const totalPassengers = adults + children + infants;
-  const searchUrl = `https://www.aviasales.com/search/${route}${totalPassengers}`;
-  return `https://tp.media/r?marker=${PARTNER_ID}&p=4114&u=${encodeURIComponent(searchUrl)}`;
+  const route = retDate
+    ? `${from}${departDate}${to}${retDate}${totalPassengers}`
+    : `${from}${departDate}${to}${totalPassengers}`;
+  return `https://www.aviasales.com/search/${route}?marker=${PARTNER_ID}`;
 }
 
-// Hotel search - redirects to real hotel booking with your affiliate commission
 export function searchHotelLink({ city, checkIn, checkOut, guests = 2 }) {
-  const params = new URLSearchParams({
-    marker: PARTNER_ID,
-    p: '4132',
-    u: `https://search.hotellook.com/hotels?destination=${encodeURIComponent(city)}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${guests}`
-  });
-  return `https://tp.media/r?${params}`;
+  return `https://search.hotellook.com/hotels?destination=${encodeURIComponent(city)}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${guests}&marker=${PARTNER_ID}`;
 }
 
-// Direct hotel booking link
 export function hotelBookingLink(hotelName, city) {
-  return `https://tp.media/r?marker=${PARTNER_ID}&p=4132&u=https%3A%2F%2Fsearch.hotellook.com%2Fhotels%3Fdestination%3D${encodeURIComponent(city)}`;
+  return `https://search.hotellook.com/hotels?destination=${encodeURIComponent(city)}&marker=${PARTNER_ID}`;
 }
 
-// Airport transfer link
 export function transferLink({ from, to }) {
   return `https://tp.media/r?marker=${PARTNER_ID}&p=2074&u=https%3A%2F%2Fkiwitaxi.com`;
 }
 
-// Car rental link
 export function carRentalLink(city) {
   return `https://tp.media/r?marker=${PARTNER_ID}&p=7584&u=https%3A%2F%2Fwww.rentalcars.com`;
 }
 
-// IATA airport codes mapping for search
 export const cityToIATA = {
   'القاهرة': 'CAI', 'Cairo': 'CAI',
   'دبي': 'DXB', 'Dubai': 'DXB',
