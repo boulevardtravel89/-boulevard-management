@@ -2,48 +2,52 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Plane, Building, FileCheck, MapPin, Package, Star, ChevronLeft,
-  Search, Users, Shield, Clock, Headphones, ArrowLeft, Globe,
+  Search, Users, Shield, Clock, Headphones, ArrowLeft, ArrowRight, Globe,
   Palmtree, Mountain, Landmark, Heart
 } from 'lucide-react';
 import { destinations, travelPackages } from '../data/destinations';
+import { useLang } from '../contexts/LanguageContext';
 
 export default function Home() {
   const navigate = useNavigate();
   const [searchTab, setSearchTab] = useState('flights');
+  const { t, isAr } = useLang();
 
   const services = [
-    { icon: Plane, title: 'حجز طيران', desc: 'أكثر من 500 شركة طيران حول العالم', to: '/flights', color: 'from-blue-500 to-blue-600' },
-    { icon: Building, title: 'حجز فنادق', desc: 'أفضل الفنادق بأسعار تنافسية', to: '/hotels', color: 'from-emerald-500 to-emerald-600' },
-    { icon: FileCheck, title: 'تأشيرات', desc: 'تأشيرات سياحية لجميع الدول', to: '/visas', color: 'from-purple-500 to-purple-600' },
-    { icon: Package, title: 'باقات سفر', desc: 'عروض شاملة بأسعار مميزة', to: '/packages', color: 'from-orange-500 to-orange-600' },
-    { icon: MapPin, title: 'وجهات سياحية', desc: 'اكتشف أجمل الوجهات حول العالم', to: '/destinations', color: 'from-rose-500 to-rose-600' },
-    { icon: Globe, title: 'خدمات VIP', desc: 'خدمات حصرية للشركات وكبار العملاء', to: '/register?type=company', color: 'from-amber-500 to-amber-600' },
+    { icon: Plane, title: t('flightBooking'), desc: t('flightBookingDesc'), to: '/flights', color: 'from-blue-500 to-blue-600' },
+    { icon: Building, title: t('hotelBooking'), desc: t('hotelBookingDesc'), to: '/hotels', color: 'from-emerald-500 to-emerald-600' },
+    { icon: FileCheck, title: t('visaServices'), desc: t('visaServicesDesc'), to: '/visas', color: 'from-purple-500 to-purple-600' },
+    { icon: Package, title: t('travelPackages'), desc: t('travelPackagesDesc'), to: '/packages', color: 'from-orange-500 to-orange-600' },
+    { icon: MapPin, title: t('touristDest'), desc: t('touristDestDesc'), to: '/destinations', color: 'from-rose-500 to-rose-600' },
+    { icon: Globe, title: t('vipServices'), desc: t('vipServicesDesc'), to: '/register?type=company', color: 'from-amber-500 to-amber-600' },
   ];
 
   const stats = [
-    { value: '50,000+', label: 'عميل سعيد' },
-    { value: '120+', label: 'وجهة حول العالم' },
-    { value: '500+', label: 'شركة طيران' },
-    { value: '24/7', label: 'خدمة عملاء' },
+    { value: '50,000+', label: t('happyClients') },
+    { value: '120+', label: t('destinations_count') },
+    { value: '500+', label: t('airlines_count') },
+    { value: '24/7', label: t('support247') },
   ];
 
   const features = [
-    { icon: Shield, title: 'حجز آمن 100%', desc: 'بيانات مشفرة ودفع آمن' },
-    { icon: Clock, title: 'تأكيد فوري', desc: 'احصل على تأكيد حجزك في ثواني' },
-    { icon: Headphones, title: 'دعم متواصل', desc: 'فريقنا متاح لخدمتك على مدار الساعة' },
-    { icon: Users, title: 'خبرة 10+ سنوات', desc: 'نعرف كيف نجعل رحلتك مثالية' },
+    { icon: Shield, title: t('secureBooking'), desc: t('secureBookingDesc') },
+    { icon: Clock, title: t('instantConfirm'), desc: t('instantConfirmDesc') },
+    { icon: Headphones, title: t('continuousSupport'), desc: t('continuousSupportDesc') },
+    { icon: Users, title: t('experience'), desc: t('experienceDesc') },
   ];
 
   const categories = [
-    { icon: Palmtree, label: 'شواطئ', color: 'bg-cyan-50 text-cyan-700' },
-    { icon: Mountain, label: 'جبال', color: 'bg-green-50 text-green-700' },
-    { icon: Landmark, label: 'تاريخ', color: 'bg-amber-50 text-amber-700' },
-    { icon: Heart, label: 'شهر عسل', color: 'bg-pink-50 text-pink-700' },
+    { icon: Palmtree, label: t('beaches'), color: 'bg-cyan-50 text-cyan-700' },
+    { icon: Mountain, label: t('mountains'), color: 'bg-green-50 text-green-700' },
+    { icon: Landmark, label: t('history'), color: 'bg-amber-50 text-amber-700' },
+    { icon: Heart, label: t('honeymoon'), color: 'bg-pink-50 text-pink-700' },
   ];
+
+  const BackIcon = isAr ? ArrowLeft : ArrowRight;
+  const NavIcon = isAr ? ChevronLeft : ({ className }) => <ChevronLeft className={`${className} rotate-180`} />;
 
   return (
     <div>
-      {/* Hero Section */}
       <section className="relative min-h-[90vh] sm:min-h-screen gradient-hero overflow-hidden">
         <div className="absolute inset-0">
           <div className="absolute top-20 right-10 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl" />
@@ -51,31 +55,30 @@ export default function Home() {
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMS41Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-50" />
         </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-32 sm:pt-40 pb-20">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-40 sm:pt-48 pb-20">
           <div className="text-center mb-12 animate-fade-in">
             <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md rounded-full px-4 py-2 mb-6">
               <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-              <span className="text-blue-200 text-sm font-medium">احجز رحلتك القادمة بأفضل الأسعار</span>
+              <span className="text-blue-200 text-sm font-medium">{t('heroTag')}</span>
             </div>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-tight mb-4">
-              سافر مع
-              <span className="text-transparent bg-clip-text bg-gradient-to-l from-cyan-300 to-blue-300"> بوليفارد</span>
+              {t('heroTitle1')}
+              <span className="text-transparent bg-clip-text bg-gradient-to-l from-cyan-300 to-blue-300">{t('heroBrand')}</span>
               <br />
-              <span className="text-3xl sm:text-4xl lg:text-5xl font-bold text-blue-200">واستمتع بتجربة لا تُنسى</span>
+              <span className="text-3xl sm:text-4xl lg:text-5xl font-bold text-blue-200">{t('heroTitle2')}</span>
             </h1>
             <p className="text-blue-200/80 text-lg max-w-2xl mx-auto">
-              طيران • فنادق • تأشيرات • باقات سفر — كل ما تحتاجه في مكان واحد
+              {t('heroSub')}
             </p>
           </div>
 
-          {/* Quick Search Card */}
           <div className="max-w-4xl mx-auto animate-slide-up">
             <div className="bg-white/10 backdrop-blur-xl rounded-2xl border border-white/20 p-1.5 mb-4">
               <div className="flex gap-1">
                 {[
-                  { id: 'flights', label: 'طيران', icon: Plane },
-                  { id: 'hotels', label: 'فنادق', icon: Building },
-                  { id: 'visas', label: 'تأشيرات', icon: FileCheck },
+                  { id: 'flights', label: t('flights'), icon: Plane },
+                  { id: 'hotels', label: t('hotels'), icon: Building },
+                  { id: 'visas', label: t('visas'), icon: FileCheck },
                 ].map(tab => (
                   <button
                     key={tab.id}
@@ -97,52 +100,52 @@ export default function Home() {
               {searchTab === 'flights' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
-                    <label className="text-xs font-medium text-slate-500 mb-1 block">من</label>
-                    <input type="text" placeholder="القاهرة (CAI)" className="input-field text-sm" />
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">{t('from')}</label>
+                    <input type="text" placeholder={isAr ? 'القاهرة (CAI)' : 'Cairo (CAI)'} className="input-field text-sm" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-slate-500 mb-1 block">إلى</label>
-                    <input type="text" placeholder="دبي (DXB)" className="input-field text-sm" />
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">{t('to')}</label>
+                    <input type="text" placeholder={isAr ? 'دبي (DXB)' : 'Dubai (DXB)'} className="input-field text-sm" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-slate-500 mb-1 block">تاريخ السفر</label>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">{t('travelDate')}</label>
                     <input type="date" className="input-field text-sm" />
                   </div>
                   <button onClick={() => navigate('/flights')} className="btn-primary flex items-center justify-center gap-2 self-end">
                     <Search className="w-4 h-4" />
-                    ابحث
+                    {t('search')}
                   </button>
                 </div>
               )}
               {searchTab === 'hotels' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
-                    <label className="text-xs font-medium text-slate-500 mb-1 block">المدينة</label>
-                    <input type="text" placeholder="دبي" className="input-field text-sm" />
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">{t('city')}</label>
+                    <input type="text" placeholder={isAr ? 'دبي' : 'Dubai'} className="input-field text-sm" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-slate-500 mb-1 block">تاريخ الوصول</label>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">{t('checkIn')}</label>
                     <input type="date" className="input-field text-sm" />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-slate-500 mb-1 block">تاريخ المغادرة</label>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">{t('checkOut')}</label>
                     <input type="date" className="input-field text-sm" />
                   </div>
                   <button onClick={() => navigate('/hotels')} className="btn-primary flex items-center justify-center gap-2 self-end">
                     <Search className="w-4 h-4" />
-                    ابحث
+                    {t('search')}
                   </button>
                 </div>
               )}
               {searchTab === 'visas' && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2">
-                    <label className="text-xs font-medium text-slate-500 mb-1 block">الدولة</label>
-                    <input type="text" placeholder="الإمارات العربية المتحدة" className="input-field text-sm" />
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">{t('country')}</label>
+                    <input type="text" placeholder={isAr ? 'الإمارات العربية المتحدة' : 'United Arab Emirates'} className="input-field text-sm" />
                   </div>
                   <button onClick={() => navigate('/visas')} className="btn-primary flex items-center justify-center gap-2 self-end">
                     <Search className="w-4 h-4" />
-                    تحقق من المتطلبات
+                    {t('checkRequirements')}
                   </button>
                 </div>
               )}
@@ -168,8 +171,8 @@ export default function Home() {
       {/* Services */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-20">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-slate-900 mb-3">خدماتنا</h2>
-          <p className="text-slate-500 max-w-xl mx-auto">كل ما تحتاجه لرحلة مثالية في مكان واحد</p>
+          <h2 className="text-3xl font-bold text-slate-900 mb-3">{t('ourServices')}</h2>
+          <p className="text-slate-500 max-w-xl mx-auto">{t('servicesDesc')}</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {services.map((s, i) => (
@@ -184,8 +187,8 @@ export default function Home() {
               <h3 className="text-lg font-bold text-slate-900 mb-1">{s.title}</h3>
               <p className="text-slate-500 text-sm">{s.desc}</p>
               <div className="flex items-center gap-1 mt-4 text-brand-600 text-sm font-medium">
-                <span>استكشف</span>
-                <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+                <span>{t('explore')}</span>
+                <BackIcon className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
               </div>
             </Link>
           ))}
@@ -197,11 +200,11 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-end justify-between mb-10">
             <div>
-              <h2 className="text-3xl font-bold text-slate-900 mb-2">وجهات مميزة</h2>
-              <p className="text-slate-500">اكتشف أشهر الوجهات السياحية</p>
+              <h2 className="text-3xl font-bold text-slate-900 mb-2">{t('featuredDest')}</h2>
+              <p className="text-slate-500">{t('featuredDestDesc')}</p>
             </div>
             <Link to="/destinations" className="hidden sm:flex items-center gap-1 text-brand-600 font-medium hover:gap-2 transition-all">
-              عرض الكل <ChevronLeft className="w-4 h-4" />
+              {t('viewAll')} <ChevronLeft className={`w-4 h-4 ${!isAr ? 'rotate-180' : ''}`} />
             </Link>
           </div>
 
@@ -238,8 +241,8 @@ export default function Home() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-slate-400">{d.flightTime}</span>
                     <div className="text-left">
-                      <span className="text-xs text-slate-400">يبدأ من</span>
-                      <div className="text-brand-700 font-bold">{d.startingPrice.toLocaleString()} ج.م</div>
+                      <span className="text-xs text-slate-400">{t('startingFrom')}</span>
+                      <div className="text-brand-700 font-bold">{d.startingPrice.toLocaleString()} {t('egp')}</div>
                     </div>
                   </div>
                 </div>
@@ -249,7 +252,7 @@ export default function Home() {
 
           <div className="text-center mt-8 sm:hidden">
             <Link to="/destinations" className="btn-outline inline-flex items-center gap-2">
-              عرض كل الوجهات <ChevronLeft className="w-4 h-4" />
+              {t('viewAll')} <ChevronLeft className={`w-4 h-4 ${!isAr ? 'rotate-180' : ''}`} />
             </Link>
           </div>
         </div>
@@ -259,11 +262,11 @@ export default function Home() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-20">
         <div className="flex items-end justify-between mb-10">
           <div>
-            <h2 className="text-3xl font-bold text-slate-900 mb-2">عروض وباقات</h2>
-            <p className="text-slate-500">عروض حصرية بأسعار لا تُقاوم</p>
+            <h2 className="text-3xl font-bold text-slate-900 mb-2">{t('offersTitle')}</h2>
+            <p className="text-slate-500">{t('offersDesc')}</p>
           </div>
           <Link to="/packages" className="hidden sm:flex items-center gap-1 text-brand-600 font-medium hover:gap-2 transition-all">
-            عرض الكل <ChevronLeft className="w-4 h-4" />
+            {t('viewAll')} <ChevronLeft className={`w-4 h-4 ${!isAr ? 'rotate-180' : ''}`} />
           </Link>
         </div>
 
@@ -274,7 +277,7 @@ export default function Home() {
                 <img src={pkg.image} alt={pkg.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                 <div className="absolute top-3 right-3 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">
-                  خصم {Math.round((1 - pkg.price / pkg.originalPrice) * 100)}%
+                  {t('discount')} {Math.round((1 - pkg.price / pkg.originalPrice) * 100)}%
                 </div>
                 <div className="absolute bottom-3 right-3">
                   <span className="bg-white/90 backdrop-blur-md text-xs font-medium px-3 py-1 rounded-full text-slate-700">
@@ -293,7 +296,7 @@ export default function Home() {
                   ))}
                   {pkg.includes.length > 3 && (
                     <span className="text-xs bg-slate-50 text-slate-500 px-2 py-1 rounded-md">
-                      +{pkg.includes.length - 3} أكثر
+                      +{pkg.includes.length - 3} {t('more')}
                     </span>
                   )}
                 </div>
@@ -303,8 +306,8 @@ export default function Home() {
                     <span className="text-sm font-bold">{pkg.rating}</span>
                   </div>
                   <div className="text-left">
-                    <span className="text-xs text-slate-400 line-through">{pkg.originalPrice.toLocaleString()} ج.م</span>
-                    <div className="text-xl font-black text-brand-700">{pkg.price.toLocaleString()} <span className="text-sm font-normal">ج.م</span></div>
+                    <span className="text-xs text-slate-400 line-through">{pkg.originalPrice.toLocaleString()} {t('egp')}</span>
+                    <div className="text-xl font-black text-brand-700">{pkg.price.toLocaleString()} <span className="text-sm font-normal">{t('egp')}</span></div>
                   </div>
                 </div>
               </div>
@@ -317,8 +320,8 @@ export default function Home() {
       <section className="bg-brand-700 py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-white mb-3">لماذا بوليفارد؟</h2>
-            <p className="text-blue-200">نضمن لك تجربة سفر استثنائية</p>
+            <h2 className="text-3xl font-bold text-white mb-3">{t('whyBoulevard')}</h2>
+            <p className="text-blue-200">{t('whyDesc')}</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {features.map((f, i) => (
@@ -340,18 +343,18 @@ export default function Home() {
           <div className="absolute top-0 right-0 w-64 h-64 bg-brand-500/20 rounded-full blur-3xl" />
           <div className="absolute bottom-0 left-0 w-64 h-64 bg-cyan-500/20 rounded-full blur-3xl" />
           <div className="relative">
-            <h2 className="text-3xl sm:text-4xl font-black text-white mb-4">مستعد تبدأ رحلتك؟</h2>
+            <h2 className="text-3xl sm:text-4xl font-black text-white mb-4">{t('readyToTravel')}</h2>
             <p className="text-slate-300 mb-8 max-w-lg mx-auto">
-              سجّل الآن واحصل على عروض حصرية وأسعار مميزة لرحلتك القادمة
+              {t('ctaDesc')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link to="/register?type=individual" className="btn-primary text-lg !py-4 !px-8 inline-flex items-center justify-center gap-2">
                 <Users className="w-5 h-5" />
-                تسجيل فردي
+                {t('personalReg')}
               </Link>
               <Link to="/register?type=company" className="bg-white/10 backdrop-blur-md text-white border border-white/20 hover:bg-white/20 font-semibold py-4 px-8 rounded-xl transition-all text-lg inline-flex items-center justify-center gap-2">
                 <Building className="w-5 h-5" />
-                تسجيل شركة
+                {t('companyReg')}
               </Link>
             </div>
           </div>

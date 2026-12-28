@@ -1,24 +1,25 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Plane, Building2, User, LogIn, Globe, ChevronDown } from 'lucide-react';
+import { Menu, X, Globe, LogIn, Languages } from 'lucide-react';
+import { useLang } from '../contexts/LanguageContext';
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const [showServices, setShowServices] = useState(false);
   const location = useLocation();
   const isHome = location.pathname === '/';
+  const { t, toggleLang, lang } = useLang();
 
   const links = [
-    { to: '/', label: 'الرئيسية' },
-    { to: '/flights', label: 'الطيران' },
-    { to: '/hotels', label: 'الفنادق' },
-    { to: '/visas', label: 'التأشيرات' },
-    { to: '/destinations', label: 'الوجهات' },
-    { to: '/packages', label: 'الباقات' },
+    { to: '/', label: t('home') },
+    { to: '/flights', label: t('flights') },
+    { to: '/hotels', label: t('hotels') },
+    { to: '/visas', label: t('visas') },
+    { to: '/destinations', label: t('destinations') },
+    { to: '/packages', label: t('packages') },
   ];
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+    <nav className={`fixed top-8 left-0 right-0 z-50 transition-all duration-300 ${
       isHome ? 'bg-transparent' : 'bg-white/95 backdrop-blur-md shadow-sm'
     }`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -54,6 +55,15 @@ export default function Navbar() {
           </div>
 
           <div className="hidden lg:flex items-center gap-3">
+            <button
+              onClick={toggleLang}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
+                isHome ? 'text-white hover:bg-white/10' : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Languages className="w-4 h-4" />
+              {lang === 'ar' ? 'EN' : 'عربي'}
+            </button>
             <Link
               to="/login"
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
@@ -61,22 +71,30 @@ export default function Navbar() {
               }`}
             >
               <LogIn className="w-4 h-4" />
-              دخول
+              {t('login')}
             </Link>
             <Link
               to="/register"
               className="btn-primary text-sm !py-2.5 !px-5"
             >
-              سجّل الآن
+              {t('registerNow')}
             </Link>
           </div>
 
-          <button
-            onClick={() => setOpen(!open)}
-            className={`lg:hidden p-2 rounded-lg ${isHome ? 'text-white' : 'text-slate-700'}`}
-          >
-            {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            <button
+              onClick={toggleLang}
+              className={`p-2 rounded-lg text-sm font-bold ${isHome ? 'text-white' : 'text-slate-700'}`}
+            >
+              {lang === 'ar' ? 'EN' : 'ع'}
+            </button>
+            <button
+              onClick={() => setOpen(!open)}
+              className={`p-2 rounded-lg ${isHome ? 'text-white' : 'text-slate-700'}`}
+            >
+              {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -104,14 +122,14 @@ export default function Navbar() {
               className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               <LogIn className="w-4 h-4" />
-              تسجيل دخول
+              {t('loginTitle')}
             </Link>
             <Link
               to="/register"
               onClick={() => setOpen(false)}
               className="block text-center btn-primary text-sm mt-2"
             >
-              إنشاء حساب جديد
+              {t('createAccount')}
             </Link>
           </div>
         </div>

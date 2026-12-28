@@ -1,7 +1,9 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
+import { LanguageProvider } from './contexts/LanguageContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import PromoBanner from './components/PromoBanner';
 import Home from './pages/Home';
 import Flights from './pages/Flights';
 import Hotels from './pages/Hotels';
@@ -20,23 +22,26 @@ function ScrollToTop() {
 
 export default function App() {
   return (
-    <div className="min-h-screen font-arabic">
-      <ScrollToTop />
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/flights" element={<Flights />} />
-        <Route path="/hotels" element={<Hotels />} />
-        <Route path="/visas" element={<Visas />} />
-        <Route path="/destinations" element={<Destinations />} />
-        <Route path="/destinations/:id" element={<Destinations />} />
-        <Route path="/packages" element={<Packages />} />
-        <Route path="/packages/:id" element={<Packages />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-      </Routes>
-      <Footer />
-    </div>
+    <LanguageProvider>
+      <div className="min-h-screen font-arabic">
+        <PromoBanner />
+        <ScrollToTop />
+        <Navbar />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/flights" element={<Flights />} />
+          <Route path="/hotels" element={<Hotels />} />
+          <Route path="/visas" element={<Visas />} />
+          <Route path="/destinations" element={<Destinations />} />
+          <Route path="/destinations/:id" element={<Destinations />} />
+          <Route path="/packages" element={<Packages />} />
+          <Route path="/packages/:id" element={<Packages />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Routes>
+        <Footer />
+      </div>
+    </LanguageProvider>
   );
 }

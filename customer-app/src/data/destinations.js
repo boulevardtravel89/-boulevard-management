@@ -7,17 +7,21 @@ export const destinations = [
     country: 'الإمارات',
     image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&q=80',
     description: 'استمتع بأفخم التجارب في دبي - من برج خليفة إلى الصحراء الذهبية',
-    flightTime: '4 ساعات',
-    currency: 'درهم إماراتي',
-    language: 'العربية / الإنجليزية',
-    bestSeason: 'نوفمبر - مارس',
+    descriptionEn: 'Enjoy the finest experiences in Dubai - from Burj Khalifa to the golden desert',
+    cityEn: 'Dubai', countryEn: 'UAE',
+    flightTime: '4 ساعات', flightTimeEn: '4 hours',
+    currency: 'درهم إماراتي', currencyEn: 'AED',
+    language: 'العربية / الإنجليزية', languageEn: 'Arabic / English',
+    bestSeason: 'نوفمبر - مارس', bestSeasonEn: 'Nov - Mar',
     visaRequired: true,
-    visaType: 'تأشيرة سياحية',
+    visaType: 'تأشيرة سياحية', visaTypeEn: 'Tourist Visa',
     startingPrice: 2500,
     priceCurrency: 'EGP',
     rating: 4.9,
     attractions: ['برج خليفة', 'نخلة جميرا', 'دبي مول', 'سفاري الصحراء', 'حديقة المعجزات'],
-    tags: ['ترفيه', 'تسوق', 'فخامة', 'عائلي']
+    attractionsEn: ['Burj Khalifa', 'Palm Jumeirah', 'Dubai Mall', 'Desert Safari', 'Miracle Garden'],
+    tags: ['ترفيه', 'تسوق', 'فخامة', 'عائلي'],
+    tagsEn: ['Entertainment', 'Shopping', 'Luxury', 'Family']
   },
   {
     id: 'turkey',
@@ -27,16 +31,20 @@ export const destinations = [
     country: 'تركيا',
     image: 'https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?w=800&q=80',
     description: 'تاريخ عريق وطبيعة خلابة - إسطنبول تجمع بين الشرق والغرب',
-    flightTime: '3 ساعات',
-    currency: 'ليرة تركية',
-    language: 'التركية',
-    bestSeason: 'أبريل - أكتوبر',
+    descriptionEn: 'Rich history and stunning nature - Istanbul bridges East and West',
+    cityEn: 'Istanbul', countryEn: 'Turkey',
+    flightTime: '3 ساعات', flightTimeEn: '3 hours',
+    currency: 'ليرة تركية', currencyEn: 'TRY',
+    language: 'التركية', languageEn: 'Turkish',
+    bestSeason: 'أبريل - أكتوبر', bestSeasonEn: 'Apr - Oct',
     visaRequired: false,
     startingPrice: 1800,
     priceCurrency: 'EGP',
     rating: 4.8,
     attractions: ['آيا صوفيا', 'المسجد الأزرق', 'البازار الكبير', 'مضيق البوسفور', 'كابادوكيا'],
-    tags: ['ثقافة', 'تاريخ', 'طبيعة', 'تسوق']
+    attractionsEn: ['Hagia Sophia', 'Blue Mosque', 'Grand Bazaar', 'Bosphorus Strait', 'Cappadocia'],
+    tags: ['ثقافة', 'تاريخ', 'طبيعة', 'تسوق'],
+    tagsEn: ['Culture', 'History', 'Nature', 'Shopping']
   },
   {
     id: 'saudi',
@@ -46,17 +54,21 @@ export const destinations = [
     country: 'السعودية',
     image: 'https://images.unsplash.com/photo-1586724237569-9c920b3e9e8c?w=800&q=80',
     description: 'عمرة وسياحة - اكتشف المملكة بين الحرمين الشريفين والترفيه',
-    flightTime: '2.5 ساعة',
-    currency: 'ريال سعودي',
-    language: 'العربية',
-    bestSeason: 'أكتوبر - أبريل',
+    descriptionEn: 'Umrah & tourism - Discover the Kingdom between the two Holy Mosques and entertainment',
+    cityEn: 'Riyadh / Jeddah', countryEn: 'Saudi Arabia',
+    flightTime: '2.5 ساعة', flightTimeEn: '2.5 hours',
+    currency: 'ريال سعودي', currencyEn: 'SAR',
+    language: 'العربية', languageEn: 'Arabic',
+    bestSeason: 'أكتوبر - أبريل', bestSeasonEn: 'Oct - Apr',
     visaRequired: true,
-    visaType: 'تأشيرة سياحية / عمرة',
+    visaType: 'تأشيرة سياحية / عمرة', visaTypeEn: 'Tourist / Umrah Visa',
     startingPrice: 1500,
     priceCurrency: 'EGP',
     rating: 4.7,
     attractions: ['المسجد الحرام', 'المسجد النبوي', 'موسم الرياض', 'جدة التاريخية', 'العلا'],
-    tags: ['دينية', 'ثقافة', 'ترفيه']
+    attractionsEn: ['Masjid al-Haram', 'Prophet\'s Mosque', 'Riyadh Season', 'Historic Jeddah', 'AlUla'],
+    tags: ['دينية', 'ثقافة', 'ترفيه'],
+    tagsEn: ['Religious', 'Culture', 'Entertainment']
   },
   {
     id: 'malaysia',
@@ -66,16 +78,20 @@ export const destinations = [
     country: 'ماليزيا',
     image: 'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?w=800&q=80',
     description: 'جنة استوائية - غابات مطيرة وشواطئ ومعابد وأبراج بتروناس',
-    flightTime: '10 ساعات',
-    currency: 'رينغيت ماليزي',
-    language: 'الملايوية / الإنجليزية',
-    bestSeason: 'مارس - أكتوبر',
+    descriptionEn: 'Tropical paradise - rainforests, beaches, temples & Petronas Towers',
+    cityEn: 'Kuala Lumpur', countryEn: 'Malaysia',
+    flightTime: '10 ساعات', flightTimeEn: '10 hours',
+    currency: 'رينغيت ماليزي', currencyEn: 'MYR',
+    language: 'الملايوية / الإنجليزية', languageEn: 'Malay / English',
+    bestSeason: 'مارس - أكتوبر', bestSeasonEn: 'Mar - Oct',
     visaRequired: false,
     startingPrice: 3500,
     priceCurrency: 'EGP',
     rating: 4.6,
     attractions: ['أبراج بتروناس', 'جزيرة لنكاوي', 'مرتفعات كاميرون', 'باتو كيفز', 'جورج تاون'],
-    tags: ['طبيعة', 'مغامرة', 'عائلي', 'شواطئ']
+    attractionsEn: ['Petronas Towers', 'Langkawi Island', 'Cameron Highlands', 'Batu Caves', 'George Town'],
+    tags: ['طبيعة', 'مغامرة', 'عائلي', 'شواطئ'],
+    tagsEn: ['Nature', 'Adventure', 'Family', 'Beaches']
   },
   {
     id: 'maldives',
@@ -85,16 +101,20 @@ export const destinations = [
     country: 'المالديف',
     image: 'https://images.unsplash.com/photo-1514282401047-d79a71a590e8?w=800&q=80',
     description: 'فردوس على الأرض - فيلات مائية وشواطئ بيضاء ومياه فيروزية',
-    flightTime: '8 ساعات',
-    currency: 'روفية مالديفية',
-    language: 'الديفهية / الإنجليزية',
-    bestSeason: 'نوفمبر - أبريل',
+    descriptionEn: 'Paradise on earth - water villas, white beaches & turquoise waters',
+    cityEn: 'Malé', countryEn: 'Maldives',
+    flightTime: '8 ساعات', flightTimeEn: '8 hours',
+    currency: 'روفية مالديفية', currencyEn: 'MVR',
+    language: 'الديفهية / الإنجليزية', languageEn: 'Dhivehi / English',
+    bestSeason: 'نوفمبر - أبريل', bestSeasonEn: 'Nov - Apr',
     visaRequired: false,
     startingPrice: 8000,
     priceCurrency: 'EGP',
     rating: 5.0,
     attractions: ['فيلات مائية', 'غطس بالشعاب المرجانية', 'رحلات الدلافين', 'صيد الأسماك', 'سبا'],
-    tags: ['شهر عسل', 'فخامة', 'شواطئ', 'استرخاء']
+    attractionsEn: ['Water Villas', 'Coral Reef Diving', 'Dolphin Trips', 'Fishing', 'Spa'],
+    tags: ['شهر عسل', 'فخامة', 'شواطئ', 'استرخاء'],
+    tagsEn: ['Honeymoon', 'Luxury', 'Beaches', 'Relaxation']
   },
   {
     id: 'thailand',
@@ -104,16 +124,20 @@ export const destinations = [
     country: 'تايلاند',
     image: 'https://images.unsplash.com/photo-1528181304800-259b08848526?w=800&q=80',
     description: 'بلد الابتسامات - معابد ذهبية وشواطئ ساحرة ومطبخ عالمي',
-    flightTime: '9 ساعات',
-    currency: 'بات تايلاندي',
-    language: 'التايلاندية / الإنجليزية',
-    bestSeason: 'نوفمبر - فبراير',
+    descriptionEn: 'Land of smiles - golden temples, enchanting beaches & world-class cuisine',
+    cityEn: 'Bangkok', countryEn: 'Thailand',
+    flightTime: '9 ساعات', flightTimeEn: '9 hours',
+    currency: 'بات تايلاندي', currencyEn: 'THB',
+    language: 'التايلاندية / الإنجليزية', languageEn: 'Thai / English',
+    bestSeason: 'نوفمبر - فبراير', bestSeasonEn: 'Nov - Feb',
     visaRequired: false,
     startingPrice: 3000,
     priceCurrency: 'EGP',
     rating: 4.7,
     attractions: ['المعبد الكبير', 'جزيرة بوكيت', 'الأسواق العائمة', 'شيانج ماي', 'جزيرة كوه ساموي'],
-    tags: ['شواطئ', 'ثقافة', 'مغامرة', 'اقتصادي']
+    attractionsEn: ['Grand Palace', 'Phuket Island', 'Floating Markets', 'Chiang Mai', 'Koh Samui'],
+    tags: ['شواطئ', 'ثقافة', 'مغامرة', 'اقتصادي'],
+    tagsEn: ['Beaches', 'Culture', 'Adventure', 'Budget']
   },
   {
     id: 'georgia',
@@ -123,16 +147,20 @@ export const destinations = [
     country: 'جورجيا',
     image: 'https://images.unsplash.com/photo-1565008576549-57569a49371d?w=800&q=80',
     description: 'جوهرة القوقاز - جبال خضراء ومدن تاريخية وطبيعة ساحرة',
-    flightTime: '3.5 ساعة',
-    currency: 'لاري جورجي',
-    language: 'الجورجية / الإنجليزية',
-    bestSeason: 'مايو - أكتوبر',
+    descriptionEn: 'Jewel of the Caucasus - green mountains, historic cities & stunning nature',
+    cityEn: 'Tbilisi', countryEn: 'Georgia',
+    flightTime: '3.5 ساعة', flightTimeEn: '3.5 hours',
+    currency: 'لاري جورجي', currencyEn: 'GEL',
+    language: 'الجورجية / الإنجليزية', languageEn: 'Georgian / English',
+    bestSeason: 'مايو - أكتوبر', bestSeasonEn: 'May - Oct',
     visaRequired: false,
     startingPrice: 1200,
     priceCurrency: 'EGP',
     rating: 4.5,
     attractions: ['تبليسي القديمة', 'جبال القوقاز', 'باتومي', 'كازبيجي', 'حمامات الكبريت'],
-    tags: ['طبيعة', 'مغامرة', 'اقتصادي', 'تاريخ']
+    attractionsEn: ['Old Tbilisi', 'Caucasus Mountains', 'Batumi', 'Kazbegi', 'Sulfur Baths'],
+    tags: ['طبيعة', 'مغامرة', 'اقتصادي', 'تاريخ'],
+    tagsEn: ['Nature', 'Adventure', 'Budget', 'History']
   },
   {
     id: 'egypt-sharm',
@@ -142,16 +170,20 @@ export const destinations = [
     country: 'مصر',
     image: 'https://images.unsplash.com/photo-1539768942893-daf53e736b68?w=800&q=80',
     description: 'مدينة السلام - شعاب مرجانية وغطس عالمي المستوى',
-    flightTime: 'رحلة داخلية',
-    currency: 'جنيه مصري',
-    language: 'العربية',
-    bestSeason: 'طوال السنة',
+    descriptionEn: 'City of Peace - coral reefs and world-class diving',
+    cityEn: 'Sharm El Sheikh', countryEn: 'Egypt',
+    flightTime: 'رحلة داخلية', flightTimeEn: 'Domestic flight',
+    currency: 'جنيه مصري', currencyEn: 'EGP',
+    language: 'العربية', languageEn: 'Arabic',
+    bestSeason: 'طوال السنة', bestSeasonEn: 'Year-round',
     visaRequired: false,
     startingPrice: 800,
     priceCurrency: 'EGP',
     rating: 4.4,
     attractions: ['رأس محمد', 'خليج نعمة', 'جزيرة تيران', 'سوهو سكوير', 'الغطس'],
-    tags: ['شواطئ', 'غطس', 'استرخاء', 'عائلي']
+    attractionsEn: ['Ras Mohammed', 'Naama Bay', 'Tiran Island', 'Soho Square', 'Diving'],
+    tags: ['شواطئ', 'غطس', 'استرخاء', 'عائلي'],
+    tagsEn: ['Beaches', 'Diving', 'Relaxation', 'Family']
   }
 ];
 
@@ -171,11 +203,11 @@ export const airlines = [
 export const visaCountries = [
   {
     id: 'uae-tourist',
-    country: 'الإمارات العربية المتحدة',
+    country: 'الإمارات العربية المتحدة', countryEn: 'United Arab Emirates',
     flag: '🇦🇪',
-    visaType: 'تأشيرة سياحية',
-    duration: '30 يوم',
-    processingTime: '3-5 أيام عمل',
+    visaType: 'تأشيرة سياحية', visaTypeEn: 'Tourist Visa',
+    duration: '30 يوم', durationEn: '30 days',
+    processingTime: '3-5 أيام عمل', processingTimeEn: '3-5 business days',
     price: 1300,
     currency: 'EGP',
     requirements: [
@@ -185,15 +217,22 @@ export const visaCountries = [
       'حجز فندق مؤكد',
       'تذكرة طيران ذهاب وعودة'
     ],
+    requirementsEn: [
+      'White background personal photo',
+      'Passport valid for 6 months',
+      'Bank statement for last 3 months',
+      'Confirmed hotel booking',
+      'Round-trip flight ticket'
+    ],
     documents: ['passport', 'photo', 'bank_statement', 'hotel_booking', 'flight_ticket']
   },
   {
     id: 'saudi-tourist',
-    country: 'المملكة العربية السعودية',
+    country: 'المملكة العربية السعودية', countryEn: 'Saudi Arabia',
     flag: '🇸🇦',
-    visaType: 'تأشيرة سياحية',
-    duration: '90 يوم',
-    processingTime: '1-3 أيام عمل',
+    visaType: 'تأشيرة سياحية', visaTypeEn: 'Tourist Visa',
+    duration: '90 يوم', durationEn: '90 days',
+    processingTime: '1-3 أيام عمل', processingTimeEn: '1-3 business days',
     price: 900,
     currency: 'EGP',
     requirements: [
@@ -201,15 +240,20 @@ export const visaCountries = [
       'جواز سفر ساري لمدة 6 شهور',
       'تأمين صحي للسفر'
     ],
+    requirementsEn: [
+      'White background personal photo',
+      'Passport valid for 6 months',
+      'Travel health insurance'
+    ],
     documents: ['passport', 'photo', 'insurance']
   },
   {
     id: 'saudi-umrah',
-    country: 'المملكة العربية السعودية',
+    country: 'المملكة العربية السعودية', countryEn: 'Saudi Arabia',
     flag: '🇸🇦',
-    visaType: 'تأشيرة عمرة',
-    duration: '30 يوم',
-    processingTime: '5-7 أيام عمل',
+    visaType: 'تأشيرة عمرة', visaTypeEn: 'Umrah Visa',
+    duration: '30 يوم', durationEn: '30 days',
+    processingTime: '5-7 أيام عمل', processingTimeEn: '5-7 business days',
     price: 1100,
     currency: 'EGP',
     requirements: [
@@ -218,15 +262,21 @@ export const visaCountries = [
       'شهادة تطعيم الحمى الشوكية',
       'حجز فندق في مكة أو المدينة'
     ],
+    requirementsEn: [
+      'White background personal photo',
+      'Passport valid for 6 months',
+      'Meningitis vaccination certificate',
+      'Hotel booking in Makkah or Madinah'
+    ],
     documents: ['passport', 'photo', 'vaccination', 'hotel_booking']
   },
   {
     id: 'turkey-tourist',
-    country: 'تركيا',
+    country: 'تركيا', countryEn: 'Turkey',
     flag: '🇹🇷',
-    visaType: 'تأشيرة إلكترونية',
-    duration: '30 يوم',
-    processingTime: '1-2 يوم عمل',
+    visaType: 'تأشيرة إلكترونية', visaTypeEn: 'e-Visa',
+    duration: '30 يوم', durationEn: '30 days',
+    processingTime: '1-2 يوم عمل', processingTimeEn: '1-2 business days',
     price: 700,
     currency: 'EGP',
     requirements: [
@@ -235,15 +285,21 @@ export const visaCountries = [
       'حجز فندق',
       'تذكرة طيران'
     ],
+    requirementsEn: [
+      'Personal photo',
+      'Passport valid for 6 months',
+      'Hotel booking',
+      'Flight ticket'
+    ],
     documents: ['passport', 'photo', 'hotel_booking', 'flight_ticket']
   },
   {
     id: 'schengen',
-    country: 'شنغن (أوروبا)',
+    country: 'شنغن (أوروبا)', countryEn: 'Schengen (Europe)',
     flag: '🇪🇺',
-    visaType: 'تأشيرة شنغن',
-    duration: '90 يوم',
-    processingTime: '15-30 يوم عمل',
+    visaType: 'تأشيرة شنغن', visaTypeEn: 'Schengen Visa',
+    duration: '90 يوم', durationEn: '90 days',
+    processingTime: '15-30 يوم عمل', processingTimeEn: '15-30 business days',
     price: 4500,
     currency: 'EGP',
     requirements: [
@@ -256,15 +312,25 @@ export const visaCountries = [
       'برنامج الرحلة',
       'تذكرة طيران'
     ],
+    requirementsEn: [
+      'Schengen-spec personal photo',
+      'Passport valid for 6 months',
+      'Bank statement for last 6 months',
+      'Travel health insurance',
+      'Employment letter',
+      'Hotel booking',
+      'Travel itinerary',
+      'Flight ticket'
+    ],
     documents: ['passport', 'photo', 'bank_statement', 'insurance', 'employment_letter', 'hotel_booking', 'itinerary', 'flight_ticket']
   },
   {
     id: 'uk',
-    country: 'المملكة المتحدة',
+    country: 'المملكة المتحدة', countryEn: 'United Kingdom',
     flag: '🇬🇧',
-    visaType: 'تأشيرة سياحية',
-    duration: '6 شهور',
-    processingTime: '15-21 يوم عمل',
+    visaType: 'تأشيرة سياحية', visaTypeEn: 'Tourist Visa',
+    duration: '6 شهور', durationEn: '6 months',
+    processingTime: '15-21 يوم عمل', processingTimeEn: '15-21 business days',
     price: 5000,
     currency: 'EGP',
     requirements: [
@@ -275,6 +341,14 @@ export const visaCountries = [
       'إثبات إقامة',
       'برنامج الرحلة'
     ],
+    requirementsEn: [
+      'Personal photo',
+      'Valid passport',
+      'Bank statement for last 6 months',
+      'Employment letter',
+      'Proof of residence',
+      'Travel itinerary'
+    ],
     documents: ['passport', 'photo', 'bank_statement', 'employment_letter', 'residence_proof', 'itinerary']
   }
 ];
@@ -282,81 +356,87 @@ export const visaCountries = [
 export const travelPackages = [
   {
     id: 'dubai-5d',
-    name: 'دبي الساحرة',
-    destination: 'دبي، الإمارات',
-    duration: '5 أيام / 4 ليالي',
+    name: 'دبي الساحرة', nameEn: 'Dubai Charm',
+    destination: 'دبي، الإمارات', destinationEn: 'Dubai, UAE',
+    duration: '5 أيام / 4 ليالي', durationEn: '5 days / 4 nights',
     image: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&q=80',
     price: 12000,
     originalPrice: 15000,
     currency: 'EGP',
     rating: 4.9,
     includes: ['طيران ذهاب وعودة', 'فندق 4 نجوم', 'إفطار يومي', 'رحلة سفاري صحراوية', 'جولة في دبي مول', 'تأشيرة سياحية'],
-    type: 'عائلي'
+    includesEn: ['Round-trip flights', '4-star hotel', 'Daily breakfast', 'Desert safari trip', 'Dubai Mall tour', 'Tourist visa'],
+    type: 'عائلي', typeEn: 'Family'
   },
   {
     id: 'istanbul-7d',
-    name: 'إسطنبول التاريخية',
-    destination: 'إسطنبول، تركيا',
-    duration: '7 أيام / 6 ليالي',
+    name: 'إسطنبول التاريخية', nameEn: 'Historic Istanbul',
+    destination: 'إسطنبول، تركيا', destinationEn: 'Istanbul, Turkey',
+    duration: '7 أيام / 6 ليالي', durationEn: '7 days / 6 nights',
     image: 'https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?w=800&q=80',
     price: 9500,
     originalPrice: 12000,
     currency: 'EGP',
     rating: 4.8,
     includes: ['طيران ذهاب وعودة', 'فندق 4 نجوم', 'إفطار يومي', 'جولة آيا صوفيا', 'رحلة البوسفور', 'نقل من وإلى المطار'],
-    type: 'ثقافي'
+    includesEn: ['Round-trip flights', '4-star hotel', 'Daily breakfast', 'Hagia Sophia tour', 'Bosphorus cruise', 'Airport transfer'],
+    type: 'ثقافي', typeEn: 'Cultural'
   },
   {
     id: 'maldives-6d',
-    name: 'المالديف الحالمة',
-    destination: 'ماليه، المالديف',
-    duration: '6 أيام / 5 ليالي',
+    name: 'المالديف الحالمة', nameEn: 'Dreamy Maldives',
+    destination: 'ماليه، المالديف', destinationEn: 'Malé, Maldives',
+    duration: '6 أيام / 5 ليالي', durationEn: '6 days / 5 nights',
     image: 'https://images.unsplash.com/photo-1514282401047-d79a71a590e8?w=800&q=80',
     price: 25000,
     originalPrice: 30000,
     currency: 'EGP',
     rating: 5.0,
     includes: ['طيران ذهاب وعودة', 'فيلا مائية', 'إفطار وعشاء', 'رحلة غطس', 'رحلة دلافين', 'سبا مجاني'],
-    type: 'شهر عسل'
+    includesEn: ['Round-trip flights', 'Water villa', 'Breakfast & dinner', 'Diving trip', 'Dolphin trip', 'Free spa'],
+    type: 'شهر عسل', typeEn: 'Honeymoon'
   },
   {
     id: 'umrah-5d',
-    name: 'عمرة مباركة',
-    destination: 'مكة والمدينة، السعودية',
-    duration: '5 أيام / 4 ليالي',
+    name: 'عمرة مباركة', nameEn: 'Blessed Umrah',
+    destination: 'مكة والمدينة، السعودية', destinationEn: 'Makkah & Madinah, Saudi Arabia',
+    duration: '5 أيام / 4 ليالي', durationEn: '5 days / 4 nights',
     image: 'https://images.unsplash.com/photo-1591604129939-f1efa4f370f7?w=800&q=80',
     price: 8000,
     originalPrice: 10000,
     currency: 'EGP',
     rating: 4.9,
     includes: ['طيران ذهاب وعودة', 'فندق قريب من الحرم', 'نقل بين مكة والمدينة', 'تأشيرة عمرة', 'مرشد ديني', 'وجبات'],
-    type: 'دينية'
+    includesEn: ['Round-trip flights', 'Hotel near Haram', 'Makkah-Madinah transfer', 'Umrah visa', 'Religious guide', 'Meals'],
+    type: 'دينية', typeEn: 'Religious'
   },
   {
     id: 'georgia-6d',
-    name: 'جورجيا الخضراء',
-    destination: 'تبليسي، جورجيا',
-    duration: '6 أيام / 5 ليالي',
+    name: 'جورجيا الخضراء', nameEn: 'Green Georgia',
+    destination: 'تبليسي، جورجيا', destinationEn: 'Tbilisi, Georgia',
+    duration: '6 أيام / 5 ليالي', durationEn: '6 days / 5 nights',
     image: 'https://images.unsplash.com/photo-1565008576549-57569a49371d?w=800&q=80',
     price: 7500,
     originalPrice: 9000,
     currency: 'EGP',
     rating: 4.6,
     includes: ['طيران ذهاب وعودة', 'فندق 4 نجوم', 'إفطار يومي', 'جولة تبليسي', 'رحلة جبال القوقاز', 'نقل من المطار'],
-    type: 'مغامرة'
+    includesEn: ['Round-trip flights', '4-star hotel', 'Daily breakfast', 'Tbilisi tour', 'Caucasus mountains trip', 'Airport transfer'],
+    type: 'مغامرة', typeEn: 'Adventure'
   },
   {
     id: 'malaysia-8d',
-    name: 'ماليزيا الاستوائية',
-    destination: 'كوالالمبور، ماليزيا',
-    duration: '8 أيام / 7 ليالي',
+    name: 'ماليزيا الاستوائية', nameEn: 'Tropical Malaysia',
+    destination: 'كوالالمبور، ماليزيا', destinationEn: 'Kuala Lumpur, Malaysia',
+    duration: '8 أيام / 7 ليالي', durationEn: '8 days / 7 nights',
     image: 'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?w=800&q=80',
     price: 15000,
     originalPrice: 18000,
     currency: 'EGP',
     rating: 4.7,
     includes: ['طيران ذهاب وعودة', 'فندق 4 نجوم', 'إفطار يومي', 'جولة كوالالمبور', 'رحلة لنكاوي', 'نقل داخلي'],
-    type: 'عائلي'
+    includesEn: ['Round-trip flights', '4-star hotel', 'Daily breakfast', 'KL city tour', 'Langkawi trip', 'Domestic transfer'],
+    type: 'عائلي', typeEn: 'Family'
   }
 ];
 
