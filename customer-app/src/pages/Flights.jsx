@@ -146,15 +146,35 @@ export default function Flights() {
             <div className="flex flex-wrap items-center gap-3 mt-4">
               <div className="flex items-center gap-2 text-sm">
                 <Users className="w-4 h-4 text-slate-400" />
-                <select className="border-none bg-transparent font-medium text-slate-700 focus:ring-0 p-0">
-                  <option>1 {t('passengers')}</option>
-                  <option>2 {t('passengers_plural')}</option>
-                  <option>3 {t('passengers_plural')}</option>
-                  <option>4 {t('passengers_plural')}</option>
-                  <option>5+ {t('passengers_plural')}</option>
+                <span className="text-xs text-slate-500">{isAr ? 'بالغين' : 'Adults'}</span>
+                <select className="border-none bg-transparent font-medium text-slate-700 focus:ring-0 p-0 w-12">
+                  <option>1</option>
+                  <option>2</option>
+                  <option>3</option>
+                  <option>4</option>
+                  <option>5</option>
+                  <option>6</option>
                 </select>
               </div>
               <div className="flex items-center gap-2 text-sm">
+                <span className="text-xs text-slate-500">{isAr ? 'أطفال (2-12)' : 'Children (2-12)'}</span>
+                <select className="border-none bg-transparent font-medium text-slate-700 focus:ring-0 p-0 w-12">
+                  <option>0</option>
+                  <option>1</option>
+                  <option>2</option>
+                  <option>3</option>
+                  <option>4</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-xs text-slate-500">{isAr ? 'رضع (0-2)' : 'Infants (0-2)'}</span>
+                <select className="border-none bg-transparent font-medium text-slate-700 focus:ring-0 p-0 w-12">
+                  <option>0</option>
+                  <option>1</option>
+                  <option>2</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-1 text-sm">
                 <select className="border-none bg-transparent font-medium text-slate-700 focus:ring-0 p-0">
                   <option>{t('economy')}</option>
                   <option>{t('business')}</option>

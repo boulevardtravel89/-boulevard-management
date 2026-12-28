@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { X, Plane, User, Mail, Phone, CreditCard, CheckCircle2, Download, Building, Globe } from 'lucide-react';
+import { X, Plane, User, Mail, Phone, CreditCard, CheckCircle2, Download, Building, Globe, MessageCircle } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import AirlineLogo from './AirlineLogo';
 import { saveBooking } from '../utils/bookings';
+import { sendBookingNotification } from '../utils/notifications';
 
 const steps = ['details', 'review', 'confirmed'];
 
@@ -43,6 +44,7 @@ export default function BookingModal({ item, type = 'flight', onClose }) {
         price: item.displayPrice || item.price || 0,
       });
       setSavedBooking(booking);
+      sendBookingNotification(booking);
       setStep('confirmed');
     }
   }
@@ -157,6 +159,20 @@ export default function BookingModal({ item, type = 'flight', onClose }) {
               <CheckCircle2 className="w-4 h-4" />
               {isAr ? 'تم' : 'Done'}
             </button>
+          </div>
+
+          <div className="mt-3 text-center">
+            <a
+              href={`https://wa.me/201021202439?text=${encodeURIComponent(
+                `مرحباً، أنا ${form.firstName} ${form.lastName}\nرقم حجزي: ${refNumber}\nأرجو تأكيد الحجز`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm text-green-600 hover:text-green-700 font-medium"
+            >
+              <MessageCircle className="w-4 h-4" />
+              {isAr ? 'تواصل معنا عبر واتساب' : 'Contact us on WhatsApp'}
+            </a>
           </div>
           </div>
         </div>

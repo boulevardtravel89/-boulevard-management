@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, Users, Plane, Building, Car, Clock, CheckCircle2, XCircle, AlertCircle, Trash2, Eye, TrendingUp, DollarSign, Calendar } from 'lucide-react';
+import { BarChart3, Users, Plane, Building, Car, Clock, CheckCircle2, XCircle, AlertCircle, Trash2, Eye, TrendingUp, DollarSign, Calendar, MessageCircle, Phone as PhoneIcon, Mail } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import { getBookings, updateBookingStatus, deleteBooking, getBookingStats } from '../utils/bookings';
 
@@ -217,6 +217,25 @@ export default function Admin() {
                 <div><span className="text-slate-400 text-xs">{isAr ? 'الهاتف' : 'Phone'}</span><p className="font-medium">{selected.passenger?.phone}</p></div>
                 <div><span className="text-slate-400 text-xs">{isAr ? 'البريد' : 'Email'}</span><p className="font-medium text-xs">{selected.passenger?.email}</p></div>
                 <div><span className="text-slate-400 text-xs">{isAr ? 'جواز السفر' : 'Passport'}</span><p className="font-medium">{selected.passenger?.passport || '—'}</p></div>
+              </div>
+              <div className="flex gap-2 mt-3">
+                <a
+                  href={`https://wa.me/${(selected.passenger?.phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(
+                    `مرحباً ${selected.passenger?.firstName}، معك بوليفارد ترافلز بخصوص حجزك رقم ${selected.id}. `
+                  )}`}
+                  target="_blank" rel="noopener noreferrer"
+                  className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl bg-green-500 text-white text-sm font-semibold hover:bg-green-600"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  {isAr ? 'واتساب العميل' : 'WhatsApp Client'}
+                </a>
+                <a
+                  href={`tel:${selected.passenger?.phone}`}
+                  className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl bg-blue-500 text-white text-sm font-semibold hover:bg-blue-600"
+                >
+                  <PhoneIcon className="w-4 h-4" />
+                  {isAr ? 'اتصل بالعميل' : 'Call Client'}
+                </a>
               </div>
               <div className="border-t pt-3">
                 <span className="text-slate-400 text-xs">{isAr ? 'الخدمة' : 'Service'}</span>
