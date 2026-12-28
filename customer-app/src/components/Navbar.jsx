@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu, X, Plane, Building2, User, LogIn, Globe, ChevronDown } from 'lucide-react';
+
+export default function Navbar() {
+  const [open, setOpen] = useState(false);
+  const [showServices, setShowServices] = useState(false);
+  const location = useLocation();
+  const isHome = location.pathname === '/';
+
+  const links = [
+    { to: '/', label: 'الرئيسية' },
+    { to: '/flights', label: 'الطيران' },
+    { to: '/hotels', label: 'الفنادق' },
+    { to: '/visas', label: 'التأشيرات' },
+    { to: '/destinations', label: 'الوجهات' },
+    { to: '/packages', label: 'الباقات' },
+  ];
+
+  return (
+    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      isHome ? 'bg-transparent' : 'bg-white/95 backdrop-blur-md shadow-sm'
+    }`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="flex items-center justify-between h-16 sm:h-20">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="w-10 h-10 rounded-xl gradient-brand flex items-center justify-center">
+              <Globe className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className={`text-lg font-bold leading-tight ${isHome ? 'text-white' : 'text-slate-900'}`}>
+                Boulevard
+              </h1>
+              <p className={`text-[10px] font-medium -mt-1 ${isHome ? 'text-blue-200' : 'text-brand-600'}`}>
+                TRAVELS
+              </p>
+            </div>
+          </Link>
+
+          <div className="hidden lg:flex items-center gap-1">
+            {links.map(l => (
+              <Link
+                key={l.to}
+                to={l.to}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  location.pathname === l.to
+                    ? isHome ? 'bg-white/20 text-white' : 'bg-brand-50 text-brand-700'
+                    : isHome ? 'text-white/80 hover:text-white hover:bg-white/10' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                {l.label}
+              </Link>
+            ))}
+          </div>
+
+          <div className="hidden lg:flex items-center gap-3">
+            <Link
+              to="/login"
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                isHome ? 'text-white hover:bg-white/10' : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <LogIn className="w-4 h-4" />
+              دخول
+            </Link>
+            <Link
+              to="/register"
+              className="btn-primary text-sm !py-2.5 !px-5"
+            >
+              سجّل الآن
+            </Link>
+          </div>
+
+          <button
+            onClick={() => setOpen(!open)}
+            className={`lg:hidden p-2 rounded-lg ${isHome ? 'text-white' : 'text-slate-700'}`}
+          >
+            {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <div className="lg:hidden bg-white border-t shadow-xl animate-fade-in">
+          <div className="px-4 py-3 space-y-1">
+            {links.map(l => (
+              <Link
+                key={l.to}
+                to={l.to}
+                onClick={() => setOpen(false)}
+                className={`block px-4 py-3 rounded-xl text-sm font-medium ${
+                  location.pathname === l.to
+                    ? 'bg-brand-50 text-brand-700'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {l.label}
+              </Link>
+            ))}
+            <hr className="my-2 border-slate-100" />
+            <Link
+              to="/login"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <LogIn className="w-4 h-4" />
+              تسجيل دخول
+            </Link>
+            <Link
+              to="/register"
+              onClick={() => setOpen(false)}
+              className="block text-center btn-primary text-sm mt-2"
+            >
+              إنشاء حساب جديد
+            </Link>
+          </div>
+        </div>
+      )}
+    </nav>
+  );
+}
