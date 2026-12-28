@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import {
   User, Building2, Mail, Lock, Phone, Globe, Eye, EyeOff,
@@ -23,8 +23,11 @@ export default function Register() {
   const updateForm = (key, value) => setForm(prev => ({ ...prev, [key]: value }));
   const BackArrow = isAr ? ArrowRight : ArrowLeft;
 
-  function handleRegister(e) {
-    e.preventDefault();
+  useEffect(() => {
+    if (isLoggedIn) navigate('/');
+  }, [isLoggedIn, navigate]);
+
+  function handleRegister() {
     setError('');
     if (!form.email || !form.password) {
       setError(isAr ? 'ادخل البريد الإلكتروني وكلمة المرور' : 'Enter email and password');
@@ -48,11 +51,6 @@ export default function Register() {
         setError(isAr ? 'البريد الإلكتروني ده مسجّل قبل كده' : 'This email is already registered');
       }
     }, 500);
-  }
-
-  if (isLoggedIn) {
-    navigate('/');
-    return null;
   }
 
   if (step === 1 || !accountType) {
@@ -353,9 +351,10 @@ export default function Register() {
             </label>
 
             <button
-              onClick={handleRegister}
+              type="button"
+              onClick={() => handleRegister()}
               disabled={loading}
-              className={`w-full font-bold py-3.5 rounded-xl transition-all text-white text-lg ${
+              className={`w-full font-bold py-3.5 rounded-xl transition-all text-white text-lg cursor-pointer ${
                 accountType === 'company' ? 'bg-amber-500 hover:bg-amber-600' : 'btn-primary'
               } ${loading ? 'opacity-70' : ''}`}
             >
