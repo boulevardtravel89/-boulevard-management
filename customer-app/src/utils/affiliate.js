@@ -3,11 +3,13 @@
 const PARTNER_ID = '627296';
 
 // Flight search - redirects to real booking with your affiliate commission
-export function searchFlightLink({ from, to, date, returnDate, passengers = 1, cabinClass = 'Y' }) {
+export function searchFlightLink({ from, to, date, returnDate, adults = 1, children = 0, infants = 0, cabinClass = 'economy', stops = 'any' }) {
   const departDate = date ? date.replace(/-/g, '') : '';
   const retDate = returnDate ? returnDate.replace(/-/g, '') : '';
   const route = `${from}${departDate}${to}${retDate}`;
-  return `https://tp.media/r?marker=${PARTNER_ID}&p=4114&u=https%3A%2F%2Fwww.aviasales.com%2Fsearch%2F${route}${passengers}`;
+  const totalPassengers = adults + children + infants;
+  const searchUrl = `https://www.aviasales.com/search/${route}${totalPassengers}`;
+  return `https://tp.media/r?marker=${PARTNER_ID}&p=4114&u=${encodeURIComponent(searchUrl)}`;
 }
 
 // Hotel search - redirects to real hotel booking with your affiliate commission
