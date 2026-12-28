@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { airlines } from '../data/destinations';
 import { useLang } from '../contexts/LanguageContext';
+import AirportInput from '../components/AirportInput';
 
 const MARKUP_PERCENT = 5;
 
@@ -91,15 +92,21 @@ export default function Flights() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
               <div className="lg:col-span-2 relative">
-                <label className="text-xs font-medium text-slate-500 mb-1 block">{t('from')}</label>
-                <input type="text" defaultValue={isAr ? 'القاهرة (CAI)' : 'Cairo (CAI)'} className="input-field text-sm" />
+                <AirportInput
+                  label={t('from')}
+                  placeholder={isAr ? 'اكتب اسم المدينة أو المطار...' : 'Type city or airport...'}
+                  value={isAr ? 'القاهرة (CAI)' : 'Cairo (CAI)'}
+                />
                 <button className="absolute left-0 top-1/2 -translate-x-1/2 translate-y-1 w-8 h-8 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center hover:bg-slate-50 z-10">
                   <ArrowLeftRight className="w-4 h-4 text-slate-400" />
                 </button>
               </div>
               <div className="lg:col-span-2">
-                <label className="text-xs font-medium text-slate-500 mb-1 block">{t('to')}</label>
-                <input type="text" defaultValue={isAr ? 'دبي (DXB)' : 'Dubai (DXB)'} className="input-field text-sm" />
+                <AirportInput
+                  label={t('to')}
+                  placeholder={isAr ? 'اكتب اسم المدينة أو المطار...' : 'Type city or airport...'}
+                  value={isAr ? 'دبي (DXB)' : 'Dubai (DXB)'}
+                />
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-500 mb-1 block">{t('departure')}</label>

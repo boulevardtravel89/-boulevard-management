@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { destinations, travelPackages } from '../data/destinations';
 import { useLang } from '../contexts/LanguageContext';
+import AirportInput from '../components/AirportInput';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -99,14 +100,14 @@ export default function Home() {
             <div className="bg-white rounded-2xl shadow-2xl p-4 sm:p-6">
               {searchTab === 'flights' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div>
-                    <label className="text-xs font-medium text-slate-500 mb-1 block">{t('from')}</label>
-                    <input type="text" placeholder={isAr ? 'القاهرة (CAI)' : 'Cairo (CAI)'} className="input-field text-sm" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium text-slate-500 mb-1 block">{t('to')}</label>
-                    <input type="text" placeholder={isAr ? 'دبي (DXB)' : 'Dubai (DXB)'} className="input-field text-sm" />
-                  </div>
+                  <AirportInput
+                    label={t('from')}
+                    placeholder={isAr ? 'اكتب اسم المدينة...' : 'Type city...'}
+                  />
+                  <AirportInput
+                    label={t('to')}
+                    placeholder={isAr ? 'اكتب اسم المدينة...' : 'Type city...'}
+                  />
                   <div>
                     <label className="text-xs font-medium text-slate-500 mb-1 block">{t('travelDate')}</label>
                     <input type="date" className="input-field text-sm" />
