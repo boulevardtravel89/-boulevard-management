@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import BookingModal from '../components/BookingModal';
+import { searchHotelLink, isConfigured } from '../utils/affiliate';
 
 const mockHotels = [
   {

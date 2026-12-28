@@ -13,6 +13,7 @@ import Packages from './pages/Packages';
 import Profile from './pages/Profile';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Transfers from './pages/Transfers';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="/destinations/:id" element={<Destinations />} />
           <Route path="/packages" element={<Packages />} />
           <Route path="/packages/:id" element={<Packages />} />
+          <Route path="/transfers" element={<Transfers />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />

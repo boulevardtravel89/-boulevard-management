@@ -16,6 +16,7 @@ export default function Navbar() {
     { to: '/visas', label: t('visas') },
     { to: '/destinations', label: t('destinations') },
     { to: '/packages', label: t('packages') },
+    { to: '/transfers', label: t('transfers') },
   ];
 
   return (

@@ -326,6 +326,33 @@ export const translations = {
   personCount4: { ar: '4 أشخاص', en: '4 persons' },
   personCount5: { ar: '5+ أشخاص', en: '5+ persons' },
 
+  // Transfers
+  transfers: { ar: 'النقل', en: 'Transfers' },
+  airportTransfers: { ar: 'نقل من وإلى المطار', en: 'Airport Transfers' },
+  transfersDesc: { ar: 'ليموزين واستقبال من المطار بأفضل الأسعار', en: 'Limousine & airport pickup at best prices' },
+  pickupLocation: { ar: 'مكان الاستقبال', en: 'Pickup Location' },
+  dropoffLocation: { ar: 'مكان الوصول', en: 'Drop-off Location' },
+  pickupDate: { ar: 'تاريخ الاستقبال', en: 'Pickup Date' },
+  pickupTime: { ar: 'وقت الاستقبال', en: 'Pickup Time' },
+  searchTransfers: { ar: 'بحث عن سيارات', en: 'Search Transfers' },
+  sedan: { ar: 'سيدان', en: 'Sedan' },
+  suv: { ar: 'SUV', en: 'SUV' },
+  van: { ar: 'ميني فان', en: 'Mini Van' },
+  limousine: { ar: 'ليموزين', en: 'Limousine' },
+  upTo: { ar: 'حتى', en: 'Up to' },
+  passengersLabel: { ar: 'راكب', en: 'passengers' },
+  bagsLabel: { ar: 'حقيبة', en: 'bags' },
+  meetGreet: { ar: 'استقبال مع لافتة بالاسم', en: 'Meet & Greet with name sign' },
+  freeCancellation: { ar: 'إلغاء مجاني', en: 'Free Cancellation' },
+  flightTracking: { ar: 'متابعة حالة الرحلة', en: 'Flight Tracking' },
+  doorToDoor: { ar: 'خدمة من الباب للباب', en: 'Door to Door Service' },
+  bookTransfer: { ar: 'احجز نقل', en: 'Book Transfer' },
+  popularRoutes: { ar: 'مسارات شائعة', en: 'Popular Routes' },
+
+  // Car Rental
+  carRental: { ar: 'تأجير سيارات', en: 'Car Rental' },
+  carRentalDesc: { ar: 'استأجر سيارتك بأفضل الأسعار', en: 'Rent your car at the best prices' },
+
   // Filter tags
   beachesTag: { ar: 'شواطئ', en: 'Beaches' },
   cultureTag: { ar: 'ثقافة', en: 'Culture' },

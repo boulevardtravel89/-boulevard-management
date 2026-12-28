@@ -8,6 +8,7 @@ import { useLang } from '../contexts/LanguageContext';
 import AirportInput from '../components/AirportInput';
 import BookingModal from '../components/BookingModal';
 import AirlineLogo from '../components/AirlineLogo';
+import { searchFlightLink, isConfigured } from '../utils/affiliate';
 
 const MARKUP_PERCENT = 5;
 
@@ -33,7 +34,24 @@ export default function Flights() {
   const [searched, setSearched] = useState(false);
   const [sortBy, setSortBy] = useState('price');
   const [booking, setBooking] = useState(null);
+  const [fromAirport, setFromAirport] = useState(null);
+  const [toAirport, setToAirport] = useState(null);
+  const [departDate, setDepartDate] = useState('');
+  const [returnDate, setReturnDate] = useState('');
   const { t, isAr } = useLang();
+
+  function handleSearch() {
+    if (isConfigured() && fromAirport && toAirport) {
+      const url = searchFlightLink({
+        from: fromAirport.code,
+        to: toAirport.code,
+        date: departDate,
+        returnDate: tripType === 'roundtrip' ? returnDate : '',
+      });
+      window.open(url, '_blank');
+    }
+    setSearched(true);
+  }
 
   const sorted = [...mockFlights].sort((a, b) => {
     if (sortBy === 'price') return a.basePrice - b.basePrice;
@@ -99,6 +117,7 @@ export default function Flights() {
                   label={t('from')}
                   placeholder={isAr ? 'اكتب اسم المدينة أو المطار...' : 'Type city or airport...'}
                   value={isAr ? 'القاهرة (CAI)' : 'Cairo (CAI)'}
+                  onChange={setFromAirport}
                 />
                 <button className="absolute left-0 top-1/2 -translate-x-1/2 translate-y-1 w-8 h-8 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center hover:bg-slate-50 z-10">
                   <ArrowLeftRight className="w-4 h-4 text-slate-400" />
@@ -109,16 +128,17 @@ export default function Flights() {
                   label={t('to')}
                   placeholder={isAr ? 'اكتب اسم المدينة أو المطار...' : 'Type city or airport...'}
                   value={isAr ? 'دبي (DXB)' : 'Dubai (DXB)'}
+                  onChange={setToAirport}
                 />
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-500 mb-1 block">{t('departure')}</label>
-                <input type="date" className="input-field text-sm" />
+                <input type="date" className="input-field text-sm" value={departDate} onChange={e => setDepartDate(e.target.value)} />
               </div>
               {tripType === 'roundtrip' && (
                 <div>
                   <label className="text-xs font-medium text-slate-500 mb-1 block">{t('returnDate')}</label>
-                  <input type="date" className="input-field text-sm" />
+                  <input type="date" className="input-field text-sm" value={returnDate} onChange={e => setReturnDate(e.target.value)} />
                 </div>
               )}
             </div>
@@ -142,7 +162,7 @@ export default function Flights() {
                 </select>
               </div>
               <button
-                onClick={() => setSearched(true)}
+                onClick={handleSearch}
                 className={`btn-primary ${isAr ? 'mr-auto' : 'ml-auto'} flex items-center gap-2`}
               >
                 <Search className="w-4 h-4" />
