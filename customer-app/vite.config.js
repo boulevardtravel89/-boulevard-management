@@ -14,7 +14,7 @@ export default defineConfig({
         description: 'احجز رحلاتك وفنادقك وتأشيراتك بأفضل الأسعار - Book flights, hotels & visas at the best prices',
         theme_color: '#1e40af',
         background_color: '#f8fafc',
-        display: 'standalone',
+        display: 'minimal-ui',
         orientation: 'portrait',
         scope: '/-boulevard-management/',
         start_url: '/-boulevard-management/',
