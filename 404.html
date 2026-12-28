@@ -1,24 +1,18 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html>
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#1e40af" />
-    <meta name="description" content="Boulevard Travels - احجز رحلتك القادمة، طيران، فنادق، تأشيرات وباقات سفر" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Boulevard" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
-    <link rel="icon" type="image/svg+xml" href="/-boulevard-management/favicon.svg" />
-    <link rel="icon" type="image/png" href="/-boulevard-management/icon-192.png" />
-    <link rel="apple-touch-icon" href="/-boulevard-management/icon-192.png" />
+    <meta charset="utf-8" />
     <title>Boulevard Travels</title>
-    <script type="module" crossorigin src="/-boulevard-management/assets/index-CGsdraEU.js"></script>
-    <link rel="stylesheet" crossorigin href="/-boulevard-management/assets/index-CvT9QNR8.css">
-  <link rel="manifest" href="/-boulevard-management/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/-boulevard-management/registerSW.js"></script></head>
-  <body>
-    <div id="root"></div>
-  </body>
+    <script>
+      // SPA redirect for GitHub Pages
+      var path = window.location.pathname;
+      var base = '/-boulevard-management';
+      if (path.startsWith(base)) {
+        var route = path.slice(base.length) || '/';
+        sessionStorage.setItem('spa-redirect', route);
+      }
+      window.location.replace(base + '/');
+    </script>
+  </head>
+  <body></body>
 </html>
