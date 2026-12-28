@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://boulevardtravel89.github.io/-boulevard-management/sitemap.xml
