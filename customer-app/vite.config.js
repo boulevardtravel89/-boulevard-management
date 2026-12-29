@@ -43,6 +43,8 @@ export default defineConfig({
         ]
       },
       workbox: {
+        importScripts: ['sw-refresh.js'],
+        globIgnores: ['**/node_modules/**/*', 'sw-refresh.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         runtimeCaching: [
