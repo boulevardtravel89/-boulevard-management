@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Phone, Mail, MapPin, Facebook, Instagram, MessageCircle } from 'lucide-react';
+import { Phone, Mail, MapPin, Facebook, Instagram, MessageCircle, Music2 } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import Logo from './Logo';
 
@@ -59,14 +59,17 @@ export default function Footer() {
               </li>
             </ul>
             <div className="flex gap-3 mt-5">
-              <a href="https://wa.me/201036889092" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-lg bg-green-600 flex items-center justify-center hover:bg-green-500 transition-colors">
-                <MessageCircle className="w-5 h-5 text-white" />
-              </a>
               <a href="https://www.instagram.com/boulevard_travel00" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 flex items-center justify-center hover:opacity-80 transition-opacity">
                 <Instagram className="w-5 h-5 text-white" />
               </a>
               <a href="https://www.facebook.com/share/1CN5vdNchv/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center hover:bg-blue-500 transition-colors">
                 <Facebook className="w-5 h-5 text-white" />
+              </a>
+              <a href="https://www.tiktok.com/@travel.tourism7" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-lg bg-black flex items-center justify-center hover:bg-slate-800 transition-colors">
+                <Music2 className="w-5 h-5 text-white" />
+              </a>
+              <a href="https://wa.me/201036889092" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-lg bg-green-600 flex items-center justify-center hover:bg-green-500 transition-colors">
+                <MessageCircle className="w-5 h-5 text-white" />
               </a>
             </div>
           </div>
