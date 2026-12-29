@@ -5,11 +5,11 @@ import BookingModal from '../components/BookingModal';
 import { transferLink, isConfigured } from '../utils/affiliate';
 
 const transferVehicles = [
-  { id: 1, type: 'sedan', nameAr: 'سيدان اقتصادية', nameEn: 'Economy Sedan', passengers: 3, bags: 2, price: 450, image: 'https://placehold.co/400x200/1e40af/fff?text=Sedan', features: ['wifi', 'water', 'ac'] },
-  { id: 2, type: 'sedan', nameAr: 'سيدان بيزنس', nameEn: 'Business Sedan', passengers: 3, bags: 3, price: 750, image: 'https://placehold.co/400x200/1e40af/fff?text=Business', features: ['wifi', 'water', 'ac', 'newspaper'] },
-  { id: 3, type: 'suv', nameAr: 'SUV عائلي', nameEn: 'Family SUV', passengers: 6, bags: 4, price: 950, image: 'https://placehold.co/400x200/1e40af/fff?text=SUV', features: ['wifi', 'water', 'ac', 'childSeat'] },
-  { id: 4, type: 'van', nameAr: 'ميني فان VIP', nameEn: 'VIP Mini Van', passengers: 7, bags: 7, price: 1200, image: 'https://placehold.co/400x200/1e40af/fff?text=VAN', features: ['wifi', 'water', 'ac', 'tv'] },
-  { id: 5, type: 'limousine', nameAr: 'ليموزين فاخرة', nameEn: 'Luxury Limousine', passengers: 3, bags: 3, price: 1800, image: 'https://placehold.co/400x200/1e40af/fff?text=LIMO', features: ['wifi', 'water', 'ac', 'champagne'] },
+  { id: 1, type: 'sedan', nameAr: 'سيدان اقتصادية', nameEn: 'Economy Sedan', passengers: 3, bags: 2, price: 450, image: 'cars/sedan-economy.jpg', features: ['wifi', 'water', 'ac'] },
+  { id: 2, type: 'sedan', nameAr: 'سيدان بيزنس', nameEn: 'Business Sedan', passengers: 3, bags: 3, price: 750, image: 'cars/sedan-business.jpg', features: ['wifi', 'water', 'ac', 'newspaper'] },
+  { id: 3, type: 'suv', nameAr: 'SUV عائلي', nameEn: 'Family SUV', passengers: 6, bags: 4, price: 950, image: 'cars/suv.jpg', features: ['wifi', 'water', 'ac', 'childSeat'] },
+  { id: 4, type: 'van', nameAr: 'ميني فان VIP', nameEn: 'VIP Mini Van', passengers: 7, bags: 7, price: 1200, image: 'cars/van.jpg', features: ['wifi', 'water', 'ac', 'tv'] },
+  { id: 5, type: 'limousine', nameAr: 'ليموزين فاخرة', nameEn: 'Luxury Limousine', passengers: 3, bags: 3, price: 1800, image: 'cars/limousine.jpg', features: ['wifi', 'water', 'ac', 'champagne'] },
 ];
 
 const popularRoutes = [
@@ -143,9 +143,12 @@ export default function Transfers() {
           {filtered.map(vehicle => (
             <div key={vehicle.id} className="bg-white rounded-xl border hover:shadow-lg transition-shadow p-4 md:p-6">
               <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
-                <div className="w-full md:w-48 h-28 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg flex items-center justify-center">
-                  <Car className="w-16 h-16 text-blue-300" />
-                </div>
+                <img
+                  src={`${import.meta.env.BASE_URL}${vehicle.image}`}
+                  alt={isAr ? vehicle.nameAr : vehicle.nameEn}
+                  loading="lazy"
+                  className="w-full md:w-72 aspect-[16/10] object-cover rounded-xl bg-slate-100"
+                />
                 <div className="flex-1">
                   <h3 className="text-lg font-bold text-slate-800">{isAr ? vehicle.nameAr : vehicle.nameEn}</h3>
                   <div className="flex flex-wrap gap-3 mt-2 text-sm text-slate-500">
@@ -173,6 +176,9 @@ export default function Transfers() {
             </div>
           ))}
         </div>
+        <p className="text-xs text-slate-400 text-center mt-4">
+          {isAr ? 'الصور توضيحية، وقد يختلف الموديل حسب المتاح.' : 'Photos are illustrative; the model may vary by availability.'}
+        </p>
       </div>
 
       {/* Popular Routes */}

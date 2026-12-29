@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, LogIn, LogOut, Languages, UserCircle, Plane, Settings } from 'lucide-react';
+import { Menu, X, LogIn, LogOut, Languages, UserCircle, Settings } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
+import Logo from './Logo';
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -22,24 +23,13 @@ export default function Navbar() {
   ];
 
   return (
-    <nav className={`fixed top-8 left-0 right-0 z-50 transition-all duration-300 ${
+    <nav className={`fixed top-9 left-0 right-0 z-50 transition-all duration-300 ${
       isHome ? 'bg-transparent' : 'bg-white/95 backdrop-blur-md shadow-sm'
     }`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex items-center justify-between h-16 sm:h-20">
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl gradient-brand flex items-center justify-center relative overflow-hidden">
-              <span className="text-white font-black text-lg leading-none tracking-tighter">BT</span>
-              <Plane className="w-3 h-3 text-blue-200 absolute top-1 right-1 rotate-[-30deg]" />
-            </div>
-            <div>
-              <h1 className={`text-lg font-bold leading-tight ${isHome ? 'text-white' : 'text-slate-900'}`}>
-                Boulevard
-              </h1>
-              <p className={`text-[10px] font-medium -mt-1 ${isHome ? 'text-blue-200' : 'text-brand-600'}`}>
-                TRAVELS
-              </p>
-            </div>
+            <Logo light={isHome} className="h-12 sm:h-14" />
           </Link>
 
           <div className="hidden lg:flex items-center gap-1">

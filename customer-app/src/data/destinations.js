@@ -188,16 +188,16 @@ export const destinations = [
 ];
 
 export const airlines = [
-  { code: 'MS', name: 'مصر للطيران', nameEn: 'EgyptAir', logo: '🇪🇬' },
-  { code: 'EK', name: 'طيران الإمارات', nameEn: 'Emirates', logo: '🇦🇪' },
-  { code: 'QR', name: 'الخطوط القطرية', nameEn: 'Qatar Airways', logo: '🇶🇦' },
-  { code: 'SV', name: 'الخطوط السعودية', nameEn: 'Saudia', logo: '🇸🇦' },
-  { code: 'TK', name: 'الخطوط التركية', nameEn: 'Turkish Airlines', logo: '🇹🇷' },
-  { code: 'FZ', name: 'فلاي دبي', nameEn: 'Fly Dubai', logo: '🇦🇪' },
-  { code: 'WY', name: 'الطيران العُماني', nameEn: 'Oman Air', logo: '🇴🇲' },
-  { code: 'GF', name: 'طيران الخليج', nameEn: 'Gulf Air', logo: '🇧🇭' },
-  { code: 'KU', name: 'الخطوط الكويتية', nameEn: 'Kuwait Airways', logo: '🇰🇼' },
-  { code: 'RJ', name: 'الملكية الأردنية', nameEn: 'Royal Jordanian', logo: '🇯🇴' }
+  { code: 'MS', name: 'مصر للطيران', nameEn: 'EgyptAir' },
+  { code: 'EK', name: 'طيران الإمارات', nameEn: 'Emirates' },
+  { code: 'QR', name: 'الخطوط القطرية', nameEn: 'Qatar Airways' },
+  { code: 'SV', name: 'الخطوط السعودية', nameEn: 'Saudia' },
+  { code: 'TK', name: 'الخطوط التركية', nameEn: 'Turkish Airlines' },
+  { code: 'FZ', name: 'فلاي دبي', nameEn: 'Fly Dubai' },
+  { code: 'WY', name: 'الطيران العُماني', nameEn: 'Oman Air' },
+  { code: 'GF', name: 'طيران الخليج', nameEn: 'Gulf Air' },
+  { code: 'KU', name: 'الخطوط الكويتية', nameEn: 'Kuwait Airways' },
+  { code: 'RJ', name: 'الملكية الأردنية', nameEn: 'Royal Jordanian' }
 ];
 
 export const visaCountries = [
