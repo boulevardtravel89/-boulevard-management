@@ -1,1 +1,0 @@
-if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/-boulevard-management/sw.js', { scope: '/-boulevard-management/' })})}
