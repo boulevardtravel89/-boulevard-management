@@ -8,11 +8,31 @@ import {
 import { destinations, travelPackages } from '../data/destinations';
 import { useLang } from '../contexts/LanguageContext';
 import AirportInput from '../components/AirportInput';
+import PassengerSelect from '../components/PassengerSelect';
+import { searchFlightLink } from '../utils/affiliate';
+import { flightSearchError, flightSearchPath, openResults, todayISO } from '../utils/flightSearch';
 
 export default function Home() {
   const navigate = useNavigate();
   const [searchTab, setSearchTab] = useState('flights');
+  const [flight, setFlight] = useState({ from: null, to: null, date: '', passengers: { adults: 1, children: 0, infants: 0 } });
+  const [flightError, setFlightError] = useState('');
   const { t, isAr } = useLang();
+
+  const updateFlight = (field) => (value) => {
+    setFlight(prev => ({ ...prev, [field]: value }));
+    setFlightError('');
+  };
+
+  function searchFlights() {
+    const problem = flightSearchError(flight, isAr);
+    setFlightError(problem);
+    if (problem) return;
+    const { from, to, date, passengers } = flight;
+    // Results open in a new tab; this tab moves to the flights page with the same search filled in
+    navigate(flightSearchPath(flight));
+    openResults(searchFlightLink({ from: from.code, to: to.code, date, ...passengers }));
+  }
 
   const services = [
     { icon: Plane, title: t('flightBooking'), desc: t('flightBookingDesc'), to: '/flights', color: 'from-blue-500 to-blue-600' },
@@ -49,14 +69,14 @@ export default function Home() {
 
   return (
     <div>
-      <section className="relative min-h-[90vh] sm:min-h-screen gradient-hero overflow-hidden">
-        <div className="absolute inset-0">
+      <section className="relative min-h-[90vh] sm:min-h-screen gradient-hero">
+        <div className="absolute inset-0 overflow-hidden">
           <div className="absolute top-20 right-10 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl" />
           <div className="absolute bottom-20 left-10 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl" />
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wMyI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMS41Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-50" />
         </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-40 sm:pt-48 pb-20">
+        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 pt-40 sm:pt-48 pb-20">
           <div className="text-center mb-12 animate-fade-in">
             <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md rounded-full px-4 py-2 mb-6">
               <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
@@ -99,23 +119,32 @@ export default function Home() {
 
             <div className="bg-white rounded-2xl shadow-2xl p-4 sm:p-6">
               {searchTab === 'flights' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                   <AirportInput
                     label={t('from')}
+                    value={flight.from}
+                    onChange={updateFlight('from')}
                     placeholder={isAr ? 'اكتب اسم المدينة...' : 'Type city...'}
                   />
                   <AirportInput
                     label={t('to')}
+                    value={flight.to}
+                    onChange={updateFlight('to')}
                     placeholder={isAr ? 'اكتب اسم المدينة...' : 'Type city...'}
                   />
                   <div>
                     <label className="text-xs font-medium text-slate-500 mb-1 block">{t('travelDate')}</label>
-                    <input type="date" className="input-field text-sm" />
+                    <input type="date" min={todayISO()} value={flight.date} onChange={e => updateFlight('date')(e.target.value)} className="input-field text-sm" />
                   </div>
-                  <button onClick={() => navigate('/flights')} className="btn-primary flex items-center justify-center gap-2 self-end">
+                  <div>
+                    <label className="text-xs font-medium text-slate-500 mb-1 block">{isAr ? 'المسافرين' : 'Passengers'}</label>
+                    <PassengerSelect value={flight.passengers} onChange={updateFlight('passengers')} />
+                  </div>
+                  <button onClick={searchFlights} className="btn-primary sm:col-span-2 lg:col-span-1 flex items-center justify-center gap-2 self-end">
                     <Search className="w-4 h-4" />
                     {t('search')}
                   </button>
+                  {flightError && <p role="alert" className="col-span-full text-sm font-medium text-red-600">{flightError}</p>}
                 </div>
               )}
               {searchTab === 'hotels' && (
