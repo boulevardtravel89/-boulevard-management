@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
-  Plane, Search, ArrowLeftRight, Users,
+  Plane, Search, ArrowLeftRight, Users, ChevronDown, Minus, Plus,
   Clock, TrendingDown, ExternalLink, Shield, Award, Headphones
 } from 'lucide-react';
 import { airlines } from '../data/destinations';
@@ -21,7 +21,17 @@ export default function Flights() {
   const [cabinClass, setCabinClass] = useState('economy');
   const [stops, setStops] = useState('any');
   const [searching, setSearching] = useState(false);
+  const [passOpen, setPassOpen] = useState(false);
+  const passRef = useRef(null);
   const { t, isAr } = useLang();
+
+  useEffect(() => {
+    function handleClick(e) {
+      if (passRef.current && !passRef.current.contains(e.target)) setPassOpen(false);
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
 
   function handleSearch() {
     if (!fromAirport || !toAirport) {
@@ -136,41 +146,70 @@ export default function Flights() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3 mt-4">
-              <div className="flex items-center gap-2 text-sm">
-                <Users className="w-4 h-4 text-slate-400" />
-                <span className="text-xs text-slate-500">{isAr ? 'بالغين' : 'Adults'}</span>
-                <select value={adults} onChange={e => setAdults(+e.target.value)} className="border-none bg-transparent font-medium text-slate-700 focus:ring-0 p-0 w-12">
-                  {[1,2,3,4,5,6].map(n => <option key={n} value={n}>{n}</option>)}
-                </select>
+              {/* Passenger Selector */}
+              <div className="relative" ref={passRef}>
+                <button
+                  type="button"
+                  onClick={() => setPassOpen(!passOpen)}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 hover:border-blue-300 bg-white text-sm font-medium text-slate-700 transition-all"
+                >
+                  <Users className="w-4 h-4 text-blue-600" />
+                  <span>{adults + children + infants} {isAr ? 'مسافر' : 'Passenger'}{(adults + children + infants) > 1 && !isAr ? 's' : ''}</span>
+                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${passOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {passOpen && (
+                  <div className="absolute top-full mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 p-5 z-50 w-72" style={isAr ? { right: 0 } : { left: 0 }}>
+                    {[
+                      { label: isAr ? 'بالغين' : 'Adults', sub: isAr ? '+12 سنة' : '12+ years', value: adults, set: setAdults, min: 1, max: 9 },
+                      { label: isAr ? 'أطفال' : 'Children', sub: isAr ? '2-12 سنة' : '2-12 years', value: children, set: setChildren, min: 0, max: 6 },
+                      { label: isAr ? 'رضّع' : 'Infants', sub: isAr ? 'أقل من سنتين' : 'Under 2', value: infants, set: setInfants, min: 0, max: 4 },
+                    ].map((p, i) => (
+                      <div key={i} className={`flex items-center justify-between ${i > 0 ? 'mt-4 pt-4 border-t border-slate-100' : ''}`}>
+                        <div>
+                          <p className="font-semibold text-slate-800 text-sm">{p.label}</p>
+                          <p className="text-xs text-slate-400">{p.sub}</p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => p.value > p.min && p.set(p.value - 1)}
+                            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
+                              p.value > p.min ? 'bg-slate-100 hover:bg-slate-200 text-slate-600' : 'bg-slate-50 text-slate-300 cursor-not-allowed'
+                            }`}
+                          >
+                            <Minus className="w-4 h-4" />
+                          </button>
+                          <span className="w-6 text-center font-bold text-slate-800">{p.value}</span>
+                          <button
+                            type="button"
+                            onClick={() => p.value < p.max && p.set(p.value + 1)}
+                            className="w-9 h-9 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center transition-all"
+                          >
+                            <Plus className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div className="flex items-center gap-2 text-sm">
-                <span className="text-xs text-slate-500">{isAr ? 'أطفال (2-12)' : 'Children (2-12)'}</span>
-                <select value={children} onChange={e => setChildren(+e.target.value)} className="border-none bg-transparent font-medium text-slate-700 focus:ring-0 p-0 w-12">
-                  {[0,1,2,3,4].map(n => <option key={n} value={n}>{n}</option>)}
-                </select>
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <span className="text-xs text-slate-500">{isAr ? 'رضع (0-2)' : 'Infants (0-2)'}</span>
-                <select value={infants} onChange={e => setInfants(+e.target.value)} className="border-none bg-transparent font-medium text-slate-700 focus:ring-0 p-0 w-12">
-                  {[0,1,2].map(n => <option key={n} value={n}>{n}</option>)}
-                </select>
-              </div>
-              <div className="flex items-center gap-1 text-sm">
-                <select value={cabinClass} onChange={e => setCabinClass(e.target.value)} className="border-none bg-transparent font-medium text-slate-700 focus:ring-0 p-0">
-                  <option value="economy">{t('economy')}</option>
-                  <option value="business">{t('business')}</option>
-                  <option value="first">{t('firstClass')}</option>
-                </select>
-              </div>
-              <div className="flex items-center gap-1 text-sm border-r border-slate-200 pr-3">
-                <Plane className="w-4 h-4 text-slate-400" />
-                <select value={stops} onChange={e => setStops(e.target.value)} className="border-none bg-transparent font-medium text-slate-700 focus:ring-0 p-0">
-                  <option value="any">{isAr ? 'الكل' : 'Any stops'}</option>
-                  <option value="direct">{isAr ? 'مباشر فقط' : 'Direct only'}</option>
-                  <option value="1">{isAr ? 'محطة واحدة' : '1 Stop'}</option>
-                  <option value="2">{isAr ? 'محطتين' : '2 Stops'}</option>
-                </select>
-              </div>
+
+              {/* Cabin Class */}
+              <select value={cabinClass} onChange={e => setCabinClass(e.target.value)} className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 focus:ring-2 focus:ring-blue-100 focus:border-blue-300">
+                <option value="economy">{t('economy')}</option>
+                <option value="business">{t('business')}</option>
+                <option value="first">{t('firstClass')}</option>
+              </select>
+
+              {/* Stops Filter */}
+              <select value={stops} onChange={e => setStops(e.target.value)} className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 focus:ring-2 focus:ring-blue-100 focus:border-blue-300">
+                <option value="any">{isAr ? 'الكل' : 'Any stops'}</option>
+                <option value="direct">{isAr ? 'مباشر فقط' : 'Direct only'}</option>
+                <option value="1">{isAr ? 'محطة واحدة' : '1 Stop'}</option>
+                <option value="2">{isAr ? 'محطتين' : '2 Stops'}</option>
+              </select>
+
+              {/* Search Button */}
               <button
                 onClick={handleSearch}
                 disabled={searching}
