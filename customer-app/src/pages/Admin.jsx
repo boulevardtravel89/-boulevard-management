@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, Users, Plane, Building, Car, Clock, CheckCircle2, XCircle, AlertCircle, Trash2, Eye, TrendingUp, DollarSign, Calendar, MessageCircle, Phone as PhoneIcon, Mail } from 'lucide-react';
+import { BarChart3, Users, Plane, Building, Car, Clock, CheckCircle2, XCircle, AlertCircle, Trash2, Eye, TrendingUp, DollarSign, Calendar, MessageCircle, Phone as PhoneIcon, Mail, MapPin } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getBookings, updateBookingStatus, deleteBooking, getBookingStats } from '../utils/bookings';
@@ -82,12 +82,16 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white pt-24 pb-12">
       <div className="max-w-6xl mx-auto px-4">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-slate-800">{isAr ? 'لوحة التحكم' : 'Dashboard'}</h1>
             <p className="text-sm text-slate-500">{isAr ? 'إدارة الحجوزات والمتابعة' : 'Manage bookings & tracking'}</p>
+            <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-500">
+              <span className="flex items-center gap-1"><PhoneIcon className="w-3.5 h-3.5 text-blue-500" /> +201036889092</span>
+              <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-blue-500" /> Egypt</span>
+            </div>
           </div>
-          <button onClick={refresh} className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1">
+          <button onClick={refresh} className="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1 self-end sm:self-auto">
             <Clock className="w-4 h-4" />
             {isAr ? 'تحديث' : 'Refresh'}
           </button>
