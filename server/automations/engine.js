@@ -50,6 +50,9 @@ async function runAutoFollowupNew(rule) {
       AND NOT EXISTS (
         SELECT 1 FROM follow_ups f WHERE f.client_id = c.id AND f.is_completed = FALSE
       )
+      AND NOT EXISTS (
+        SELECT 1 FROM follow_ups f WHERE f.client_id = c.id AND f.created_at >= CURRENT_DATE - INTERVAL '7 days'
+      )
   `, [daysAfter]);
 
   let count = 0;

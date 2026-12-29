@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { api } from '../utils/api';
 import { getStatusLabel, formatMoney, formatDate, timeAgo } from '../utils/constants';
-import { ArrowRight, ArrowLeft, Edit, CalendarPlus, Trash2, CheckCircle, Clock, FileText } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Edit, CalendarPlus, Trash2, CheckCircle, Clock, FileText, Plus, Upload, Image, X as XIcon } from 'lucide-react';
 import PhoneActions from '../components/PhoneActions';
 
 export default function ClientDetails() {
@@ -19,6 +19,11 @@ export default function ClientDetails() {
   const [followupForm, setFollowupForm] = useState({ follow_up_date: '', reason: '', notes: '' });
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentForm, setPaymentForm] = useState({ amount: '', payment_method: 'cash', notes: '' });
+  const [paymentSaving, setPaymentSaving] = useState(false);
+  const [receiptImage, setReceiptImage] = useState(null);
+  const [receiptPreview, setReceiptPreview] = useState(null);
 
   useEffect(() => { loadClient(); }, [id]);
 
@@ -64,6 +69,72 @@ export default function ClientDetails() {
       navigate('/clients');
     } catch (err) {
       console.error(err);
+    }
+  }
+
+  const compressImage = (file) => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new window.Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX = 1200;
+          let w = img.width, h = img.height;
+          if (w > MAX || h > MAX) {
+            if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+            else { w = Math.round(w * MAX / h); h = MAX; }
+          }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.7));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleReceiptSelect = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const compressed = await compressImage(file);
+    setReceiptImage(compressed);
+    setReceiptPreview(compressed);
+  };
+
+  async function addPayment(e) {
+    e.preventDefault();
+    const amount = parseFloat(paymentForm.amount);
+    if (!amount || amount <= 0) return;
+    setPaymentSaving(true);
+    try {
+      const data = await api.post(`/clients/${id}/payments`, {
+        amount,
+        payment_method: paymentForm.payment_method,
+        notes: paymentForm.notes,
+      });
+      if (receiptImage) {
+        try {
+          await api.post('/receipts', {
+            client_id: parseInt(id),
+            amount,
+            image_data: receiptImage,
+            payment_method: paymentForm.payment_method,
+            client_name: client?.name,
+          });
+        } catch (re) { console.error('Receipt upload:', re); }
+      }
+      setClient(data.client);
+      setPayments(data.payments);
+      setShowPaymentModal(false);
+      setPaymentForm({ amount: '', payment_method: 'cash', notes: '' });
+      setReceiptImage(null);
+      setReceiptPreview(null);
+    } catch (err) {
+      console.error('Add payment error:', err);
+    } finally {
+      setPaymentSaving(false);
     }
   }
 
@@ -232,6 +303,14 @@ export default function ClientDetails() {
                   {t('remaining')}: {formatMoney(client.total_amount - client.paid_amount, lang)} {currency}
                 </div>
               )}
+              <button
+                className="btn btn-primary"
+                onClick={() => setShowPaymentModal(true)}
+                style={{ width: '100%', marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+              >
+                <Plus size={16} />
+                {lang === 'ar' ? 'إضافة دفعة جديدة' : 'Add New Payment'}
+              </button>
             </div>
           </div>
 
@@ -319,6 +398,146 @@ export default function ClientDetails() {
               <div className="modal-footer">
                 <button type="submit" className="btn btn-primary">{t('save_followup')}</button>
                 <button type="button" className="btn btn-outline" onClick={() => setShowFollowupModal(false)}>{t('cancel')}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showPaymentModal && (
+        <div className="modal-overlay" onClick={() => { setShowPaymentModal(false); setReceiptImage(null); setReceiptPreview(null); }}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>{lang === 'ar' ? 'إضافة دفعة جديدة' : 'Add New Payment'}</h2>
+              <button className="btn btn-ghost btn-sm" onClick={() => { setShowPaymentModal(false); setReceiptImage(null); setReceiptPreview(null); }}>✕</button>
+            </div>
+            <form onSubmit={addPayment}>
+              <div className="modal-body">
+                {client && (
+                  <div style={{
+                    background: '#F0F9FF', borderRadius: 10, padding: '10px 14px',
+                    marginBottom: 16, border: '1px solid #BAE6FD',
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  }}>
+                    <div>
+                      <div style={{ fontSize: 12, color: '#0369A1' }}>{lang === 'ar' ? 'إجمالي الخدمة' : 'Service Total'}</div>
+                      <div style={{ fontWeight: 700, fontSize: 16 }} dir="ltr">{formatMoney(client.total_amount)} {currency}</div>
+                    </div>
+                    <div style={{ textAlign: 'center' }}>
+                      <div style={{ fontSize: 12, color: '#16A34A' }}>{lang === 'ar' ? 'المدفوع' : 'Paid'}</div>
+                      <div style={{ fontWeight: 700, fontSize: 16, color: '#16A34A' }} dir="ltr">{formatMoney(client.paid_amount)} {currency}</div>
+                    </div>
+                    <div style={{ textAlign: 'end' }}>
+                      <div style={{ fontSize: 12, color: '#DC2626' }}>{lang === 'ar' ? 'المتبقي' : 'Remaining'}</div>
+                      <div style={{ fontWeight: 700, fontSize: 16, color: '#DC2626' }} dir="ltr">{formatMoney(client.total_amount - client.paid_amount)} {currency}</div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="form-group">
+                  <label className="form-label">{lang === 'ar' ? 'مبلغ الدفعة' : 'Payment Amount'} *</label>
+                  <input
+                    type="number"
+                    className="form-input"
+                    value={paymentForm.amount}
+                    onChange={e => setPaymentForm(p => ({ ...p, amount: e.target.value }))}
+                    placeholder="0"
+                    dir="ltr"
+                    required
+                    style={{ fontSize: 18, fontWeight: 700 }}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label" style={{ marginBottom: 8 }}>{lang === 'ar' ? 'طريقة الدفع' : 'Payment Method'}</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                    {[
+                      { value: 'cash', ar: 'نقدي', en: 'Cash', icon: '💵' },
+                      { value: 'bank_transfer', ar: 'تحويل بنكي', en: 'Bank Transfer', icon: '🏦' },
+                      { value: 'instapay', ar: 'انستا باي', en: 'InstaPay', icon: '📲' },
+                      { value: 'vodafone_cash', ar: 'فودافون كاش', en: 'Vodafone Cash', icon: '📱' },
+                    ].map(m => {
+                      const sel = paymentForm.payment_method === m.value;
+                      return (
+                        <button key={m.value} type="button" onClick={() => setPaymentForm(p => ({ ...p, payment_method: m.value }))}
+                          style={{
+                            padding: '10px 12px', borderRadius: 10,
+                            border: sel ? '2px solid #22c55e' : '1.5px solid var(--border, #d1d5db)',
+                            background: sel ? '#F0FDF4' : 'var(--card-bg, #fff)',
+                            cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
+                            fontSize: 13, fontWeight: sel ? 700 : 500,
+                            color: sel ? '#166534' : 'var(--text)',
+                          }}>
+                          <span>{m.icon}</span>
+                          <span>{lang === 'ar' ? m.ar : m.en}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {paymentForm.payment_method && paymentForm.payment_method !== 'cash' && (
+                  <div className="form-group">
+                    <label className="form-label">{lang === 'ar' ? 'تحميل الإيصال' : 'Upload Receipt'}</label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleReceiptSelect}
+                      id="payment-receipt-input"
+                      style={{ display: 'none' }}
+                    />
+                    {!receiptPreview ? (
+                      <button
+                        type="button"
+                        onClick={() => document.getElementById('payment-receipt-input')?.click()}
+                        style={{
+                          width: '100%', padding: '14px', borderRadius: 10,
+                          border: '2px dashed #6366F1', background: '#EEF2FF',
+                          cursor: 'pointer', display: 'flex', alignItems: 'center',
+                          justifyContent: 'center', gap: 8, fontSize: 13, color: '#6366F1', fontWeight: 600,
+                        }}
+                      >
+                        <Upload size={18} />
+                        {lang === 'ar' ? 'اضغط لرفع صورة الإيصال' : 'Tap to upload receipt'}
+                      </button>
+                    ) : (
+                      <div style={{ position: 'relative', borderRadius: 10, overflow: 'hidden', border: '2px solid #22c55e' }}>
+                        <img src={receiptPreview} alt="Receipt" style={{ width: '100%', maxHeight: 200, objectFit: 'cover', display: 'block' }} />
+                        <button
+                          type="button"
+                          onClick={() => { setReceiptImage(null); setReceiptPreview(null); }}
+                          style={{
+                            position: 'absolute', top: 6, right: 6,
+                            background: 'rgba(239,68,68,0.9)', border: 'none', borderRadius: '50%',
+                            width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <XIcon size={14} color="#fff" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="form-group">
+                  <label className="form-label">{lang === 'ar' ? 'ملاحظات (اختياري)' : 'Notes (optional)'}</label>
+                  <input
+                    className="form-input"
+                    value={paymentForm.notes}
+                    onChange={e => setPaymentForm(p => ({ ...p, notes: e.target.value }))}
+                    placeholder={lang === 'ar' ? 'ملاحظات عن الدفعة...' : 'Payment notes...'}
+                  />
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="submit" className="btn btn-primary" disabled={paymentSaving} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Plus size={16} />
+                  {paymentSaving ? (lang === 'ar' ? 'جاري الحفظ...' : 'Saving...') : (lang === 'ar' ? 'إضافة الدفعة' : 'Add Payment')}
+                </button>
+                <button type="button" className="btn btn-outline" onClick={() => { setShowPaymentModal(false); setReceiptImage(null); setReceiptPreview(null); }}>
+                  {t('cancel')}
+                </button>
               </div>
             </form>
           </div>

@@ -333,6 +333,69 @@ router.patch('/:id', authenticate, async (req, res) => {
   }
 });
 
+router.post('/:id/payments', authenticate, async (req, res) => {
+  try {
+    const clientId = parseInt(req.params.id);
+    const client = await db.get('SELECT * FROM clients WHERE id = $1', [clientId]);
+
+    if (!client) {
+      return res.status(404).json({ error: 'العميل غير موجود' });
+    }
+
+    if (req.user.role !== 'owner' && client.assigned_to !== req.user.id && client.created_by !== req.user.id) {
+      return res.status(403).json({ error: 'غير مصرح لك' });
+    }
+
+    const { amount, payment_method, notes } = req.body;
+    const payAmount = parseFloat(amount);
+
+    if (!payAmount || payAmount <= 0) {
+      return res.status(400).json({ error: 'المبلغ مطلوب ويجب أن يكون أكبر من صفر' });
+    }
+
+    await db.run(
+      `INSERT INTO payments (client_id, amount, payment_method, payment_date, notes, recorded_by)
+       VALUES ($1, $2, $3, CURRENT_DATE, $4, $5)`,
+      [clientId, payAmount, payment_method || 'cash', notes || '', req.user.id]
+    );
+
+    const newPaid = parseFloat(client.paid_amount || 0) + payAmount;
+    const updates = [`paid_amount = $1`, 'updated_at = NOW()'];
+    const values = [newPaid];
+    let paramIndex = 2;
+
+    if (!client.submission_date && newPaid > 0) {
+      updates.push(`submission_date = $${paramIndex++}`);
+      values.push(new Date().toISOString().split('T')[0]);
+    }
+
+    values.push(clientId);
+    await db.run(`UPDATE clients SET ${updates.join(', ')} WHERE id = $${paramIndex}`, values);
+
+    await db.run('INSERT INTO activity_log (user_id, action, entity_type, entity_id, details) VALUES ($1, $2, $3, $4, $5)',
+      [req.user.id, 'add_payment', 'client', clientId, `إضافة دفعة ${Math.round(payAmount).toLocaleString('en-US')} ج.م للعميل ${client.name}`]);
+
+    const updated = await db.get(`
+      SELECT c.*, u.name as assigned_to_name
+      FROM clients c LEFT JOIN users u ON c.assigned_to = u.id
+      WHERE c.id = $1
+    `, [clientId]);
+
+    const payments = await db.all(`
+      SELECT p.*, u.name as recorded_by_name
+      FROM payments p LEFT JOIN users u ON p.recorded_by = u.id
+      WHERE p.client_id = $1
+      ORDER BY p.payment_date DESC, p.created_at DESC
+    `, [clientId]);
+
+    broadcastDataChanged('clients', 'update', req.user.id);
+    res.status(201).json({ client: updated, payments });
+  } catch (err) {
+    console.error('Add payment error:', err.message);
+    res.status(500).json({ error: 'خطأ في الخادم' });
+  }
+});
+
 router.delete('/:id', authenticate, requireRole('owner'), async (req, res) => {
   try {
     const clientId = parseInt(req.params.id);
