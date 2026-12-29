@@ -43,7 +43,7 @@ export default function Footer() {
             <ul className="space-y-3 text-sm">
               <li className="flex items-center gap-2 text-slate-400">
                 <Phone className="w-4 h-4 text-brand-400" />
-                <span dir="ltr">+20 100 000 0000</span>
+                <span dir="ltr">+20 103 688 9092</span>
               </li>
               <li className="flex items-center gap-2 text-slate-400">
                 <MessageCircle className="w-4 h-4 text-green-400" />
@@ -55,7 +55,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2 text-slate-400">
                 <MapPin className="w-4 h-4 text-brand-400" />
-                <span>{t('city')}</span>
+                <span>Egypt</span>
               </li>
             </ul>
             <div className="flex gap-3 mt-4">
@@ -65,7 +65,7 @@ export default function Footer() {
               <a href="#" className="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center hover:bg-pink-600 transition-colors">
                 <Instagram className="w-4 h-4" />
               </a>
-              <a href="#" className="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center hover:bg-green-600 transition-colors">
+              <a href="https://wa.me/201036889092" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center hover:bg-green-600 transition-colors">
                 <MessageCircle className="w-4 h-4" />
               </a>
             </div>
