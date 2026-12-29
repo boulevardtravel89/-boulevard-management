@@ -1,84 +1,93 @@
-import { useState } from 'react';
-import {
-  Building, Search, Star, MapPin, Wifi, Car, Waves, Coffee,
-  Dumbbell, SortAsc, Heart
-} from 'lucide-react';
+import { useState, useRef, useEffect, useCallback } from 'react';
+import { Building, Search, MapPin, Star, Globe, ArrowUpRight } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
-import BookingModal from '../components/BookingModal';
-import { searchHotelLink, isConfigured } from '../utils/affiliate';
+import { searchHotelLink } from '../utils/affiliate';
 
-const mockHotels = [
-  {
-    id: 1, name: 'JW Marriott Marquis Dubai', nameAr: 'جي دبليو ماريوت ماركيز دبي',
-    location: 'الخليج التجاري، دبي', locationEn: 'Business Bay, Dubai', stars: 5, rating: 4.8, reviews: 2340,
-    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80',
-    price: 1200, originalPrice: 1600,
-    amenities: ['wifi', 'pool', 'gym', 'parking', 'breakfast', 'spa'],
-    roomType: 'غرفة ديلوكس', roomTypeEn: 'Deluxe Room'
-  },
-  {
-    id: 2, name: 'Hilton Istanbul Bosphorus', nameAr: 'هيلتون إسطنبول البوسفور',
-    location: 'بشكتاش، إسطنبول', locationEn: 'Besiktas, Istanbul', stars: 5, rating: 4.6, reviews: 1890,
-    image: 'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=800&q=80',
-    price: 850, originalPrice: 1100,
-    amenities: ['wifi', 'pool', 'gym', 'parking', 'breakfast'],
-    roomType: 'غرفة بإطلالة على البوسفور', roomTypeEn: 'Bosphorus View Room'
-  },
-  {
-    id: 3, name: 'Atlantis The Palm', nameAr: 'أتلانتس النخلة',
-    location: 'نخلة جميرا، دبي', locationEn: 'Palm Jumeirah, Dubai', stars: 5, rating: 4.9, reviews: 5200,
-    image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800&q=80',
-    price: 2500, originalPrice: 3200,
-    amenities: ['wifi', 'pool', 'gym', 'parking', 'breakfast', 'spa', 'beach'],
-    roomType: 'جناح أوشن كينغ', roomTypeEn: 'Ocean King Suite'
-  },
-  {
-    id: 4, name: 'Four Seasons Maldives', nameAr: 'فور سيزونز المالديف',
-    location: 'كودا هورا، المالديف', locationEn: 'Kuda Huraa, Maldives', stars: 5, rating: 5.0, reviews: 890,
-    image: 'https://images.unsplash.com/photo-1573843981267-be1999ff37cd?w=800&q=80',
-    price: 5000, originalPrice: 6500,
-    amenities: ['wifi', 'pool', 'gym', 'spa', 'beach', 'diving'],
-    roomType: 'فيلا مائية', roomTypeEn: 'Water Villa'
-  },
-  {
-    id: 5, name: 'Swissotel The Bosphorus', nameAr: 'سويس أوتيل البوسفور',
-    location: 'بشكتاش، إسطنبول', locationEn: 'Besiktas, Istanbul', stars: 5, rating: 4.5, reviews: 1200,
-    image: 'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800&q=80',
-    price: 750, originalPrice: 950,
-    amenities: ['wifi', 'pool', 'gym', 'parking', 'breakfast'],
-    roomType: 'غرفة كلاسيك', roomTypeEn: 'Classic Room'
-  },
-  {
-    id: 6, name: 'Rooms Hotel Tbilisi', nameAr: 'رومز هوتل تبليسي',
-    location: 'فيرا، تبليسي', locationEn: 'Vera, Tbilisi', stars: 4, rating: 4.7, reviews: 670,
-    image: 'https://images.unsplash.com/photo-1564501049412-61c2a3083791?w=800&q=80',
-    price: 350, originalPrice: 450,
-    amenities: ['wifi', 'gym', 'parking', 'breakfast'],
-    roomType: 'غرفة سوبيريور', roomTypeEn: 'Superior Room'
-  },
+function useHotelAutocomplete(lang) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+  const timer = useRef(null);
+
+  const search = useCallback((q) => {
+    setQuery(q);
+    if (timer.current) clearTimeout(timer.current);
+    if (!q || q.length < 2) { setResults([]); setOpen(false); return; }
+    setLoading(true);
+    timer.current = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://engine.hotellook.com/api/v2/lookup.json?query=${encodeURIComponent(q)}&lang=${lang}&lookFor=both&limit=10`
+        );
+        const data = await res.json();
+        const items = [];
+        if (data.results?.locations) {
+          data.results.locations.forEach(loc => {
+            items.push({ type: 'city', name: loc.cityName || loc.name, country: loc.countryName, id: loc.id, fullName: loc.fullName || `${loc.cityName || loc.name}, ${loc.countryName}` });
+          });
+        }
+        if (data.results?.hotels) {
+          data.results.hotels.slice(0, 5).forEach(h => {
+            items.push({ type: 'hotel', name: h.label, city: h.locationName, id: h.id, fullName: h.fullName || h.label });
+          });
+        }
+        setResults(items);
+        setOpen(items.length > 0);
+      } catch { setResults([]); setOpen(false); }
+      setLoading(false);
+    }, 300);
+  }, [lang]);
+
+  return { query, setQuery, results, loading, open, setOpen, search };
+}
+
+const popularDestinations = [
+  { nameAr: 'مكة المكرمة', nameEn: 'Makkah', country: 'السعودية', countryEn: 'Saudi Arabia', img: 'https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?w=400&q=80' },
+  { nameAr: 'دبي', nameEn: 'Dubai', country: 'الإمارات', countryEn: 'UAE', img: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=400&q=80' },
+  { nameAr: 'إسطنبول', nameEn: 'Istanbul', country: 'تركيا', countryEn: 'Turkey', img: 'https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?w=400&q=80' },
+  { nameAr: 'القاهرة', nameEn: 'Cairo', country: 'مصر', countryEn: 'Egypt', img: 'https://images.unsplash.com/photo-1572252009286-268acec5ca0a?w=400&q=80' },
+  { nameAr: 'المدينة المنورة', nameEn: 'Madinah', country: 'السعودية', countryEn: 'Saudi Arabia', img: 'https://images.unsplash.com/photo-1590076215667-875d4ef2d7de?w=400&q=80' },
+  { nameAr: 'شرم الشيخ', nameEn: 'Sharm El Sheikh', country: 'مصر', countryEn: 'Egypt', img: 'https://images.unsplash.com/photo-1548041347-390744c58da4?w=400&q=80' },
 ];
 
-export default function Hotels() {
-  const [searched, setSearched] = useState(false);
-  const [sortBy, setSortBy] = useState('recommended');
-  const [booking, setBooking] = useState(null);
-  const [liked, setLiked] = useState(new Set());
-  const { t, isAr } = useLang();
+function getDefaultDates() {
+  const today = new Date();
+  const checkIn = new Date(today);
+  checkIn.setDate(today.getDate() + 7);
+  const checkOut = new Date(checkIn);
+  checkOut.setDate(checkIn.getDate() + 3);
+  const fmt = d => d.toISOString().split('T')[0];
+  return { checkIn: fmt(checkIn), checkOut: fmt(checkOut) };
+}
 
-  const amenityIcons = {
-    wifi: { icon: Wifi, label: t('wifi') },
-    pool: { icon: Waves, label: t('pool') },
-    gym: { icon: Dumbbell, label: t('gym') },
-    parking: { icon: Car, label: t('parking') },
-    breakfast: { icon: Coffee, label: t('breakfast') },
+export default function Hotels() {
+  const { t, isAr } = useLang();
+  const lang = isAr ? 'ar' : 'en';
+  const ac = useHotelAutocomplete(lang);
+  const acRef = useRef(null);
+  const defaults = getDefaultDates();
+  const [checkIn, setCheckIn] = useState(defaults.checkIn);
+  const [checkOut, setCheckOut] = useState(defaults.checkOut);
+  const [guests, setGuests] = useState(2);
+
+  useEffect(() => {
+    const handler = (e) => { if (acRef.current && !acRef.current.contains(e.target)) ac.setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const handleSearch = () => {
+    if (!ac.query) return;
+    const url = searchHotelLink({ city: ac.query, checkIn, checkOut, guests });
+    window.open(url, '_blank');
   };
 
-  const toggleLike = (id) => {
-    setLiked(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
+  const handleDestinationClick = (dest) => {
+    const name = isAr ? dest.nameAr : dest.nameEn;
+    ac.setQuery(name);
+    const url = searchHotelLink({ city: name, checkIn, checkOut, guests });
+    window.open(url, '_blank');
   };
 
   return (
@@ -97,33 +106,69 @@ export default function Hotels() {
 
           <div className="bg-white rounded-2xl shadow-xl p-5 sm:p-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-2" ref={acRef}>
                 <label className="text-xs font-medium text-slate-500 mb-1 block">{t('cityOrHotel')}</label>
                 <div className="relative">
                   <MapPin className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                  <input type="text" defaultValue={isAr ? 'دبي، الإمارات' : 'Dubai, UAE'} className="input-field pr-10 text-sm" />
+                  <input
+                    type="text"
+                    value={ac.query}
+                    onChange={e => ac.search(e.target.value)}
+                    onFocus={() => ac.results.length > 0 && ac.setOpen(true)}
+                    placeholder={isAr ? 'اكتب اسم المدينة أو الفندق...' : 'Type city or hotel name...'}
+                    className="input-field pr-10 text-sm"
+                  />
+                  {ac.loading && (
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2">
+                      <div className="w-4 h-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+                    </div>
+                  )}
+                  {ac.open && (
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 max-h-72 overflow-y-auto">
+                      {ac.results.map((item, i) => (
+                        <button
+                          key={`${item.type}-${item.id}-${i}`}
+                          onClick={() => { ac.setQuery(item.fullName || item.name); ac.setOpen(false); }}
+                          className="w-full text-right px-4 py-3 hover:bg-emerald-50 flex items-center gap-3 transition-colors border-b border-slate-50 last:border-0"
+                        >
+                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.type === 'city' ? 'bg-blue-50' : 'bg-emerald-50'}`}>
+                            {item.type === 'city' ? <MapPin className="w-4 h-4 text-blue-500" /> : <Building className="w-4 h-4 text-emerald-500" />}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm font-medium text-slate-900 truncate">{item.name}</div>
+                            <div className="text-xs text-slate-500 truncate">{item.type === 'city' ? item.country : item.city}</div>
+                          </div>
+                          <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0 ${item.type === 'city' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                            {item.type === 'city' ? (isAr ? 'مدينة' : 'City') : (isAr ? 'فندق' : 'Hotel')}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-500 mb-1 block">{t('checkIn')}</label>
-                <input type="date" className="input-field text-sm" />
+                <input type="date" value={checkIn} onChange={e => setCheckIn(e.target.value)} className="input-field text-sm" />
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-500 mb-1 block">{t('checkOut')}</label>
-                <input type="date" className="input-field text-sm" />
+                <input type="date" value={checkOut} onChange={e => setCheckOut(e.target.value)} className="input-field text-sm" />
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-500 mb-1 block">{t('roomsGuests')}</label>
-                <select className="input-field text-sm appearance-none">
-                  <option>{isAr ? '1 غرفة، 2 ضيوف' : '1 Room, 2 Guests'}</option>
-                  <option>{isAr ? '1 غرفة، 1 ضيف' : '1 Room, 1 Guest'}</option>
-                  <option>{isAr ? '2 غرفة، 4 ضيوف' : '2 Rooms, 4 Guests'}</option>
-                  <option>{isAr ? '3 غرف، 6 ضيوف' : '3 Rooms, 6 Guests'}</option>
+                <select value={guests} onChange={e => setGuests(Number(e.target.value))} className="input-field text-sm appearance-none">
+                  <option value={1}>{isAr ? '1 ضيف' : '1 Guest'}</option>
+                  <option value={2}>{isAr ? '2 ضيوف' : '2 Guests'}</option>
+                  <option value={3}>{isAr ? '3 ضيوف' : '3 Guests'}</option>
+                  <option value={4}>{isAr ? '4 ضيوف' : '4 Guests'}</option>
+                  <option value={5}>{isAr ? '5 ضيوف' : '5 Guests'}</option>
+                  <option value={6}>{isAr ? '6 ضيوف' : '6 Guests'}</option>
                 </select>
               </div>
             </div>
             <div className="flex justify-end mt-4">
-              <button onClick={() => setSearched(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-8 rounded-xl flex items-center gap-2 transition-all">
+              <button onClick={handleSearch} className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-8 rounded-xl flex items-center gap-2 transition-all">
                 <Search className="w-4 h-4" />
                 {t('searchHotels')}
               </button>
@@ -132,103 +177,45 @@ export default function Hotels() {
         </div>
       </div>
 
-      {searched && (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold text-slate-900">
-              {mockHotels.length} {t('hotelsAvailable')} {isAr ? 'في دبي' : 'in Dubai'}
-            </h2>
-            <div className="flex items-center gap-2 bg-white rounded-xl border border-slate-200 px-3 py-2">
-              <SortAsc className="w-4 h-4 text-slate-400" />
-              <select value={sortBy} onChange={e => setSortBy(e.target.value)} className="border-none bg-transparent text-sm font-medium text-slate-700 focus:ring-0 p-0">
-                <option value="recommended">{t('bestRated')}</option>
-                <option value="price-low">{t('lowestPrice')}</option>
-                <option value="price-high">{t('highestPrice')}</option>
-                <option value="stars">{t('stars')}</option>
-              </select>
-            </div>
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12">
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <Globe className="w-5 h-5 text-emerald-600" />
+            <h2 className="text-xl font-bold text-slate-900">{isAr ? 'وجهات مشهورة' : 'Popular Destinations'}</h2>
           </div>
+          <p className="text-slate-500 text-sm">{isAr ? 'اختر وجهتك وشوف الفنادق بأسعار لحظية' : 'Choose a destination and see hotels with live prices'}</p>
+        </div>
 
-          <div className="space-y-5">
-            {mockHotels.map(hotel => (
-              <div key={hotel.id} className="bg-white rounded-2xl border border-slate-100 overflow-hidden card-hover">
-                <div className="flex flex-col sm:flex-row">
-                  <div className="relative sm:w-72 h-56 sm:h-auto">
-                    <img src={hotel.image} alt={isAr ? hotel.nameAr : hotel.name} className="w-full h-full object-cover" />
-                    <button
-                      onClick={() => toggleLike(hotel.id)}
-                      className="absolute top-3 left-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center hover:bg-white transition-all"
-                    >
-                      <Heart className={`w-5 h-5 ${liked.has(hotel.id) ? 'fill-red-500 text-red-500' : 'text-slate-400'}`} />
-                    </button>
-                    <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-md rounded-lg px-2 py-1 flex items-center gap-1">
-                      {'★'.repeat(hotel.stars).split('').map((_, i) => (
-                        <Star key={i} className="w-3 h-3 text-amber-500 fill-amber-500" />
-                      )).slice(0, 5)}
-                    </div>
-                  </div>
-                  <div className="flex-1 p-5 flex flex-col">
-                    <div className="flex-1">
-                      <div className="flex items-start justify-between mb-2">
-                        <div>
-                          <h3 className="text-lg font-bold text-slate-900">{isAr ? hotel.nameAr : hotel.name}</h3>
-                          <p className="text-sm text-slate-500 flex items-center gap-1">
-                            <MapPin className="w-3 h-3" /> {isAr ? hotel.location : hotel.locationEn}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-1 bg-brand-50 rounded-lg px-2 py-1">
-                          <Star className="w-4 h-4 text-brand-600 fill-brand-600" />
-                          <span className="font-bold text-brand-700">{hotel.rating}</span>
-                        </div>
-                      </div>
-                      <p className="text-sm text-slate-500 mb-3">{isAr ? hotel.roomType : hotel.roomTypeEn}</p>
-                      <div className="flex flex-wrap gap-2 mb-4">
-                        {hotel.amenities.slice(0, 5).map(a => {
-                          const am = amenityIcons[a];
-                          if (!am) return null;
-                          return (
-                            <span key={a} className="flex items-center gap-1 text-xs bg-slate-50 text-slate-600 px-2 py-1 rounded-md">
-                              <am.icon className="w-3 h-3" />
-                              {am.label}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-                    <div className="flex items-end justify-between pt-3 border-t border-slate-100">
-                      <div>
-                        <span className="text-xs text-slate-400">({hotel.reviews.toLocaleString()} {t('reviews')})</span>
-                      </div>
-                      <div className="text-left">
-                        <span className="text-xs text-slate-400 line-through">{hotel.originalPrice.toLocaleString()} {t('egp')}</span>
-                        <div className="text-2xl font-black text-emerald-700">{hotel.price.toLocaleString()} <span className="text-sm font-normal text-slate-500">{t('egp')} {t('perNight')}</span></div>
-                        <button
-                          onClick={() => setBooking({ ...hotel, displayPrice: hotel.price })}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-6 rounded-xl text-sm transition-all mt-2"
-                        >
-                          {t('bookNow')}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          {popularDestinations.map((dest, i) => (
+            <button
+              key={i}
+              onClick={() => handleDestinationClick(dest)}
+              className="group relative rounded-2xl overflow-hidden h-48 sm:h-56 text-right"
+            >
+              <img src={dest.img} alt={isAr ? dest.nameAr : dest.nameEn} className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+              <div className="absolute bottom-0 right-0 left-0 p-4">
+                <h3 className="text-white font-bold text-lg">{isAr ? dest.nameAr : dest.nameEn}</h3>
+                <p className="text-white/80 text-xs">{isAr ? dest.country : dest.countryEn}</p>
               </div>
-            ))}
-          </div>
+              <div className="absolute top-3 left-3 w-8 h-8 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <ArrowUpRight className="w-4 h-4 text-white" />
+              </div>
+            </button>
+          ))}
         </div>
-      )}
 
-      {!searched && (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 text-center">
-          <Building className="w-16 h-16 text-slate-200 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-slate-400 mb-2">{t('findIdealHotel')}</h3>
-          <p className="text-slate-400 text-sm">{t('enterDestDate')}</p>
+        <div className="mt-10 bg-emerald-50 rounded-2xl p-6 text-center">
+          <Star className="w-8 h-8 text-emerald-600 mx-auto mb-3" />
+          <h3 className="font-bold text-slate-900 mb-2">{isAr ? 'أسعار حقيقية ومحدّثة' : 'Real & Updated Prices'}</h3>
+          <p className="text-slate-600 text-sm max-w-lg mx-auto">
+            {isAr
+              ? 'بنجيبلك أسعار الفنادق لحظياً من أكبر مواقع الحجز في العالم. اكتب اسم المدينة أو الفندق واضغط بحث عشان تشوف الأسعار الحقيقية.'
+              : 'We fetch live hotel prices from the world\'s largest booking platforms. Type your destination and click search to see real prices.'}
+          </p>
         </div>
-      )}
-
-      {booking && (
-        <BookingModal item={booking} type="hotel" onClose={() => setBooking(null)} />
-      )}
+      </div>
     </div>
   );
 }
