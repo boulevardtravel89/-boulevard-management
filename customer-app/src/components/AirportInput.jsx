@@ -3,16 +3,22 @@ import { MapPin } from 'lucide-react';
 import airports from '../data/airports';
 import { useLang } from '../contexts/LanguageContext';
 
+function displayName(airport, isAr) {
+  if (!airport) return '';
+  return `${isAr ? airport.city : airport.cityEn} (${airport.code})`;
+}
+
+// value is the selected airport object (or null); onChange gets the airport, or null while the text matches none.
 export default function AirportInput({ label, placeholder, value, onChange, className = '' }) {
-  const [query, setQuery] = useState(value || '');
+  const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState([]);
   const ref = useRef();
   const { isAr } = useLang();
 
   useEffect(() => {
-    if (value !== undefined && value !== query) setQuery(value);
-  }, [value]);
+    if (value) setQuery(displayName(value, isAr));
+  }, [value, isAr]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -24,15 +30,16 @@ export default function AirportInput({ label, placeholder, value, onChange, clas
 
   function search(q) {
     setQuery(q);
-    if (!q || q.length < 1) { setResults([]); setOpen(false); return; }
-    const lower = q.toLowerCase();
+    const lower = q.trim().toLowerCase();
+    if (value) onChange?.(null);
+    if (!lower) { setResults([]); setOpen(false); return; }
     const matched = airports.filter(a =>
       a.code.toLowerCase().includes(lower) ||
-      a.city.includes(q) ||
+      a.city.includes(lower) ||
       a.cityEn.toLowerCase().includes(lower) ||
-      a.country.includes(q) ||
+      a.country.includes(lower) ||
       a.countryEn.toLowerCase().includes(lower) ||
-      a.name.includes(q) ||
+      a.name.includes(lower) ||
       a.nameEn.toLowerCase().includes(lower)
     ).slice(0, 8);
     setResults(matched);
@@ -40,12 +47,20 @@ export default function AirportInput({ label, placeholder, value, onChange, clas
   }
 
   function select(airport) {
-    const display = isAr
-      ? `${airport.city} (${airport.code})`
-      : `${airport.cityEn} (${airport.code})`;
-    setQuery(display);
+    setQuery(displayName(airport, isAr));
+    setResults([]);
     setOpen(false);
     onChange?.(airport);
+  }
+
+  // A full city name or code typed without tapping the list still counts as a choice
+  function handleBlur(e) {
+    if (value || ref.current?.contains(e.relatedTarget)) return;
+    const typed = query.trim().toLowerCase();
+    const match = typed && results.find(a =>
+      [a.code, a.city, a.cityEn].some(name => name.toLowerCase() === typed)
+    );
+    if (match) select(match);
   }
 
   return (
@@ -57,6 +72,7 @@ export default function AirportInput({ label, placeholder, value, onChange, clas
           value={query}
           onChange={e => search(e.target.value)}
           onFocus={() => { if (results.length) setOpen(true); }}
+          onBlur={handleBlur}
           placeholder={placeholder}
           className="input-field text-sm w-full"
           autoComplete="off"
@@ -67,6 +83,8 @@ export default function AirportInput({ label, placeholder, value, onChange, clas
           {results.map(a => (
             <button
               key={a.code + a.nameEn}
+              type="button"
+              onMouseDown={e => e.preventDefault()}
               onClick={() => select(a)}
               className="w-full flex items-center gap-3 px-4 py-3 hover:bg-blue-50 transition-colors text-right"
             >

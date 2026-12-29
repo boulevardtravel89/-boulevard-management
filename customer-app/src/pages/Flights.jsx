@@ -1,66 +1,53 @@
-import { useState, useRef, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  Plane, Search, ArrowLeftRight, Users, ChevronDown, Minus, Plus,
-  Clock, TrendingDown, ExternalLink, Shield, Award, Headphones
+  Plane, Search, ArrowLeftRight,
+  TrendingDown, Shield, Award, Headphones
 } from 'lucide-react';
 import { airlines } from '../data/destinations';
 import { useLang } from '../contexts/LanguageContext';
 import AirportInput from '../components/AirportInput';
 import AirlineLogo from '../components/AirlineLogo';
-import { searchFlightLink, isConfigured } from '../utils/affiliate';
+import PassengerSelect from '../components/PassengerSelect';
+import { searchFlightLink } from '../utils/affiliate';
+import { findAirport, flightSearchError, openResults, readFlightSearch, todayISO } from '../utils/flightSearch';
 
 export default function Flights() {
-  const [tripType, setTripType] = useState('roundtrip');
-  const [fromAirport, setFromAirport] = useState(null);
-  const [toAirport, setToAirport] = useState(null);
-  const [departDate, setDepartDate] = useState('');
+  const [params] = useSearchParams();
+  // Search carried over from the home page, if any
+  const [initial] = useState(() => readFlightSearch(params));
+  const [tripType, setTripType] = useState(initial.date ? 'oneway' : 'roundtrip');
+  const [fromAirport, setFromAirport] = useState(initial.from || findAirport('CAI'));
+  const [toAirport, setToAirport] = useState(initial.to || findAirport('DXB'));
+  const [departDate, setDepartDate] = useState(initial.date);
   const [returnDate, setReturnDate] = useState('');
-  const [adults, setAdults] = useState(1);
-  const [children, setChildren] = useState(0);
-  const [infants, setInfants] = useState(0);
+  const [passengers, setPassengers] = useState(initial.passengers);
   const [cabinClass, setCabinClass] = useState('economy');
   const [stops, setStops] = useState('any');
-  const [searching, setSearching] = useState(false);
-  const [passOpen, setPassOpen] = useState(false);
-  const passRef = useRef(null);
+  const [error, setError] = useState('');
   const { t, isAr } = useLang();
 
-  useEffect(() => {
-    function handleClick(e) {
-      if (passRef.current && !passRef.current.contains(e.target)) setPassOpen(false);
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
+  useEffect(() => setError(''), [tripType, fromAirport, toAirport, departDate, returnDate]);
 
   function handleSearch() {
-    if (!fromAirport || !toAirport) {
-      alert(isAr ? 'اختر مدينة المغادرة والوصول' : 'Select departure and arrival cities');
-      return;
-    }
-    if (!departDate) {
-      alert(isAr ? 'اختر تاريخ المغادرة' : 'Select departure date');
-      return;
-    }
+    const needsReturn = tripType === 'roundtrip';
+    const problem = flightSearchError({ from: fromAirport, to: toAirport, date: departDate, returnDate, needsReturn }, isAr);
+    setError(problem);
+    if (problem) return;
 
-    setSearching(true);
-
-    const url = searchFlightLink({
+    openResults(searchFlightLink({
       from: fromAirport.code,
       to: toAirport.code,
       date: departDate,
-      returnDate: tripType === 'roundtrip' ? returnDate : '',
-      adults,
-      children,
-      infants,
+      returnDate: needsReturn ? returnDate : '',
+      ...passengers,
       cabinClass,
-      stops,
-    });
+    }));
+  }
 
-    setTimeout(() => {
-      window.open(url, '_blank');
-      setSearching(false);
-    }, 1500);
+  function swapAirports() {
+    setFromAirport(toAirport);
+    setToAirport(fromAirport);
   }
 
   const tripTypes = [
@@ -118,10 +105,10 @@ export default function Flights() {
                 <AirportInput
                   label={t('from')}
                   placeholder={isAr ? 'اكتب اسم المدينة أو المطار...' : 'Type city or airport...'}
-                  value={isAr ? 'القاهرة (CAI)' : 'Cairo (CAI)'}
+                  value={fromAirport}
                   onChange={setFromAirport}
                 />
-                <button className="absolute left-0 top-1/2 -translate-x-1/2 translate-y-1 w-8 h-8 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center hover:bg-slate-50 z-10">
+                <button type="button" onClick={swapAirports} disabled={!fromAirport || !toAirport} aria-label={isAr ? 'تبديل المدينتين' : 'Swap cities'} className="absolute left-0 top-1/2 -translate-x-1/2 translate-y-1 w-8 h-8 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center hover:bg-slate-50 z-10">
                   <ArrowLeftRight className="w-4 h-4 text-slate-400" />
                 </button>
               </div>
@@ -129,70 +116,24 @@ export default function Flights() {
                 <AirportInput
                   label={t('to')}
                   placeholder={isAr ? 'اكتب اسم المدينة أو المطار...' : 'Type city or airport...'}
-                  value={isAr ? 'دبي (DXB)' : 'Dubai (DXB)'}
+                  value={toAirport}
                   onChange={setToAirport}
                 />
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-500 mb-1 block">{t('departure')}</label>
-                <input type="date" className="input-field text-sm" value={departDate} onChange={e => setDepartDate(e.target.value)} />
+                <input type="date" min={todayISO()} className="input-field text-sm" value={departDate} onChange={e => setDepartDate(e.target.value)} />
               </div>
               {tripType === 'roundtrip' && (
                 <div>
                   <label className="text-xs font-medium text-slate-500 mb-1 block">{t('returnDate')}</label>
-                  <input type="date" className="input-field text-sm" value={returnDate} onChange={e => setReturnDate(e.target.value)} />
+                  <input type="date" min={departDate || todayISO()} className="input-field text-sm" value={returnDate} onChange={e => setReturnDate(e.target.value)} />
                 </div>
               )}
             </div>
 
             <div className="flex flex-wrap items-center gap-3 mt-4">
-              {/* Passenger Selector */}
-              <div className="relative" ref={passRef}>
-                <button
-                  type="button"
-                  onClick={() => setPassOpen(!passOpen)}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 hover:border-blue-300 bg-white text-sm font-medium text-slate-700 transition-all"
-                >
-                  <Users className="w-4 h-4 text-blue-600" />
-                  <span>{adults + children + infants} {isAr ? 'مسافر' : 'Passenger'}{(adults + children + infants) > 1 && !isAr ? 's' : ''}</span>
-                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${passOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {passOpen && (
-                  <div className="absolute top-full mt-2 bg-white rounded-2xl shadow-2xl border border-slate-100 p-5 z-50 w-72" style={isAr ? { right: 0 } : { left: 0 }}>
-                    {[
-                      { label: isAr ? 'بالغين' : 'Adults', sub: isAr ? '+12 سنة' : '12+ years', value: adults, set: setAdults, min: 1, max: 9 },
-                      { label: isAr ? 'أطفال' : 'Children', sub: isAr ? '2-12 سنة' : '2-12 years', value: children, set: setChildren, min: 0, max: 6 },
-                      { label: isAr ? 'رضّع' : 'Infants', sub: isAr ? 'أقل من سنتين' : 'Under 2', value: infants, set: setInfants, min: 0, max: 4 },
-                    ].map((p, i) => (
-                      <div key={i} className={`flex items-center justify-between ${i > 0 ? 'mt-4 pt-4 border-t border-slate-100' : ''}`}>
-                        <div>
-                          <p className="font-semibold text-slate-800 text-sm">{p.label}</p>
-                          <p className="text-xs text-slate-400">{p.sub}</p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() => p.value > p.min && p.set(p.value - 1)}
-                            className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
-                              p.value > p.min ? 'bg-slate-100 hover:bg-slate-200 text-slate-600' : 'bg-slate-50 text-slate-300 cursor-not-allowed'
-                            }`}
-                          >
-                            <Minus className="w-4 h-4" />
-                          </button>
-                          <span className="w-6 text-center font-bold text-slate-800">{p.value}</span>
-                          <button
-                            type="button"
-                            onClick={() => p.value < p.max && p.set(p.value + 1)}
-                            className="w-9 h-9 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center transition-all"
-                          >
-                            <Plus className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <PassengerSelect value={passengers} onChange={setPassengers} />
 
               {/* Cabin Class */}
               <select value={cabinClass} onChange={e => setCabinClass(e.target.value)} className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 focus:ring-2 focus:ring-blue-100 focus:border-blue-300">
@@ -212,22 +153,13 @@ export default function Flights() {
               {/* Search Button */}
               <button
                 onClick={handleSearch}
-                disabled={searching}
-                className={`btn-primary ${isAr ? 'mr-auto' : 'ml-auto'} flex items-center gap-2 ${searching ? 'opacity-70' : ''}`}
+                className={`btn-primary ${isAr ? 'mr-auto' : 'ml-auto'} flex items-center gap-2`}
               >
-                {searching ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    {isAr ? 'جاري البحث...' : 'Searching...'}
-                  </>
-                ) : (
-                  <>
-                    <Search className="w-4 h-4" />
-                    {t('searchFlights')}
-                  </>
-                )}
+                <Search className="w-4 h-4" />
+                {t('searchFlights')}
               </button>
             </div>
+            {error && <p role="alert" className="mt-3 text-sm font-medium text-red-600">{error}</p>}
           </div>
         </div>
       </div>

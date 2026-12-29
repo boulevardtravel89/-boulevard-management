@@ -6,13 +6,16 @@ function formatDate(dateStr) {
   return parts[2] + parts[1]; // DDMM format for Aviasales
 }
 
-export function searchFlightLink({ from, to, date, returnDate, adults = 1, children = 0, infants = 0, cabinClass = 'economy', stops = 'any' }) {
+const CABIN_CODES = { business: 'c', first: 'f' }; // economy has no letter
+
+export function searchFlightLink({ from, to, date, returnDate, adults = 1, children = 0, infants = 0, cabinClass = 'economy' }) {
   const departDate = formatDate(date);
   const retDate = formatDate(returnDate);
-  const totalPassengers = adults + children + infants;
+  // Cabin letter, then one digit each for adults, children and infants
+  const travellers = `${CABIN_CODES[cabinClass] || ''}${adults}${children}${infants}`;
   const route = retDate
-    ? `${from}${departDate}${to}${retDate}${totalPassengers}`
-    : `${from}${departDate}${to}${totalPassengers}`;
+    ? `${from}${departDate}${to}${retDate}${travellers}`
+    : `${from}${departDate}${to}${travellers}`;
   return `https://www.aviasales.com/search/${route}?marker=${PARTNER_ID}`;
 }
 
