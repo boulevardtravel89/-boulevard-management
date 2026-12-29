@@ -1,4 +1,6 @@
-const PARTNER_ID = '627296';
+// Travelpayouts partner ID (marker) from the owner's dashboard. The Drive script in index.html uses
+// a separate per-project number, so it is not expected to match this one.
+const PARTNER_ID = '831936';
 
 function formatDate(dateStr) {
   if (!dateStr) return '';
