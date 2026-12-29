@@ -48,24 +48,6 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a href="https://wa.me/201036889092" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-slate-400 hover:text-green-400 transition-colors">
-                  <MessageCircle className="w-4 h-4 text-green-400" />
-                  <span>WhatsApp</span>
-                </a>
-              </li>
-              <li>
-                <a href="https://www.instagram.com/boulevard_travel00" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-slate-400 hover:text-pink-400 transition-colors">
-                  <Instagram className="w-4 h-4 text-pink-400" />
-                  <span>Instagram</span>
-                </a>
-              </li>
-              <li>
-                <a href="https://www.facebook.com/share/1CN5vdNchv/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-slate-400 hover:text-blue-400 transition-colors">
-                  <Facebook className="w-4 h-4 text-blue-400" />
-                  <span>Facebook</span>
-                </a>
-              </li>
-              <li>
                 <a href="mailto:info@boulevardtravels.com" className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors">
                   <Mail className="w-4 h-4 text-brand-400" />
                   <span>info@boulevardtravels.com</span>
@@ -76,6 +58,17 @@ export default function Footer() {
                 <span>Egypt</span>
               </li>
             </ul>
+            <div className="flex gap-3 mt-5">
+              <a href="https://wa.me/201036889092" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-lg bg-green-600 flex items-center justify-center hover:bg-green-500 transition-colors">
+                <MessageCircle className="w-5 h-5 text-white" />
+              </a>
+              <a href="https://www.instagram.com/boulevard_travel00" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400 flex items-center justify-center hover:opacity-80 transition-opacity">
+                <Instagram className="w-5 h-5 text-white" />
+              </a>
+              <a href="https://www.facebook.com/share/1CN5vdNchv/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center hover:bg-blue-500 transition-colors">
+                <Facebook className="w-5 h-5 text-white" />
+              </a>
+            </div>
           </div>
         </div>
 
