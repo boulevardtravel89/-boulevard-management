@@ -54,7 +54,7 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a href="https://instagram.com/boulevardtravels" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-slate-400 hover:text-pink-400 transition-colors">
+                <a href="https://www.instagram.com/boulevard_travel00" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-slate-400 hover:text-pink-400 transition-colors">
                   <Instagram className="w-4 h-4 text-pink-400" />
                   <span>Instagram</span>
                 </a>
