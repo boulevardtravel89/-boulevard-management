@@ -238,7 +238,7 @@ export default function Home() {
             </Link>
           </div>
 
-          <div className="flex gap-3 mb-8">
+          <div className="flex flex-wrap gap-3 mb-8">
             {categories.map((c, i) => (
               <button key={i} className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium ${c.color}`}>
                 <c.icon className="w-4 h-4" />
