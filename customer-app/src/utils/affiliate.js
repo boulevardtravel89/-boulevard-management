@@ -22,7 +22,7 @@ export function searchFlightLink({ from, to, date, returnDate, adults = 1, child
 }
 
 export function searchHotelLink({ city, checkIn, checkOut, guests = 2 }) {
-  return `https://search.hotellook.com/hotels?destination=${encodeURIComponent(city)}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${guests}&marker=${PARTNER_ID}`;
+  return `https://search.hotellook.com/?destination=${encodeURIComponent(city)}&checkIn=${checkIn}&checkOut=${checkOut}&adults=${guests}&marker=${PARTNER_ID}`;
 }
 
 export function hotelBookingLink(hotelName, city) {

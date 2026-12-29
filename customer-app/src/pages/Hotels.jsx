@@ -3,43 +3,89 @@ import { Building, Search, MapPin, Star, Globe, ArrowUpRight } from 'lucide-reac
 import { useLang } from '../contexts/LanguageContext';
 import { searchHotelLink } from '../utils/affiliate';
 
-function useHotelAutocomplete(lang) {
+const destinations = [
+  { nameAr: 'مكة المكرمة', nameEn: 'Makkah', countryAr: 'السعودية', countryEn: 'Saudi Arabia', search: 'Mecca' },
+  { nameAr: 'المدينة المنورة', nameEn: 'Madinah', countryAr: 'السعودية', countryEn: 'Saudi Arabia', search: 'Medina' },
+  { nameAr: 'الرياض', nameEn: 'Riyadh', countryAr: 'السعودية', countryEn: 'Saudi Arabia' },
+  { nameAr: 'جدة', nameEn: 'Jeddah', countryAr: 'السعودية', countryEn: 'Saudi Arabia' },
+  { nameAr: 'الدمام', nameEn: 'Dammam', countryAr: 'السعودية', countryEn: 'Saudi Arabia' },
+  { nameAr: 'الطائف', nameEn: 'Taif', countryAr: 'السعودية', countryEn: 'Saudi Arabia' },
+  { nameAr: 'دبي', nameEn: 'Dubai', countryAr: 'الإمارات', countryEn: 'UAE' },
+  { nameAr: 'أبوظبي', nameEn: 'Abu Dhabi', countryAr: 'الإمارات', countryEn: 'UAE' },
+  { nameAr: 'الشارقة', nameEn: 'Sharjah', countryAr: 'الإمارات', countryEn: 'UAE' },
+  { nameAr: 'رأس الخيمة', nameEn: 'Ras Al Khaimah', countryAr: 'الإمارات', countryEn: 'UAE' },
+  { nameAr: 'القاهرة', nameEn: 'Cairo', countryAr: 'مصر', countryEn: 'Egypt' },
+  { nameAr: 'الإسكندرية', nameEn: 'Alexandria', countryAr: 'مصر', countryEn: 'Egypt' },
+  { nameAr: 'شرم الشيخ', nameEn: 'Sharm El Sheikh', countryAr: 'مصر', countryEn: 'Egypt' },
+  { nameAr: 'الغردقة', nameEn: 'Hurghada', countryAr: 'مصر', countryEn: 'Egypt' },
+  { nameAr: 'الأقصر', nameEn: 'Luxor', countryAr: 'مصر', countryEn: 'Egypt' },
+  { nameAr: 'أسوان', nameEn: 'Aswan', countryAr: 'مصر', countryEn: 'Egypt' },
+  { nameAr: 'مرسى علم', nameEn: 'Marsa Alam', countryAr: 'مصر', countryEn: 'Egypt' },
+  { nameAr: 'العين السخنة', nameEn: 'Ain Sokhna', countryAr: 'مصر', countryEn: 'Egypt' },
+  { nameAr: 'إسطنبول', nameEn: 'Istanbul', countryAr: 'تركيا', countryEn: 'Turkey' },
+  { nameAr: 'أنطاليا', nameEn: 'Antalya', countryAr: 'تركيا', countryEn: 'Turkey' },
+  { nameAr: 'طرابزون', nameEn: 'Trabzon', countryAr: 'تركيا', countryEn: 'Turkey' },
+  { nameAr: 'بودروم', nameEn: 'Bodrum', countryAr: 'تركيا', countryEn: 'Turkey' },
+  { nameAr: 'أنقرة', nameEn: 'Ankara', countryAr: 'تركيا', countryEn: 'Turkey' },
+  { nameAr: 'بورصة', nameEn: 'Bursa', countryAr: 'تركيا', countryEn: 'Turkey' },
+  { nameAr: 'الدوحة', nameEn: 'Doha', countryAr: 'قطر', countryEn: 'Qatar' },
+  { nameAr: 'المنامة', nameEn: 'Manama', countryAr: 'البحرين', countryEn: 'Bahrain' },
+  { nameAr: 'الكويت', nameEn: 'Kuwait City', countryAr: 'الكويت', countryEn: 'Kuwait' },
+  { nameAr: 'مسقط', nameEn: 'Muscat', countryAr: 'عُمان', countryEn: 'Oman' },
+  { nameAr: 'عمّان', nameEn: 'Amman', countryAr: 'الأردن', countryEn: 'Jordan' },
+  { nameAr: 'بيروت', nameEn: 'Beirut', countryAr: 'لبنان', countryEn: 'Lebanon' },
+  { nameAr: 'الدار البيضاء', nameEn: 'Casablanca', countryAr: 'المغرب', countryEn: 'Morocco' },
+  { nameAr: 'مراكش', nameEn: 'Marrakech', countryAr: 'المغرب', countryEn: 'Morocco' },
+  { nameAr: 'تونس', nameEn: 'Tunis', countryAr: 'تونس', countryEn: 'Tunisia' },
+  { nameAr: 'لندن', nameEn: 'London', countryAr: 'بريطانيا', countryEn: 'United Kingdom' },
+  { nameAr: 'باريس', nameEn: 'Paris', countryAr: 'فرنسا', countryEn: 'France' },
+  { nameAr: 'روما', nameEn: 'Rome', countryAr: 'إيطاليا', countryEn: 'Italy' },
+  { nameAr: 'برشلونة', nameEn: 'Barcelona', countryAr: 'إسبانيا', countryEn: 'Spain' },
+  { nameAr: 'أمستردام', nameEn: 'Amsterdam', countryAr: 'هولندا', countryEn: 'Netherlands' },
+  { nameAr: 'فيينا', nameEn: 'Vienna', countryAr: 'النمسا', countryEn: 'Austria' },
+  { nameAr: 'ميونخ', nameEn: 'Munich', countryAr: 'ألمانيا', countryEn: 'Germany' },
+  { nameAr: 'برلين', nameEn: 'Berlin', countryAr: 'ألمانيا', countryEn: 'Germany' },
+  { nameAr: 'زيورخ', nameEn: 'Zurich', countryAr: 'سويسرا', countryEn: 'Switzerland' },
+  { nameAr: 'جنيف', nameEn: 'Geneva', countryAr: 'سويسرا', countryEn: 'Switzerland' },
+  { nameAr: 'أثينا', nameEn: 'Athens', countryAr: 'اليونان', countryEn: 'Greece' },
+  { nameAr: 'براغ', nameEn: 'Prague', countryAr: 'التشيك', countryEn: 'Czech Republic' },
+  { nameAr: 'بودابست', nameEn: 'Budapest', countryAr: 'المجر', countryEn: 'Hungary' },
+  { nameAr: 'تبليسي', nameEn: 'Tbilisi', countryAr: 'جورجيا', countryEn: 'Georgia' },
+  { nameAr: 'باتومي', nameEn: 'Batumi', countryAr: 'جورجيا', countryEn: 'Georgia' },
+  { nameAr: 'باكو', nameEn: 'Baku', countryAr: 'أذربيجان', countryEn: 'Azerbaijan' },
+  { nameAr: 'كوالالمبور', nameEn: 'Kuala Lumpur', countryAr: 'ماليزيا', countryEn: 'Malaysia' },
+  { nameAr: 'بانكوك', nameEn: 'Bangkok', countryAr: 'تايلاند', countryEn: 'Thailand' },
+  { nameAr: 'بالي', nameEn: 'Bali', countryAr: 'إندونيسيا', countryEn: 'Indonesia' },
+  { nameAr: 'جاكرتا', nameEn: 'Jakarta', countryAr: 'إندونيسيا', countryEn: 'Indonesia' },
+  { nameAr: 'سنغافورة', nameEn: 'Singapore', countryAr: 'سنغافورة', countryEn: 'Singapore' },
+  { nameAr: 'طوكيو', nameEn: 'Tokyo', countryAr: 'اليابان', countryEn: 'Japan' },
+  { nameAr: 'سيول', nameEn: 'Seoul', countryAr: 'كوريا الجنوبية', countryEn: 'South Korea' },
+  { nameAr: 'المالديف', nameEn: 'Maldives', countryAr: 'المالديف', countryEn: 'Maldives' },
+  { nameAr: 'سريلانكا', nameEn: 'Colombo', countryAr: 'سريلانكا', countryEn: 'Sri Lanka' },
+  { nameAr: 'نيويورك', nameEn: 'New York', countryAr: 'أمريكا', countryEn: 'United States' },
+  { nameAr: 'موسكو', nameEn: 'Moscow', countryAr: 'روسيا', countryEn: 'Russia' },
+  { nameAr: 'يريفان', nameEn: 'Yerevan', countryAr: 'أرمينيا', countryEn: 'Armenia' },
+];
+
+function useLocalAutocomplete() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
-  const timer = useRef(null);
 
   const search = useCallback((q) => {
     setQuery(q);
-    if (timer.current) clearTimeout(timer.current);
-    if (!q || q.length < 2) { setResults([]); setOpen(false); return; }
-    setLoading(true);
-    timer.current = setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `https://engine.hotellook.com/api/v2/lookup.json?query=${encodeURIComponent(q)}&lang=${lang}&lookFor=both&limit=10`
-        );
-        const data = await res.json();
-        const items = [];
-        if (data.results?.locations) {
-          data.results.locations.forEach(loc => {
-            items.push({ type: 'city', name: loc.cityName || loc.name, country: loc.countryName, id: loc.id, fullName: loc.fullName || `${loc.cityName || loc.name}, ${loc.countryName}` });
-          });
-        }
-        if (data.results?.hotels) {
-          data.results.hotels.slice(0, 5).forEach(h => {
-            items.push({ type: 'hotel', name: h.label, city: h.locationName, id: h.id, fullName: h.fullName || h.label });
-          });
-        }
-        setResults(items);
-        setOpen(items.length > 0);
-      } catch { setResults([]); setOpen(false); }
-      setLoading(false);
-    }, 300);
-  }, [lang]);
+    if (!q || q.length < 1) { setResults([]); setOpen(false); return; }
+    const lower = q.toLowerCase();
+    const matched = destinations.filter(d =>
+      d.nameAr.includes(q) || d.nameEn.toLowerCase().includes(lower) ||
+      d.countryAr.includes(q) || d.countryEn.toLowerCase().includes(lower) ||
+      (d.search && d.search.toLowerCase().includes(lower))
+    ).slice(0, 8);
+    setResults(matched);
+    setOpen(matched.length > 0);
+  }, []);
 
-  return { query, setQuery, results, loading, open, setOpen, search };
+  return { query, setQuery, results, open, setOpen, search };
 }
 
 const popularDestinations = [
@@ -63,13 +109,13 @@ function getDefaultDates() {
 
 export default function Hotels() {
   const { t, isAr } = useLang();
-  const lang = isAr ? 'ar' : 'en';
-  const ac = useHotelAutocomplete(lang);
+  const ac = useLocalAutocomplete();
   const acRef = useRef(null);
   const defaults = getDefaultDates();
   const [checkIn, setCheckIn] = useState(defaults.checkIn);
   const [checkOut, setCheckOut] = useState(defaults.checkOut);
   const [guests, setGuests] = useState(2);
+  const [selectedEn, setSelectedEn] = useState('');
 
   useEffect(() => {
     const handler = (e) => { if (acRef.current && !acRef.current.contains(e.target)) ac.setOpen(false); };
@@ -77,16 +123,23 @@ export default function Hotels() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  const handleSelect = (item) => {
+    ac.setQuery(isAr ? item.nameAr : item.nameEn);
+    setSelectedEn(item.nameEn);
+    ac.setOpen(false);
+  };
+
   const handleSearch = () => {
     if (!ac.query) return;
-    const url = searchHotelLink({ city: ac.query, checkIn, checkOut, guests });
+    const city = selectedEn || ac.query;
+    const url = searchHotelLink({ city, checkIn, checkOut, guests });
     window.open(url, '_blank');
   };
 
   const handleDestinationClick = (dest) => {
-    const name = isAr ? dest.nameAr : dest.nameEn;
-    ac.setQuery(name);
-    const url = searchHotelLink({ city: name, checkIn, checkOut, guests });
+    ac.setQuery(isAr ? dest.nameAr : dest.nameEn);
+    setSelectedEn(dest.nameEn);
+    const url = searchHotelLink({ city: dest.nameEn, checkIn, checkOut, guests });
     window.open(url, '_blank');
   };
 
@@ -113,7 +166,7 @@ export default function Hotels() {
                   <input
                     type="text"
                     value={ac.query}
-                    onChange={e => ac.search(e.target.value)}
+                    onChange={e => { ac.search(e.target.value); setSelectedEn(''); }}
                     onFocus={() => ac.results.length > 0 && ac.setOpen(true)}
                     placeholder={isAr ? 'اكتب اسم المدينة أو الفندق...' : 'Type city or hotel name...'}
                     className="input-field pr-10 text-sm"
@@ -127,20 +180,17 @@ export default function Hotels() {
                     <div className="absolute top-full left-0 right-0 mt-1 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 max-h-72 overflow-y-auto">
                       {ac.results.map((item, i) => (
                         <button
-                          key={`${item.type}-${item.id}-${i}`}
-                          onClick={() => { ac.setQuery(item.fullName || item.name); ac.setOpen(false); }}
+                          key={i}
+                          onClick={() => handleSelect(item)}
                           className="w-full text-right px-4 py-3 hover:bg-emerald-50 flex items-center gap-3 transition-colors border-b border-slate-50 last:border-0"
                         >
-                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.type === 'city' ? 'bg-blue-50' : 'bg-emerald-50'}`}>
-                            {item.type === 'city' ? <MapPin className="w-4 h-4 text-blue-500" /> : <Building className="w-4 h-4 text-emerald-500" />}
+                          <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-blue-50">
+                            <MapPin className="w-4 h-4 text-blue-500" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-sm font-medium text-slate-900 truncate">{item.name}</div>
-                            <div className="text-xs text-slate-500 truncate">{item.type === 'city' ? item.country : item.city}</div>
+                            <div className="text-sm font-medium text-slate-900 truncate">{isAr ? item.nameAr : item.nameEn}</div>
+                            <div className="text-xs text-slate-500 truncate">{isAr ? item.countryAr : item.countryEn}</div>
                           </div>
-                          <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0 ${item.type === 'city' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                            {item.type === 'city' ? (isAr ? 'مدينة' : 'City') : (isAr ? 'فندق' : 'Hotel')}
-                          </span>
                         </button>
                       ))}
                     </div>
