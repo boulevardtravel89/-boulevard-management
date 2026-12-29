@@ -41,34 +41,41 @@ export default function Footer() {
           <div>
             <h4 className="font-bold mb-4 text-white">{t('contactUs')}</h4>
             <ul className="space-y-3 text-sm">
-              <li className="flex items-center gap-2 text-slate-400">
-                <Phone className="w-4 h-4 text-brand-400" />
-                <span dir="ltr">+20 103 688 9092</span>
+              <li>
+                <a href="tel:+201036889092" className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors">
+                  <Phone className="w-4 h-4 text-brand-400" />
+                  <span dir="ltr">+20 103 688 9092</span>
+                </a>
               </li>
-              <li className="flex items-center gap-2 text-slate-400">
-                <MessageCircle className="w-4 h-4 text-green-400" />
-                <span>{t('whatsappAvailable')}</span>
+              <li>
+                <a href="https://wa.me/201036889092" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-slate-400 hover:text-green-400 transition-colors">
+                  <MessageCircle className="w-4 h-4 text-green-400" />
+                  <span>WhatsApp</span>
+                </a>
               </li>
-              <li className="flex items-center gap-2 text-slate-400">
-                <Mail className="w-4 h-4 text-brand-400" />
-                <span>info@boulevardtravels.com</span>
+              <li>
+                <a href="https://instagram.com/boulevardtravels" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-slate-400 hover:text-pink-400 transition-colors">
+                  <Instagram className="w-4 h-4 text-pink-400" />
+                  <span>Instagram</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://facebook.com/boulevardtravels" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-slate-400 hover:text-blue-400 transition-colors">
+                  <Facebook className="w-4 h-4 text-blue-400" />
+                  <span>Facebook</span>
+                </a>
+              </li>
+              <li>
+                <a href="mailto:info@boulevardtravels.com" className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors">
+                  <Mail className="w-4 h-4 text-brand-400" />
+                  <span>info@boulevardtravels.com</span>
+                </a>
               </li>
               <li className="flex items-center gap-2 text-slate-400">
                 <MapPin className="w-4 h-4 text-brand-400" />
                 <span>Egypt</span>
               </li>
             </ul>
-            <div className="flex gap-3 mt-4">
-              <a href="#" className="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center hover:bg-brand-700 transition-colors">
-                <Facebook className="w-4 h-4" />
-              </a>
-              <a href="#" className="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center hover:bg-pink-600 transition-colors">
-                <Instagram className="w-4 h-4" />
-              </a>
-              <a href="https://wa.me/201036889092" target="_blank" rel="noopener noreferrer" className="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center hover:bg-green-600 transition-colors">
-                <MessageCircle className="w-4 h-4" />
-              </a>
-            </div>
           </div>
         </div>
 
