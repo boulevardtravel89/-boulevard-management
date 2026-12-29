@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       devOptions: { enabled: false },
       selfDestroying: false,
-      includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png'],
+      includeAssets: ['icon-192.png', 'icon-512.png'],
       manifest: {
         name: 'Boulevard Travels - بوليڤارد ترافلز',
         short_name: 'Boulevard',

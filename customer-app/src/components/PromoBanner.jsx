@@ -63,13 +63,13 @@ export default function PromoBanner() {
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
         <Link
           to={promo.link}
-          className="flex-1 flex items-center justify-center gap-3 text-white group"
+          className="flex-1 min-w-0 flex items-center justify-center gap-3 text-white group"
         >
-          <span className="bg-white/20 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide">
+          <span className="bg-white/20 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide whitespace-nowrap shrink-0">
             {lang === 'ar' ? promo.badge.ar : promo.badge.en}
           </span>
           <promo.icon className="w-4 h-4 shrink-0" />
-          <span className="text-sm font-medium truncate">
+          <span className="text-sm font-medium truncate min-w-0">
             {lang === 'ar' ? promo.textAr : promo.textEn}
           </span>
           <ChevronLeft className={`w-4 h-4 shrink-0 group-hover:translate-x-[-2px] transition-transform ${lang === 'en' ? 'rotate-180' : ''}`} />

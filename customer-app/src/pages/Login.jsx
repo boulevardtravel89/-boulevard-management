@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, User, Building2, CheckCircle } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import { useAuth } from '../contexts/AuthContext';
+import Logo from '../components/Logo';
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -68,9 +69,7 @@ export default function Login() {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-32">
       <div className="max-w-md w-full animate-fade-in">
         <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl gradient-brand flex items-center justify-center mx-auto mb-4">
-            <span className="text-white font-black text-2xl tracking-tighter">BT</span>
-          </div>
+          <Logo className="h-24 mx-auto mb-4" />
           <h1 className="text-3xl font-black text-slate-900 mb-2">{t('welcomeBack')}</h1>
           <p className="text-slate-500">{t('loginToContinue')}</p>
         </div>

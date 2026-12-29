@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { X, Plane, User, Mail, Phone, CreditCard, CheckCircle2, Download, Building, Globe, MessageCircle } from 'lucide-react';
+import { X, Plane, User, Mail, Phone, CreditCard, CheckCircle2, Download, Building, MessageCircle } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
 import AirlineLogo from './AirlineLogo';
+import Logo from './Logo';
 import { saveBooking } from '../utils/bookings';
 import { sendBookingNotification } from '../utils/notifications';
 
@@ -98,15 +99,7 @@ export default function BookingModal({ item, type = 'flight', onClose }) {
         <div className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
           {/* Boulevard Logo */}
           <div className="bg-gradient-to-l from-blue-800 to-blue-600 rounded-t-2xl px-5 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center">
-                <Globe className="w-5 h-5 text-blue-700" />
-              </div>
-              <div>
-                <p className="text-white font-black text-lg tracking-wide leading-none">BOULEVARD</p>
-                <p className="text-blue-200 text-[10px] font-semibold tracking-[3px]">TRAVELS</p>
-              </div>
-            </div>
+            <Logo light className="h-14" />
             <button onClick={onClose} className="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center">
               <X className="w-5 h-5 text-white" />
             </button>
@@ -185,15 +178,7 @@ export default function BookingModal({ item, type = 'flight', onClose }) {
       <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         {/* Boulevard Logo Header */}
         <div className="bg-gradient-to-l from-blue-800 to-blue-600 rounded-t-2xl px-5 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center">
-              <Globe className="w-5 h-5 text-blue-700" />
-            </div>
-            <div>
-              <p className="text-white font-black text-lg tracking-wide leading-none">BOULEVARD</p>
-              <p className="text-blue-200 text-[10px] font-semibold tracking-[3px]">TRAVELS</p>
-            </div>
-          </div>
+          <Logo light className="h-14" />
           <button onClick={onClose} className="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center">
             <X className="w-5 h-5 text-white" />
           </button>

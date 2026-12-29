@@ -206,10 +206,10 @@ export default function Flights() {
           {isAr ? 'شركات الطيران المتاحة' : 'Available Airlines'}
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-          {airlines.slice(0, 5).map(a => (
+          {airlines.map(a => (
             <div key={a.code} className="bg-white rounded-xl p-4 flex flex-col items-center border border-slate-100 hover:shadow-md transition-shadow">
-              <AirlineLogo code={a.code} size="lg" />
-              <p className="text-sm font-medium text-slate-700 mt-2">{a.name}</p>
+              <AirlineLogo code={a.code} name={isAr ? a.name : a.nameEn} size="lg" />
+              <p className="text-sm font-medium text-slate-700 mt-2 text-center">{isAr ? a.name : a.nameEn}</p>
             </div>
           ))}
         </div>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Phone, Mail, MapPin, Facebook, Instagram, MessageCircle } from 'lucide-react';
 import { useLang } from '../contexts/LanguageContext';
+import Logo from './Logo';
 
 export default function Footer() {
   const { t } = useLang();
@@ -10,15 +11,7 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-10 h-10 rounded-xl gradient-brand flex items-center justify-center">
-                <span className="text-white font-black text-lg tracking-tighter">BT</span>
-              </div>
-              <div>
-                <h3 className="text-lg font-bold">Boulevard</h3>
-                <p className="text-[10px] text-blue-300 -mt-1">TRAVELS</p>
-              </div>
-            </div>
+            <Logo light className="h-20 mb-4" />
             <p className="text-slate-400 text-sm leading-relaxed">
               {t('footerDesc')}
             </p>
