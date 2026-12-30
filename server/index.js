@@ -182,8 +182,56 @@ app.get('/api/db-retry', async (req, res) => {
   res.json({ status: 'failed', error: lastDbError });
 });
 
+app.get('/api/reset', (req, res) => {
+  res.setHeader('Clear-Site-Data', '"cache", "storage"');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(`<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إصلاح السيستم</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.card{background:#1e293b;border-radius:16px;padding:40px;max-width:400px;width:100%;text-align:center;box-shadow:0 25px 50px rgba(0,0,0,.3)}
+h1{font-size:24px;margin-bottom:16px;color:#38bdf8}
+p{font-size:16px;line-height:1.6;margin-bottom:12px;color:#94a3b8}
+.spinner{width:40px;height:40px;border:4px solid #334155;border-top-color:#38bdf8;border-radius:50%;animation:spin 1s linear infinite;margin:20px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ok{color:#4ade80;font-size:20px;font-weight:bold}
+.err{color:#f87171}
+</style></head>
+<body><div class="card">
+<h1>إصلاح السيستم</h1>
+<div class="spinner" id="sp"></div>
+<p id="msg">جاري مسح الكاش وإصلاح المشاكل...</p>
+<script>
+(async()=>{
+  const m=document.getElementById('msg'), sp=document.getElementById('sp');
+  let steps=0;
+  try{
+    if('serviceWorker' in navigator){
+      const regs=await navigator.serviceWorker.getRegistrations();
+      for(const r of regs){await r.unregister();}
+      steps++;
+      m.textContent='تم مسح Service Worker ('+regs.length+')...';
+    }
+  }catch(e){}
+  try{
+    const keys=await caches.keys();
+    for(const k of keys){await caches.delete(k);}
+    steps++;
+    m.textContent='تم مسح الكاش ('+keys.length+')...';
+  }catch(e){}
+  sp.style.display='none';
+  m.innerHTML='<span class="ok">تم الإصلاح بنجاح! ✅</span><br><br>جاري إعادة التحميل...';
+  setTimeout(()=>{window.location.href='/';},2000);
+})();
+</script>
+</div></body></html>`);
+});
+
 app.use('/api', (req, res, next) => {
-  if (req.path === '/health' || req.path === '/db-diag' || req.path === '/db-retry') return next();
+  if (req.path === '/health' || req.path === '/db-diag' || req.path === '/db-retry' || req.path === '/reset') return next();
   if (!dbReady) {
     return res.status(503).json({ error: 'جاري تشغيل قاعدة البيانات، حاول مرة أخرى بعد ثواني' });
   }
