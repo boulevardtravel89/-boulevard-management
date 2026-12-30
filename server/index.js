@@ -64,6 +64,77 @@ app.get('/api/test', (req, res) => {
   res.send('<html><body style="font-size:40px;text-align:center;padding:100px;font-family:sans-serif;background:#0f172a;color:#4ade80"><h1>السيستم شغال ✅</h1><p style="font-size:24px;color:#94a3b8">لو شايف الكلام ده يبقى الاتصال تمام</p><p style="font-size:20px;color:#38bdf8"><a href="/" style="color:#38bdf8">اضغط هنا لفتح السيستم</a></p></body></html>');
 });
 
+app.post('/api/admin/sync-to-fallback', async (req, res) => {
+  const jwt = require('jsonwebtoken');
+  const pg = require('pg');
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'No token' });
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await db.get('SELECT role FROM users WHERE id = $1', [decoded.id]);
+    if (!user || user.role !== 'owner') return res.status(403).json({ error: 'Owner only' });
+  } catch (e) { return res.status(401).json({ error: 'Invalid token' }); }
+
+  const fbUrl = process.env.FALLBACK_DATABASE_URL;
+  if (!fbUrl) return res.status(400).json({ error: 'No FALLBACK_DATABASE_URL configured' });
+
+  let targetUrl = fbUrl;
+  try {
+    const parsed = new URL(fbUrl);
+    if (parsed.username.startsWith('postgres.')) {
+      const ref = parsed.username.replace('postgres.', '');
+      const rawPass = fbUrl.match(/:([^@]+)@/)?.[1]?.split(':').pop() || encodeURIComponent(parsed.password);
+      for (let c = 0; c <= 9; c++) {
+        const testUrl = `postgresql://postgres.${ref}:${rawPass}@aws-${c}-ca-central-1.pooler.supabase.com:6543/postgres`;
+        const tmp = new pg.Pool({ connectionString: testUrl, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 6000, max: 1 });
+        try { await tmp.query('SELECT 1'); targetUrl = testUrl; tmp.end().catch(()=>{}); break; } catch(e) { tmp.end().catch(()=>{}); }
+      }
+    }
+  } catch(e) {}
+
+  const targetPool = new pg.Pool({ connectionString: targetUrl, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 10000, max: 3 });
+  try {
+    await targetPool.query('SELECT 1');
+  } catch(e) { return res.status(500).json({ error: 'Cannot connect to fallback DB', details: e.message }); }
+
+  const tables = [
+    'users', 'invite_codes', 'automation_rules', 'service_prices', 'selling_prices',
+    'clients', 'follow_ups', 'messages', 'activity_log', 'webauthn_credentials',
+    'payments', 'owner_costs', 'reactivation_codes', 'cashier_entries',
+    'automation_logs', 'scheduled_posts', 'social_connections', 'client_registry',
+    'whatsapp_numbers', 'auto_replies', 'quick_replies',
+    'social_conversations', 'social_messages', 'phone_contacts',
+    'group_message_reads', 'receipts'
+  ];
+
+  const results = [];
+  try {
+    await targetPool.query("SET session_replication_role = 'replica'");
+    for (const table of tables) {
+      try {
+        const { rows } = await db.pool.query(`SELECT * FROM ${table}`);
+        if (rows.length === 0) { results.push({ table, rows: 0, status: 'empty' }); continue; }
+        await targetPool.query(`DELETE FROM ${table}`);
+        const cols = Object.keys(rows[0]);
+        const colList = cols.map(c => `"${c}"`).join(', ');
+        for (const row of rows) {
+          const vals = cols.map((_, i) => `$${i + 1}`).join(', ');
+          await targetPool.query(`INSERT INTO ${table} (${colList}) VALUES (${vals})`, cols.map(c => row[c]));
+        }
+        const seqRes = await db.pool.query(`SELECT pg_get_serial_sequence('${table}', 'id') as seq`);
+        if (seqRes.rows[0]?.seq) {
+          const maxId = await targetPool.query(`SELECT COALESCE(MAX(id), 0) as m FROM ${table}`);
+          await targetPool.query(`SELECT setval('${seqRes.rows[0].seq}', GREATEST(${maxId.rows[0].m}, 1))`);
+        }
+        results.push({ table, rows: rows.length, status: 'synced' });
+      } catch(e) { results.push({ table, status: 'error', error: e.message }); }
+    }
+    await targetPool.query("SET session_replication_role = 'origin'");
+  } catch(e) { results.push({ status: 'global_error', error: e.message }); }
+  targetPool.end().catch(()=>{});
+  res.json({ success: true, results });
+});
+
 let activeDbHost = 'none';
 app.get('/api/health', async (req, res) => {
   const dbUrl = process.env.DATABASE_URL;
@@ -235,7 +306,7 @@ p{font-size:16px;line-height:1.6;margin-bottom:12px;color:#94a3b8}
 });
 
 app.use('/api', (req, res, next) => {
-  if (req.path === '/health' || req.path === '/db-diag' || req.path === '/db-retry' || req.path === '/reset') return next();
+  if (req.path === '/health' || req.path === '/db-diag' || req.path === '/db-retry' || req.path === '/reset' || req.path === '/admin/sync-to-fallback') return next();
   if (!dbReady) {
     return res.status(503).json({ error: 'جاري تشغيل قاعدة البيانات، حاول مرة أخرى بعد ثواني' });
   }
