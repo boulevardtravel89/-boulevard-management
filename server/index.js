@@ -10,8 +10,7 @@ require('dotenv').config();
 if (process.env.PROXY_TARGET) {
   console.log('Boulevard PROXY server starting... target:', process.env.PROXY_TARGET);
   const app = express();
-  app.use(cors());
-  app.use('/api', (req, res) => {
+  app.use((req, res) => {
     const target = new URL(process.env.PROXY_TARGET);
     const options = {
       hostname: target.hostname,
@@ -21,29 +20,24 @@ if (process.env.PROXY_TARGET) {
       headers: { ...req.headers, host: target.hostname },
     };
     delete options.headers['connection'];
+    delete options.headers['accept-encoding'];
     const proxyReq = https.request(options, (proxyRes) => {
-      res.writeHead(proxyRes.statusCode, proxyRes.headers);
+      const headers = { ...proxyRes.headers };
+      delete headers['content-security-policy'];
+      delete headers['x-frame-options'];
+      res.writeHead(proxyRes.statusCode, headers);
       proxyRes.pipe(res, { end: true });
     });
     proxyReq.on('error', (e) => {
       console.error('Proxy error:', e.message);
       if (!res.headersSent) res.status(502).json({ error: 'Proxy error' });
     });
-    if (['POST', 'PUT', 'PATCH'].includes(req.method)) {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
       req.pipe(proxyReq, { end: true });
     } else {
       proxyReq.end();
     }
   });
-  if (process.env.NODE_ENV === 'production') {
-    app.use(express.static(path.join(__dirname, '../client/dist'), {
-      setHeaders: (r, fp) => { if (fp.endsWith('.html')) { r.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate'); } }
-    }));
-    app.get('*', (req, res) => {
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-      res.sendFile(path.join(__dirname, '../client/dist/index.html'));
-    });
-  }
   const PORT = process.env.PORT || 3001;
   app.listen(PORT, () => console.log(`Boulevard PROXY running on port ${PORT} -> ${process.env.PROXY_TARGET}`));
   return;
