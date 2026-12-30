@@ -1,0 +1,15 @@
+[build]
+  command = "echo proxy-only"
+  publish = "public"
+
+[[redirects]]
+  from = "/api/*"
+  to = "https://boulevard-management.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "https://boulevard-management.onrender.com/:splat"
+  status = 200
+  force = true
