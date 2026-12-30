@@ -1,7 +1,8 @@
 services:
   - type: web
-    name: boulevard-travels
+    name: boulevard-system
     runtime: node
+    region: frankfurt
     plan: free
     buildCommand: npm install && cd server && npm install && cd ../client && npm install && npm run build
     startCommand: NODE_ENV=production node server/index.js
@@ -11,4 +12,6 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: DATABASE_URL
+        sync: false
+      - key: FALLBACK_DATABASE_URL
         sync: false
