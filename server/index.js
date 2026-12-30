@@ -39,7 +39,12 @@ if (process.env.PROXY_TARGET) {
     }
   });
   const PORT = process.env.PORT || 3001;
-  app.listen(PORT, () => console.log(`Boulevard PROXY running on port ${PORT} -> ${process.env.PROXY_TARGET}`));
+  app.listen(PORT, () => {
+    console.log(`Boulevard PROXY running on port ${PORT} -> ${process.env.PROXY_TARGET}`);
+    setInterval(() => {
+      https.get(`https://boulevard-eu.onrender.com/`, (r) => r.resume()).on('error', () => {});
+    }, 14 * 60 * 1000);
+  });
   return;
 }
 
