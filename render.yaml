@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: boulevard-system
+    name: boulevard-eu
     runtime: node
     region: frankfurt
     plan: free
@@ -9,9 +9,5 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: JWT_SECRET
-        generateValue: true
-      - key: DATABASE_URL
-        sync: false
-      - key: FALLBACK_DATABASE_URL
-        sync: false
+      - key: PROXY_TARGET
+        value: https://boulevard-management.onrender.com
