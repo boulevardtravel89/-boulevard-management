@@ -60,6 +60,10 @@ app.use('/api/receipts', express.json({ limit: '10mb' }), receiptRoutes);
 let dbReady = false;
 let lastDbError = null;
 
+app.get('/api/test', (req, res) => {
+  res.send('<html><body style="font-size:40px;text-align:center;padding:100px;font-family:sans-serif;background:#0f172a;color:#4ade80"><h1>السيستم شغال ✅</h1><p style="font-size:24px;color:#94a3b8">لو شايف الكلام ده يبقى الاتصال تمام</p><p style="font-size:20px;color:#38bdf8"><a href="/" style="color:#38bdf8">اضغط هنا لفتح السيستم</a></p></body></html>');
+});
+
 let activeDbHost = 'none';
 app.get('/api/health', async (req, res) => {
   const dbUrl = process.env.DATABASE_URL;
