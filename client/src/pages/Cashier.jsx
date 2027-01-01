@@ -186,6 +186,7 @@ export default function Cashier() {
   function changeMonth(dir) {
     const [y, m] = month.split('-').map(Number);
     const d = new Date(y, m - 1 + dir, 1);
+    if (d.getFullYear() !== selectedYear) return;
     setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
   }
 
