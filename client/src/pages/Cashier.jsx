@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useYear } from '../contexts/YearContext';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../utils/api';
 import {
@@ -46,6 +47,7 @@ function getCat(key) {
 
 export default function Cashier() {
   const { lang, isRTL } = useLanguage();
+  const { selectedYear } = useYear();
   const { user } = useAuth();
   const [entries, setEntries] = useState([]);
   const [summary, setSummary] = useState(null);
@@ -69,6 +71,13 @@ export default function Cashier() {
     document.body.classList.add('cashier-open');
     return () => document.body.classList.remove('cashier-open');
   }, []);
+
+  useEffect(() => {
+    const monthYear = parseInt(month.split('-')[0]);
+    if (monthYear !== selectedYear) {
+      setMonth(`${selectedYear}-01`);
+    }
+  }, [selectedYear]);
 
   useEffect(() => { loadData(); }, [month]);
 

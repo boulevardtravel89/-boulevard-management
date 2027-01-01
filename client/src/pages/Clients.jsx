@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useYear } from '../contexts/YearContext';
 import { api } from '../utils/api';
 import { getStatusOptions, getStatusLabel, formatMoney } from '../utils/constants';
 import { Search, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -12,6 +13,7 @@ export default function Clients() {
   const { user } = useAuth();
   const { dataVersion } = useSocket();
   const { t, lang, isRTL } = useLanguage();
+  const { selectedYear } = useYear();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [clients, setClients] = useState([]);
@@ -27,7 +29,7 @@ export default function Clients() {
     if (user.role === 'owner') {
       api.get('/users').then(d => setEmployees(d.users.filter(u => u.role === 'sales' || u.role === 'owner')));
     }
-  }, [search, statusFilter, employeeFilter, periodFilter, dataVersion]);
+  }, [search, statusFilter, employeeFilter, periodFilter, dataVersion, selectedYear]);
 
   async function loadClients() {
     setLoading(true);
@@ -37,6 +39,7 @@ export default function Clients() {
       if (statusFilter) params.set('status', statusFilter);
       if (employeeFilter) params.set('assigned_to', employeeFilter);
       if (periodFilter) params.set('period', periodFilter);
+      if (selectedYear) params.set('year', selectedYear);
       const data = await api.get(`/clients?${params.toString()}`);
       setClients(data.clients);
     } catch (err) {

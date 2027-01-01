@@ -5,10 +5,15 @@ const { authenticate, requireRole } = require('../middleware/auth');
 
 router.get('/', authenticate, requireRole('owner'), async (req, res) => {
   try {
-    const { month, search } = req.query;
+    const { month, search, year } = req.query;
     let whereClause = 'WHERE c.paid_amount > 0';
     const params = [];
     let paramIndex = 1;
+
+    if (year) {
+      whereClause += ` AND EXTRACT(YEAR FROM c.created_at) = $${paramIndex++}`;
+      params.push(parseInt(year));
+    }
 
     if (month) {
       whereClause += ` AND EXISTS (SELECT 1 FROM payments p2 WHERE p2.client_id = c.id AND TO_CHAR(p2.payment_date, 'YYYY-MM') = $${paramIndex++})`;

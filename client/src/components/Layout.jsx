@@ -3,8 +3,9 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
-import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings, Download, Inbox, Zap, CalendarCheck, Wallet, Banknote, Eye, Database, List, Receipt } from 'lucide-react';
+import { LayoutDashboard, Users, UserCheck, CalendarClock, MessageCircle, LogOut, Menu, X, Bell, Globe, Calculator, Fingerprint, Settings, Download, Inbox, Zap, CalendarCheck, Wallet, Banknote, Eye, Database, List, Receipt, Calendar } from 'lucide-react';
 import { api } from '../utils/api';
+import { useYear } from '../contexts/YearContext';
 import PullToRefresh from './PullToRefresh';
 import ToastNotification from './ToastNotification';
 
@@ -12,6 +13,7 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const { notifications, clearAllNotifications, triggerRefresh, toasts, dismissToast, sendReply, unreadCounts, readNotifIds, markNotifRead } = useSocket();
   const { t, lang, toggleLang, isRTL } = useLanguage();
+  const { selectedYear, setSelectedYear, currentYear } = useYear();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
   const [showBioBanner, setShowBioBanner] = useState(false);
@@ -203,6 +205,21 @@ export default function Layout() {
           </div>
 
           <div className="topbar-actions">
+            <select
+              value={selectedYear}
+              onChange={e => setSelectedYear(Number(e.target.value))}
+              style={{
+                fontSize: 13, fontWeight: 700, color: '#fff', padding: '4px 8px',
+                borderRadius: 8, border: 'none', cursor: 'pointer', appearance: 'none',
+                WebkitAppearance: 'none', textAlign: 'center', minWidth: 62,
+                background: selectedYear === currentYear
+                  ? 'linear-gradient(135deg, #4F7CAC, #3B6A9A)'
+                  : 'linear-gradient(135deg, #E8B931, #D4A517)',
+              }}
+            >
+              <option value={currentYear}>{currentYear}</option>
+              <option value={currentYear - 1}>{currentYear - 1}</option>
+            </select>
             <button className="btn-ghost" onClick={toggleLang} style={{ fontSize: 13, fontWeight: 600, color: 'var(--primary)', padding: '4px 10px', borderRadius: 6, border: '1px solid var(--primary)', background: 'transparent', cursor: 'pointer' }}>
               {lang === 'ar' ? 'EN' : 'عربي'}
             </button>

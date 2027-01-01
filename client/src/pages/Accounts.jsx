@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useYear } from '../contexts/YearContext';
 import { api } from '../utils/api';
 import { formatMoney, formatDate } from '../utils/constants';
 import { Calculator, Plus, ChevronDown, ChevronUp, Trash2, X, Wallet, TrendingUp, Clock, Lock, DollarSign, ArrowUpDown, Users, Tag, Check, FileText } from 'lucide-react';
@@ -12,6 +13,7 @@ export default function Accounts() {
   const { user } = useAuth();
   const { dataVersion } = useSocket();
   const { t, lang, isRTL } = useLanguage();
+  const { selectedYear } = useYear();
   const navigate = useNavigate();
   const [tab, setTab] = useState('employees');
   const [accounts, setAccounts] = useState([]);
@@ -30,17 +32,18 @@ export default function Accounts() {
   const [servicePrices, setServicePrices] = useState({});
   const [savingPrice, setSavingPrice] = useState(null);
 
-  useEffect(() => { loadAccounts(); }, [dataVersion]);
+  useEffect(() => { loadAccounts(); }, [dataVersion, selectedYear]);
 
   async function loadAccounts() {
     try {
-      const data = await api.get('/accounts/summary');
+      const yp = `year=${selectedYear}`;
+      const data = await api.get(`/accounts/summary?${yp}`);
       setAccounts(data.accounts);
       if (data.accounts.length === 1) setExpandedEmp(data.accounts[0].employee.id);
       if (user.role === 'owner') {
         const [ownerRes, monthlyRes] = await Promise.all([
-          api.get('/accounts/owner-summary'),
-          api.get('/accounts/monthly-profit'),
+          api.get(`/accounts/owner-summary?${yp}`),
+          api.get(`/accounts/monthly-profit?${yp}`),
         ]);
         setOwnerData(ownerRes);
         setMonthlyProfit(monthlyRes.months || []);

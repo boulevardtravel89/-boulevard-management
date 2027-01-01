@@ -6,10 +6,15 @@ const router = express.Router();
 
 router.get('/', authenticate, requireRole('owner'), async (req, res) => {
   try {
-    const { month, type, category } = req.query;
+    const { month, type, category, year } = req.query;
     let conditions = ['user_id = $1'];
     let params = [req.user.id];
     let idx = 2;
+
+    if (year && !month) {
+      conditions.push(`EXTRACT(YEAR FROM entry_date) = $${idx++}`);
+      params.push(parseInt(year));
+    }
 
     if (month) {
       conditions.push(`TO_CHAR(entry_date, 'YYYY-MM') = $${idx++}`);
@@ -34,9 +39,18 @@ router.get('/', authenticate, requireRole('owner'), async (req, res) => {
 
 router.get('/summary', authenticate, requireRole('owner'), async (req, res) => {
   try {
-    const { month } = req.query;
-    const monthFilter = month ? `AND TO_CHAR(entry_date, 'YYYY-MM') = $2` : '';
-    const params = month ? [req.user.id, month] : [req.user.id];
+    const { month, year } = req.query;
+    let extraFilter = '';
+    const params = [req.user.id];
+    let idx = 2;
+    if (month) {
+      extraFilter += ` AND TO_CHAR(entry_date, 'YYYY-MM') = $${idx++}`;
+      params.push(month);
+    } else if (year) {
+      extraFilter += ` AND EXTRACT(YEAR FROM entry_date) = $${idx++}`;
+      params.push(parseInt(year));
+    }
+    const monthFilter = extraFilter;
 
     const totals = await db.get(`
       SELECT

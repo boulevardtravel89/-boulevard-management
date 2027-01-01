@@ -7,6 +7,8 @@ const { broadcastDataChanged } = require('../socket');
 router.get('/summary', authenticate, async (req, res) => {
   try {
     const { user } = req;
+    const { year } = req.query;
+    const yearFilter = year ? ` AND EXTRACT(YEAR FROM c.created_at) = ${parseInt(year)}` : '';
     let employees;
 
     if (user.role === 'owner') {
@@ -25,7 +27,7 @@ router.get('/summary', authenticate, async (req, res) => {
         `SELECT c.id, c.name, c.phone, c.destination, c.service_type, c.total_amount,
                 COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.client_id = c.id), 0) as paid_amount
          FROM clients c
-         WHERE c.assigned_to = $1 OR c.created_by = $1
+         WHERE (c.assigned_to = $1 OR c.created_by = $1)${yearFilter}
          ORDER BY c.created_at DESC`,
         [emp.id]
       );
@@ -162,6 +164,8 @@ router.delete('/payments/:paymentId', authenticate, async (req, res) => {
 router.get('/owner-summary', authenticate, async (req, res) => {
   if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
   try {
+    const { year } = req.query;
+    const yearFilter = year ? ` AND EXTRACT(YEAR FROM c.created_at) = ${parseInt(year)}` : '';
     const employees = await db.all(
       `SELECT id, name, avatar_color, role FROM users WHERE is_active = true ORDER BY CASE WHEN role='owner' THEN 0 ELSE 1 END, name`
     );
@@ -181,7 +185,7 @@ router.get('/owner-summary', authenticate, async (req, res) => {
           COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.client_id = c.id), 0) as client_paid,
           COALESCE((SELECT SUM(oc.amount) FROM owner_costs oc WHERE oc.client_id = c.id), 0) as extra_costs
         FROM clients c
-        WHERE c.assigned_to = $1 OR c.created_by = $1
+        WHERE (c.assigned_to = $1 OR c.created_by = $1)${yearFilter}
         ORDER BY c.created_at DESC
       `, [emp.id]);
 
@@ -285,13 +289,17 @@ router.delete('/owner-costs/:costId', authenticate, async (req, res) => {
 router.get('/dashboard-stats', authenticate, async (req, res) => {
   if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
   try {
+    const { year } = req.query;
+    const yearFilter = year ? `AND EXTRACT(YEAR FROM c.created_at) = ${parseInt(year)}` : '';
+    const yearFilterStandalone = year ? `WHERE EXTRACT(YEAR FROM created_at) = ${parseInt(year)}` : '';
+
     const monthlyRevenue = await db.all(`
       SELECT TO_CHAR(DATE_TRUNC('month', c.created_at), 'YYYY-MM') as month,
         COUNT(*) as clients,
         COALESCE(SUM(c.total_amount), 0) as total,
         COALESCE(SUM(c.paid_amount), 0) as paid
       FROM clients c
-      WHERE c.created_at >= NOW() - INTERVAL '6 months'
+      WHERE c.created_at >= NOW() - INTERVAL '12 months' ${yearFilter}
       GROUP BY DATE_TRUNC('month', c.created_at)
       ORDER BY month
     `);
@@ -299,14 +307,14 @@ router.get('/dashboard-stats', authenticate, async (req, res) => {
     const topDestinations = await db.all(`
       SELECT destination, COUNT(*) as count
       FROM clients
-      WHERE destination IS NOT NULL AND destination != ''
+      WHERE destination IS NOT NULL AND destination != '' ${yearFilter.replace(/c\./g, '')}
       GROUP BY destination
       ORDER BY count DESC
       LIMIT 8
     `);
 
     const statusBreakdown = await db.all(`
-      SELECT status, COUNT(*) as count FROM clients GROUP BY status ORDER BY count DESC
+      SELECT status, COUNT(*) as count FROM clients ${yearFilterStandalone} GROUP BY status ORDER BY count DESC
     `);
 
     const employeePerformance = await db.all(`
@@ -315,7 +323,7 @@ router.get('/dashboard-stats', authenticate, async (req, res) => {
         COALESCE(SUM(c.paid_amount), 0) as revenue,
         SUM(CASE WHEN c.status IN ('booked','paid','completed') THEN 1 ELSE 0 END) as converted
       FROM users u
-      LEFT JOIN clients c ON c.assigned_to = u.id
+      LEFT JOIN clients c ON c.assigned_to = u.id ${yearFilter}
       WHERE u.role = 'sales' AND u.is_active = TRUE
       GROUP BY u.id, u.name, u.avatar_color
       ORDER BY revenue DESC
@@ -330,6 +338,8 @@ router.get('/dashboard-stats', authenticate, async (req, res) => {
 router.get('/monthly-profit', authenticate, async (req, res) => {
   if (req.user.role !== 'owner') return res.status(403).json({ error: 'Access denied' });
   try {
+    const { year } = req.query;
+    const yearFilter = year ? ` AND EXTRACT(YEAR FROM c.created_at) = ${parseInt(year)}` : '';
     const servicePrices = await db.all('SELECT country, service_name, cost_price FROM service_prices');
     const priceMap = {};
     const serviceOnlyMap = {};
@@ -344,7 +354,7 @@ router.get('/monthly-profit', authenticate, async (req, res) => {
         COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.client_id = c.id), 0) as client_paid,
         COALESCE((SELECT SUM(oc.amount) FROM owner_costs oc WHERE oc.client_id = c.id), 0) as extra_costs
       FROM clients c
-      WHERE c.created_at >= NOW() - INTERVAL '12 months'
+      WHERE c.created_at >= NOW() - INTERVAL '12 months'${yearFilter}
       ORDER BY month DESC
     `);
 

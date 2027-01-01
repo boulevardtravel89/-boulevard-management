@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useYear } from '../contexts/YearContext';
 import { api } from '../utils/api';
 import { getGreeting, getStatusLabel, formatMoney, timeAgo } from '../utils/constants';
 import { Users, CalendarClock, DollarSign, TrendingUp, Plus, CheckCircle, Clock, AlertTriangle, UserCheck, BarChart3, MapPin, PieChart, XCircle, ChevronDown, ChevronUp, Trophy, Star, Award, Flame } from 'lucide-react';
@@ -153,6 +154,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const { onlineUsers, followupAlarms, dataVersion } = useSocket();
   const { t, lang, isRTL } = useLanguage();
+  const { selectedYear } = useYear();
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [todayFollowups, setTodayFollowups] = useState([]);
@@ -167,12 +169,12 @@ export default function Dashboard() {
 
   useEffect(() => {
     loadData();
-  }, [dataVersion]);
+  }, [dataVersion, selectedYear]);
 
   async function loadData() {
     try {
       const [statsData, followupsData] = await Promise.all([
-        api.get('/clients/stats'),
+        api.get(`/clients/stats?year=${selectedYear}`),
         api.get('/clients/today-followups'),
       ]);
       setStats(statsData.stats);
@@ -186,7 +188,7 @@ export default function Dashboard() {
       if (user.role === 'owner') {
         const [teamData, dashData] = await Promise.all([
           api.get('/users'),
-          api.get('/accounts/dashboard-stats'),
+          api.get(`/accounts/dashboard-stats?year=${selectedYear}`),
         ]);
         const employees = teamData.users.filter(u => u.role !== 'owner');
         const withStats = await Promise.all(employees.map(async emp => {

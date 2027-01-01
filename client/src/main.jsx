@@ -5,6 +5,7 @@ import App from './App'
 import { AuthProvider } from './contexts/AuthContext'
 import { SocketProvider } from './contexts/SocketContext'
 import { LanguageProvider } from './contexts/LanguageContext'
+import { YearProvider } from './contexts/YearContext'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -13,7 +14,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <LanguageProvider>
         <AuthProvider>
           <SocketProvider>
-            <App />
+            <YearProvider>
+              <App />
+            </YearProvider>
           </SocketProvider>
         </AuthProvider>
       </LanguageProvider>

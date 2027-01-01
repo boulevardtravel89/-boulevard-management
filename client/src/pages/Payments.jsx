@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useYear } from '../contexts/YearContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
@@ -12,6 +13,7 @@ const fmt = (n) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, ma
 
 export default function Payments() {
   const { lang } = useLanguage();
+  const { selectedYear } = useYear();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [data, setData] = useState({ clients: [], totals: {} });
@@ -21,13 +23,14 @@ export default function Payments() {
   const [history, setHistory] = useState({});
   const [filter, setFilter] = useState('all');
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => { loadData(); }, [selectedYear]);
 
   async function loadData() {
     setLoading(true);
     try {
       const params = new URLSearchParams();
       if (search) params.set('search', search);
+      if (selectedYear) params.set('year', selectedYear);
       const res = await api.get(`/payments?${params}`);
       setData(res);
     } catch (err) { console.error(err); }

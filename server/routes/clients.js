@@ -7,38 +7,43 @@ const router = express.Router();
 
 router.get('/stats', authenticate, async (req, res) => {
   try {
-    let whereClause = '';
+    const { year } = req.query;
+    let conditions = [];
     let params = [];
     let paramIndex = 1;
 
     if (req.user.role !== 'owner') {
-      whereClause = `WHERE (c.assigned_to = $${paramIndex} OR c.created_by = $${paramIndex++})`;
-      params = [req.user.id];
+      conditions.push(`(c.assigned_to = $${paramIndex} OR c.created_by = $${paramIndex++})`);
+      params.push(req.user.id);
     }
+
+    if (year) {
+      conditions.push(`EXTRACT(YEAR FROM c.created_at) = $${paramIndex++}`);
+      params.push(parseInt(year));
+    }
+
+    const whereClause = conditions.length > 0 ? 'WHERE ' + conditions.join(' AND ') : '';
 
     const total = await db.get(`SELECT COUNT(*) as count FROM clients c ${whereClause}`, params);
     const byStatus = await db.all(`SELECT status, COUNT(*) as count FROM clients c ${whereClause} GROUP BY status`, params);
     const totalRevenue = await db.get(`SELECT COALESCE(SUM(paid_amount), 0) as paid, COALESCE(SUM(total_amount), 0) as total FROM clients c ${whereClause}`, params);
 
-    let thisMonthWhere, thisMonthParams;
-    if (whereClause) {
-      thisMonthWhere = `${whereClause} AND c.created_at >= DATE_TRUNC('month', CURRENT_DATE)`;
-      thisMonthParams = [...params];
-    } else {
-      thisMonthWhere = `WHERE c.created_at >= DATE_TRUNC('month', CURRENT_DATE)`;
-      thisMonthParams = [];
-    }
+    let thisMonthConditions = [...conditions];
+    let thisMonthParams = [...params];
+    thisMonthConditions.push(`c.created_at >= DATE_TRUNC('month', CURRENT_DATE)`);
+    const thisMonthWhere = thisMonthConditions.length > 0 ? 'WHERE ' + thisMonthConditions.join(' AND ') : '';
     const thisMonth = await db.get(`SELECT COUNT(*) as count FROM clients c ${thisMonthWhere}`, thisMonthParams);
 
     let perEmployee = [];
     if (req.user.role === 'owner') {
+      const yearFilter = year ? ` AND EXTRACT(YEAR FROM c.created_at) = ${parseInt(year)}` : '';
       perEmployee = await db.all(`
         SELECT u.id, u.name, u.avatar_color,
           COUNT(c.id) as total_clients,
           SUM(CASE WHEN c.status IN ('booked', 'paid', 'completed') THEN 1 ELSE 0 END) as converted,
           COALESCE(SUM(c.paid_amount), 0) as revenue
         FROM users u
-        LEFT JOIN clients c ON c.assigned_to = u.id
+        LEFT JOIN clients c ON c.assigned_to = u.id${yearFilter}
         WHERE (u.role = 'sales' OR u.role = 'owner') AND u.is_active = TRUE
         GROUP BY u.id, u.name, u.avatar_color
         ORDER BY revenue DESC
@@ -89,7 +94,7 @@ router.get('/today-followups', authenticate, async (req, res) => {
 
 router.get('/', authenticate, async (req, res) => {
   try {
-    const { status, search, assigned_to, period, page = 1, limit = 50 } = req.query;
+    const { status, search, assigned_to, period, year, page = 1, limit = 50 } = req.query;
     const offset = (parseInt(page) - 1) * parseInt(limit);
     let conditions = [];
     let params = [];
@@ -101,6 +106,11 @@ router.get('/', authenticate, async (req, res) => {
     } else if (assigned_to) {
       conditions.push(`c.assigned_to = $${paramIndex++}`);
       params.push(parseInt(assigned_to));
+    }
+
+    if (year) {
+      conditions.push(`EXTRACT(YEAR FROM c.created_at) = $${paramIndex++}`);
+      params.push(parseInt(year));
     }
 
     if (status) {
